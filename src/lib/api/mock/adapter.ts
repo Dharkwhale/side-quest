@@ -620,7 +620,10 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         const quests = db.quests.map((q) => questListItem(db, q, me));
         return {
           user: userView(db, findUser(db, me), currentRole()),
-          createdQuests: quests.filter((q) => q.isCreator),
+          // Newest first, so a just-published quest leads "Created by you".
+          createdQuests: quests
+            .filter((q) => q.isCreator)
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
           joinedQuests: quests.filter((q) => !q.isCreator && q.myStatus !== "none"),
           suggestions: db.suggestions.filter((s) => s.userId === me),
         };

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "../../client";
 import { CREATOR_COMPLETION_CAP, levelForXp } from "../adapter";
 import { loadDb, mutateDb } from "../db";
-import { setup } from "./helpers";
+import { questInput, setup } from "./helpers";
 
 let api: ApiClient;
 
@@ -55,6 +55,31 @@ describe("getMe", () => {
     expect(me.createdQuests).toEqual([]);
     expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
     expect(me.suggestions.map((s) => s.name)).toEqual(["Kalakuta Café"]);
+  });
+});
+
+describe("created quests", () => {
+  it("list the newest first", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 9, 9, 9, 0));
+      await api.createQuest(questInput({ title: "Older" }));
+      vi.setSystemTime(new Date(2026, 9, 9, 10, 0));
+      await api.createQuest(questInput({ title: "Newer" }));
+      const { createdQuests } = await api.getMe();
+      expect(createdQuests.map((q) => q.title)).toEqual(["Newer", "Older"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("are not pinned to the top of Discover", async () => {
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 10);
+    const quest = await api.createQuest(questInput({ scheduledAt: soon.toISOString() }));
+    const ids = (await api.getQuests()).map((q) => q.id);
+    expect(ids[0]).toBe("q-food");
+    expect(ids.indexOf(quest.id)).toBeGreaterThan(ids.indexOf("q-beach"));
   });
 });
 
