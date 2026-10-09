@@ -2,6 +2,9 @@
 
 /* Player tokens, copied from docs/prototype.html. */
 :root {
+  /* The app styles both schemes itself, so browsers must not auto-darken it. */
+  color-scheme: light dark;
+
   --sky1: #7ed6ff;
   --sky2: #d8f4ff;
   --ink: #3b1f5c;
