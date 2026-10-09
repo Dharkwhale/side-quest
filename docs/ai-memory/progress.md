@@ -65,6 +65,26 @@ remembering, and what's next.
   `scripts/candy-screenshots.mjs [baseUrl] [chromium|webkit|firefox|forcedark]`
   writes to `docs/ai-memory/screenshots/`, which is git-ignored.
 
+**Dev overlay "1 Issue" and self-reloads (investigated, not reproduced)**
+- Watched `/dev/candy` on the owner's running `next dev` in headless
+  Chromium, light and dark. Over 3 minutes idle there was 1 load event and
+  no console errors or warnings, and the overlay showed no issues, even
+  after clicking every node, the sheet, the toast, confetti and the chips.
+  The "second navigation" after HMR connects is the App Router's
+  `replaceState`, not a reload.
+- Writing to `docs/ai-memory/screenshots/`, `.impeccable/hook.cache.json`,
+  `progress.md` or `next-env.d.ts`, or running `next build`, makes the dev
+  server send `building`/`built` but **does not reload** the page.
+- Editing and reverting each of the 22 candy, dev, app and lib modules
+  gives a hot update every time; no module forces a full reload.
+- Next 16 full-reloads on an HMR update only after a crash reached the root
+  error boundary, on a dev-server restart, or on `reloadPage`. Likely
+  triggers during this milestone: `npm install` and `npm ci` (which emptied
+  `node_modules`) run while the dev server was up. Next step: the exact
+  overlay text and console line from the owner's browser.
+- `next build` rewrites `next-env.d.ts` to `.next/types`; `next dev` puts
+  back `.next/dev/types`. The file is git-ignored, and the flip is harmless.
+
 **Known gaps**
 - **Never run `npm ci` while `npm run dev` is running on Windows.** It
   deletes `node_modules` first, then fails with EPERM on the locked
