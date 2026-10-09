@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  async redirects() {
+    // Temporary (307): / may become a landing page later.
+    return [{ source: "/", destination: "/discover", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {
