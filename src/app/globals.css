@@ -1,26 +1,84 @@
 @import "tailwindcss";
 
+/* Player tokens, copied from docs/prototype.html. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --sky1: #7ed6ff;
+  --sky2: #d8f4ff;
+  --ink: #3b1f5c;
+  --muted: #7a6a93;
+  --card: #ffffff;
+  --card-edge: #e3d5f5;
+  --path: #fff1c9;
+  --path-edge: #e2ae3a;
+  --gold: #ffc93c;
+  --gold-d: #c98a00;
+  --sheet: #ffffff;
+  --chip: #f3ecff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --sky1: #1b1240;
+    --sky2: #3a2373;
+    --ink: #f7f0ff;
+    --muted: #c3b4e2;
+    --card: #2a1b54;
+    --card-edge: #4a3486;
+    --path: #ffe6a1;
+    --path-edge: #b98a20;
+    --sheet: #241747;
+    --chip: #3a2a6b;
   }
 }
 
+/* Admin palette (PRD "Admin area"). Light only; never mixed with player tokens. */
+.admin-theme {
+  --admin-primary: #3b1f5c;
+  --admin-hover: #2a1545;
+  --admin-bg: #f6f4fa;
+  --admin-surface: #ffffff;
+  --admin-border: #e3d5f5;
+  --admin-text: #1e1530;
+  --admin-muted: #6e6385;
+  --admin-approve: #2f9e52;
+  --admin-reject: #d64545;
+}
+
+/* inline: utilities read the live variables, so they follow dark mode. */
+@theme inline {
+  --color-sky1: var(--sky1);
+  --color-sky2: var(--sky2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-card-edge: var(--card-edge);
+  --color-path: var(--path);
+  --color-path-edge: var(--path-edge);
+  --color-gold: var(--gold);
+  --color-gold-d: var(--gold-d);
+  --color-sheet: var(--sheet);
+  --color-chip: var(--chip);
+  --font-sans: var(--font-baloo);
+}
+
+/* --font-baloo is set by next/font (with the fallback stack) in the root layout. */
+@utility font-baloo {
+  font-family: var(--font-baloo);
+}
+
+html {
+  height: 100%;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: var(--font-baloo);
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 60%) fixed;
+  background-color: var(--sky1);
+  -webkit-tap-highlight-color: transparent;
 }
