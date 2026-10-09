@@ -29,8 +29,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className={`fixed top-[calc(16px+env(safe-area-inset-top,0px))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-full bg-plum px-4.5 pt-2.5 pb-2 text-center font-extrabold text-white shadow-candy-toast transition-[translate] duration-300 motion-reduce:transition-none ${
-          shown ? "translate-y-0" : "-translate-y-[150%]"
+        className={`fixed top-[calc(16px+env(safe-area-inset-top,0px))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-full bg-plum px-4.5 pt-2.5 pb-2 text-center font-extrabold text-white shadow-candy-toast transition-[translate,visibility] duration-300 motion-reduce:transition-none ${
+          shown ? "visible translate-y-0" : "invisible -translate-y-[150%]"
         }`}
       >
         {message}

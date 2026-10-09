@@ -89,7 +89,7 @@ describe("Toast", () => {
     expect(status.textContent).toBe("Joined! See you Sat 10 Oct");
     expect(status.className).toContain("translate-y-0");
     act(() => vi.advanceTimersByTime(2600));
-    expect(status.className).toContain("-translate-y-[150%]");
+    expect(status.className).toContain("invisible");
     vi.useRealTimers();
   });
 });
