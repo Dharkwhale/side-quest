@@ -44,6 +44,10 @@ remembering, and what's next.
   Esc and focus return are explicit and testable in jsdom.
 - RouteMap takes `xpReward`; the screen works out level × 100.
 - WorldMap renders nothing without stops; screens own the empty state.
+- **Design-hook exceptions** (`.impeccable/config.json`): the pop
+  easing `cubic-bezier(0.3, 1.6, 0.5, 1)` and the Sheet's white top border
+  on its rounded top are allowed, because both copy the prototype exactly
+  (looks: the prototype wins).
 
 **Known gaps**
 - No manual `[data-theme]` dark override yet; the theme follows the OS
