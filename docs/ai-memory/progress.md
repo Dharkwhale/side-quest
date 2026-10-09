@@ -22,14 +22,18 @@ remembering, and what's next.
   `/quests/[id]`, `/quests/[id]/edit`. `/` redirects (307) to `/discover`.
 - `Providers` (QueryClient: staleTime 30 s, retry 1) in the root layout.
 - Folder skeleton (`.gitkeep`), `.env.example`, CI on every PR into main.
+- README rewritten for this project; starter SVGs removed. CLAUDE.md now
+  allows edits under `docs/ai-memory/`.
 
 **Decisions**
 - `font-baloo` is a `@utility`, not a `@theme` key: next/font already owns
   `--font-baloo`, and reusing the name in `@theme` would make it
   reference itself. `--font-sans` points at it, so Baloo is the default.
-- `cacheComponents` is on, so dynamic `params` are runtime data. Pages
-  resolve them inside `<Suspense>` with `params.then(...)` rather than
-  awaiting at the top.
+- Cache Components is **off**. The scaffold shipped `cacheComponents` and
+  `partialPrefetching` enabled; both were removed (the second requires the
+  first). Data comes from a browser-side mock API through TanStack Query,
+  so there's no server data to cache. Pages `await params` directly.
+  Revisit in phase 2 only if server-rendered data needs caching.
 - Dev tools: on only when `NEXT_PUBLIC_DEV_TOOLS === "true"`, and forced
   off when `NEXT_PUBLIC_VERCEL_ENV === "production"`. Never `NODE_ENV`.
 - No `(player)` / `(fullscreen)` layouts yet; milestone 4 adds the
