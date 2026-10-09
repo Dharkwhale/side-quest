@@ -19,7 +19,7 @@ remembering, and what's next.
   are optimistic, roll back on error, and write the server's
   `QuestDetail` into the cache on success.
 - `areaId(name)` in `tokens.ts`. Area ids are name slugs ("ebute-metta").
-- 84 tests in total (at least one per adapter rule, plus seed, db, client
+- 86 tests in total (at least one per adapter rule, plus seed, db, client
   and hook tests).
 
 **Decisions**
@@ -38,10 +38,17 @@ remembering, and what's next.
 - **Hidden quests** are `NOT_FOUND` for players and missing from the feed.
   Archived stops are missing from `getStops` and Create but stay on
   existing quests.
-- **Feed order** is soonest first, then self-paced (newest first). The PRD
-  also says a new quest appears "at the top of Discover". That
-  contradicts the sort rule, so this follows the sort rule; the Create
-  milestone should decide.
+- **Feed order** is soonest first, then self-paced (newest first). A new
+  quest is **not** pinned to the top of Discover (owner decision,
+  9 Oct 2026). After publishing, the player lands on the quest page, and
+  the quest shows first under "Created by you": `getMe().createdQuests` is
+  newest first.
+- **PRD updated on this branch** (a one-time exception to the docs rule,
+  approved by the owner). Three edits:
+  - Create quest: publish behaviour.
+  - Data model: `quest_stops.tip`.
+  - API surface: the join body and `QUEST_FULL`.
+- The owner accepted all the decisions in this list on 9 Oct 2026.
 - **Seed users.** "You" plus the 9 creators, the 4 suggesters (Tunde,
   Amaka, Kunle, Chuks) and 6 filler players. The fillers are needed
   because Golden hour walk has 14 players. You start with 1,280 XP and

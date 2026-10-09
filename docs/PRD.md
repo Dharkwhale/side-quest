@@ -113,7 +113,7 @@ Each screen below matches the v3 prototype. The acceptance criteria are what "do
 - Route list with "move up" and "remove" controls, and a live mini map in the chosen category's colour.
 - Details: name (required, 40 characters max), plan, type, date and time or self-paced, spots (2–30), budget, duration, and an optional WhatsApp link.
 - Publish is disabled until there are at least 2 stops and a name. Level is the stop count, capped at 6.
-- On publish, the creator auto-joins, the quest appears at the top of Discover, and its detail page opens.
+- On publish, the creator auto-joins and the quest's detail page opens. It appears in Discover in date order, and first under "Created by you".
 - The draft persists in local storage, so a refresh doesn't lose it.
 - The creator can edit details and delete the quest until anyone else joins.
 
@@ -233,7 +233,7 @@ There are ten app tables, plus the tables the Auth.js Drizzle adapter creates fo
 | stops | id, name, area_id, category, icon, tip, lat, lng, status (live/archived), discovered_by (user_id, nullable), is_partner, partner_perk, created_at | Unique index on lower(name) + area_id |
 | stop_suggestions | id, user_id, name, area_id, category, reason, has_visited, status (pending/approved/rejected), reject_reason, stop_id (after approval), reviewed_by, reviewed_at | At most 5 pending per user |
 | quests | id, creator_id, title, description, category, level, scheduled_at (nullable means self-paced), cap (nullable), budget_text, duration_text, whatsapp_url, hidden, created_at | Level is set at publish |
-| quest_stops | quest_id, stop_id, position, est_time_text | Primary key on (quest_id, position) |
+| quest_stops | quest_id, stop_id, position, est_time_text, tip (nullable; overrides the stop's tip for this quest) | Primary key on (quest_id, position) |
 | quest_players | quest_id, user_id, status (joined/waitlist/left), joined_at, completed_at | Unique on (quest_id, user_id) |
 | check_ins | id, quest_id, stop_id, user_id, accuracy_m, distance_m, verified, approved_by (nullable), created_at | Unique on (quest_id, stop_id, user_id) |
 | points_ledger | id, user_id, kind (xp/qp), amount, reason, ref_type, ref_id, created_at | Append-only |
@@ -289,7 +289,7 @@ The API is Next.js route handlers under `/api`. Every request is authenticated b
 | GET /api/quests/:id | Player | Quest detail, route, players and my check-ins. Includes `whatsapp_url` only for joined players |
 | POST /api/quests | Player | Publish a quest (2–6 stop ids, details) |
 | PATCH / DELETE /api/quests/:id | Creator | Edit or delete while no one else has joined |
-| POST /api/quests/:id/join | Player | Join, or waitlist when full |
+| POST /api/quests/:id/join | Player | Body: waitlist (optional). A full quest returns QUEST_FULL unless waitlist is true |
 | POST /api/quests/:id/leave | Player | Leave |
 | POST /api/quests/:id/check-ins | Player | Body: stop_id, lat, lng, accuracy, unverified. Returns verified, distance, XP awarded, quest_completed. Coordinates are not stored |
 | GET /api/stops | Player | All live stops with region, area, partner flag, credit |
