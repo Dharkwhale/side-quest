@@ -1,0 +1,156 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
+import { getApiClient } from "@/lib/api/client";
+import type {
+  CheckInInput,
+  CreateQuestInput,
+  MyQuestStatus,
+  QuestDetail,
+  QuestListItem,
+  QuestsFilter,
+  UpdateQuestInput,
+} from "@/lib/api/types";
+import { queryKeys } from "./keys";
+
+export function useQuests(filter: QuestsFilter = {}) {
+  return useQuery({
+    queryKey: queryKeys.quests.list(filter),
+    queryFn: () => getApiClient().getQuests(filter),
+  });
+}
+
+export function useQuest(id: string) {
+  return useQuery({
+    queryKey: queryKeys.quests.detail(id),
+    queryFn: () => getApiClient().getQuest(id),
+  });
+}
+
+/** Anything that shows quests: feeds, details, stop details, me, admin lists. */
+function invalidateQuests(client: QueryClient) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.quests.all }),
+    client.invalidateQueries({ queryKey: queryKeys.stops.all }),
+    client.invalidateQueries({ queryKey: queryKeys.me }),
+    client.invalidateQueries({ queryKey: queryKeys.admin.quests }),
+  ]);
+}
+
+export function useCreateQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateQuestInput) => getApiClient().createQuest(input),
+    onSuccess: (quest) => {
+      client.setQueryData(queryKeys.quests.detail(quest.id), quest);
+      return invalidateQuests(client);
+    },
+  });
+}
+
+export function useUpdateQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateQuestInput }) =>
+      getApiClient().updateQuest(id, input),
+    onSuccess: (quest) => {
+      client.setQueryData(queryKeys.quests.detail(quest.id), quest);
+      return invalidateQuests(client);
+    },
+  });
+}
+
+export function useDeleteQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getApiClient().deleteQuest(id),
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: queryKeys.quests.detail(id) });
+      return invalidateQuests(client);
+    },
+  });
+}
+
+// -- Join and leave: optimistic, rolled back on error -----------------------
+
+type Snapshot = Array<[QueryKey, unknown]>;
+
+function withStatus<T extends QuestListItem>(quest: T, next: MyQuestStatus): T {
+  const was = quest.myStatus === "joined" ? 1 : 0;
+  const now = next === "joined" ? 1 : 0;
+  return { ...quest, myStatus: next, playerCount: quest.playerCount + now - was };
+}
+
+/** Patches every cached copy of one quest and returns what to restore. */
+async function patchQuest(
+  client: QueryClient,
+  id: string,
+  nextStatus: (quest: QuestListItem) => MyQuestStatus,
+): Promise<Snapshot> {
+  await client.cancelQueries({ queryKey: queryKeys.quests.all });
+  const snapshot: Snapshot = client.getQueriesData({ queryKey: queryKeys.quests.all });
+
+  client.setQueriesData<QuestListItem[]>({ queryKey: queryKeys.quests.lists() }, (list) =>
+    list?.map((quest) => (quest.id === id ? withStatus(quest, nextStatus(quest)) : quest)),
+  );
+  client.setQueryData<QuestDetail>(queryKeys.quests.detail(id), (quest) => {
+    if (!quest) return quest;
+    const next = nextStatus(quest);
+    // The group link is only for joined players; it arrives with the refetch.
+    return { ...withStatus(quest, next), whatsappUrl: next === "joined" ? quest.whatsappUrl : null };
+  });
+  return snapshot;
+}
+
+function restore(client: QueryClient, snapshot: Snapshot | undefined) {
+  snapshot?.forEach(([key, data]) => client.setQueryData(key, data));
+}
+
+const isFull = (quest: QuestListItem) => quest.cap !== null && quest.playerCount >= quest.cap;
+
+export function useJoinQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, waitlist }: { id: string; waitlist?: boolean }) =>
+      getApiClient().joinQuest(id, { waitlist }),
+    onMutate: ({ id, waitlist }) =>
+      patchQuest(client, id, (quest) => {
+        if (quest.myStatus !== "none") return quest.myStatus;
+        if (!isFull(quest)) return "joined";
+        // Full without consent to the waitlist: the server will refuse.
+        return waitlist ? "waitlist" : "none";
+      }),
+    onSuccess: (quest) => client.setQueryData(queryKeys.quests.detail(quest.id), quest),
+    onError: (_error, _vars, snapshot) => restore(client, snapshot),
+    onSettled: () => invalidateQuests(client),
+  });
+}
+
+export function useLeaveQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getApiClient().leaveQuest(id),
+    onMutate: (id) => patchQuest(client, id, () => "none"),
+    onSuccess: (quest) => client.setQueryData(queryKeys.quests.detail(quest.id), quest),
+    onError: (_error, _id, snapshot) => restore(client, snapshot),
+    onSettled: () => invalidateQuests(client),
+  });
+}
+
+export function useCheckIn() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ questId, input }: { questId: string; input: CheckInInput }) =>
+      getApiClient().checkIn(questId, input),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.quests.all }),
+        client.invalidateQueries({ queryKey: queryKeys.me }),
+        client.invalidateQueries({ queryKey: queryKeys.admin.checkIns }),
+      ]),
+  });
+}
