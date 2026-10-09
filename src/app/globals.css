@@ -90,6 +90,7 @@
   --text-candy-md: 15px;
   --text-candy-lg: 17px;
   --text-candy-xl: 21px;
+  --text-candy-2xl: 24px;
   --text-candy-icon-sm: 22px;
   --text-candy-node-sm: 25px;
   --text-candy-deco: 28px;
@@ -104,6 +105,7 @@
   /* Hard offset shadows. --c / --d are the category fill and shadow,
      set inline on a parent; inline theme keys resolve them per element. */
   --shadow-candy-badge: 0 2px 0 rgb(0 0 0 / 0.2);
+  --shadow-candy-tile: inset 0 -5px 0 var(--d), 0 3px 0 rgb(0 0 0 / 0.12);
   --shadow-candy-me: 0 3px 0 rgb(0 0 0 / 0.2);
   --shadow-candy-label: 0 3px 0 rgb(59 31 92 / 0.25);
   --shadow-candy-banner: 0 5px 0 var(--purple-d);
