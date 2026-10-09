@@ -165,6 +165,25 @@
     0 6px 0 4px var(--drop-partner);
 }
 
+/* Quest route background: three soft blobs over a gradient, all tinted
+   from the category colour (--c), as in the prototype's bigMap(). */
+@utility route-map-bg {
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--c) 18%, #fff) 0 18%, transparent 19%),
+    radial-gradient(circle at 85% 55%, color-mix(in srgb, var(--c) 18%, #fff) 0 16%, transparent 17%),
+    radial-gradient(circle at 15% 80%, color-mix(in srgb, var(--c) 18%, #fff) 0 14%, transparent 15%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 35%, #fff), color-mix(in srgb, var(--c) 55%, #fff));
+}
+
+/* Quest map background: grass and water, from the prototype's placesMap(). */
+@utility world-map-bg {
+  background:
+    radial-gradient(circle at 18% 12%, #d6f7c4 0 10%, transparent 11%),
+    radial-gradient(circle at 82% 40%, #d6f7c4 0 9%, transparent 10%),
+    radial-gradient(circle at 20% 70%, #c9f1ff 0 12%, transparent 13%),
+    linear-gradient(180deg, #b5eda0, #a6e8c4 35%, #92ddf2 65%, #bdefa5);
+}
+
 /* Grows the hit area to at least 44px tall without changing the look. */
 @utility tap-target {
   position: relative;
