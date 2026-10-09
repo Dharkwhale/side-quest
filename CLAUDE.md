@@ -84,13 +84,13 @@ Every prompt I send is one milestone and names its branch.
    (`feat:`, `fix:`, `chore:`, `test:`, `refactor:`).
 5. **Before finishing**, `npm run lint`, `npm run build` and `npm test` must
    all pass. Fix every failure; never skip or disable a check.
-6. **Push and open a PR:** `git push -u origin <branch>`, then
-   `gh pr create` into `main`. The PR body lists what changed and the phone
-   checks from the prompt.
-7. **End with:** a summary, the PR link, anything you skipped, and a
-   numbered list of what I should check on my phone.
+6. **Push, but don't open the PR:** `git push -u origin <branch>`. I open
+   and merge PRs myself. Give me a ready-to-paste PR title and body listing
+   what changed and the phone checks from the prompt.
+7. **End with:** a summary, the PR title and body, anything you skipped, and
+   a numbered list of what I should check on my phone.
 
-**Never commit to `main`. Never merge — I review and merge.**
+**Never commit to `main`. Never merge; I review and merge.**
 
 ## Code rules
 
