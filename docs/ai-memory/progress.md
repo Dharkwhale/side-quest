@@ -3,6 +3,106 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 3: Candy components (`feat/candy-components`)
+
+**Landed**
+- `src/components/candy/`: `geometry.ts` (curves, `routeLayout`,
+  `worldLayout`, `miniLayout`, `labelSide`, `pct`), `CandyRoad`,
+  `CandyNode`, `NodeLabel`, `MapDeco`, `RouteMap`, `WorldMap`, `MiniMap`,
+  `CandyButton`, `Chip`, `Sheet`, `Toast` (`ToastProvider` + `useToast`),
+  `confetti()`, plus an `index.ts` barrel.
+- `ToastProvider` is mounted in the root `Providers`.
+- `/dev/candy` playground (`src/components/dev/CandyPlayground.tsx`), gated
+  by `devToolsEnabled` with `notFound()`.
+- `globals.css`: fixed candy colours (`--plum`, `--purple`, `--done`,
+  `--scrim`, …), a candy type scale (`text-candy-*`), radii
+  (`rounded-candy-*`), hard shadows (`shadow-candy-*`), keyframes (`bob`,
+  `pop`, `sheet-up`), utilities `candy-node`, `candy-node-partner`,
+  `route-map-bg`, `world-map-bg` and `tap-target`, and the prototype's
+  global focus ring and button cursor.
+- `CONFETTI_COLOURS` in `tokens.ts`.
+- 31 new tests (geometry plus components), so 117 in total. The route's
+  path, positions and label offsets were checked against the prototype's
+  own `bigMap()` output for the food run.
+
+**Decisions**
+- Prop types are `Pick<>`s of `StopView` / `QuestStopView`, so screens
+  pass API data straight in. Components never import mock data or hooks.
+- Category colour reaches components as inline `--c` / `--d` vars
+  (`categoryVars()`, `goldVars` in `candy/vars.ts`), as in the prototype.
+- Map pieces are positioned with Tailwind translate utilities, which set
+  the CSS `translate` property, so `bob` animates `translate`, not
+  `transform`.
+- **Start isn't a button.** It's `role="img"` with `aria-label="Start"`.
+  Stops, the trophy and world-map stops are buttons whenever a click
+  handler is passed.
+- **Done stop** (not in the prototype): a green ✓ badge replaces the
+  number, and the aria-label ends ", done".
+- Small buttons and chips keep the prototype's size but get a 44 px hit
+  area from the invisible `tap-target` `::after`.
+- `Sheet` is a custom portal dialog, not `<dialog>`, so the focus trap,
+  Esc and focus return are explicit and testable in jsdom.
+- RouteMap takes `xpReward`; the screen works out level × 100.
+- WorldMap renders nothing without stops; screens own the empty state.
+- **Design-hook exceptions** (`.impeccable/config.json`): the pop
+  easing `cubic-bezier(0.3, 1.6, 0.5, 1)` and the Sheet's white top border
+  on its rounded top are allowed, because both copy the prototype exactly
+  (looks: the prototype wins).
+
+**Dark-mode review (follow-up on this branch)**
+- An owner review reported missing category fills, missing map backgrounds
+  and theme-coloured label text in dark mode. These **could not be
+  reproduced**: Playwright at 390 px in Chromium, WebKit and Firefox, with
+  `prefers-color-scheme: dark` emulated, renders every fill, background,
+  white border and fixed plum or white text exactly as the prototype does.
+  Chromium's forced auto-dark flag made no difference either. The suspected
+  cause is the reviewer's browser repainting the page: Android auto-dark,
+  Samsung Internet or Dark Reader. As hardening, `:root` now declares
+  `color-scheme: light dark`, which tells browsers not to auto-darken.
+- Real bug found and fixed: the idle toast (empty) peeked below the top
+  edge. It is now `invisible` when hidden.
+- `@playwright/test` added (owner-approved).
+  `scripts/candy-screenshots.mjs [baseUrl] [chromium|webkit|firefox|forcedark]`
+  writes to `docs/ai-memory/screenshots/`, which is git-ignored.
+
+**Dev overlay "1 Issue" and self-reloads (investigated, not reproduced)**
+- Watched `/dev/candy` on the owner's running `next dev` in headless
+  Chromium, light and dark. Over 3 minutes idle there was 1 load event and
+  no console errors or warnings, and the overlay showed no issues, even
+  after clicking every node, the sheet, the toast, confetti and the chips.
+  The "second navigation" after HMR connects is the App Router's
+  `replaceState`, not a reload.
+- Writing to `docs/ai-memory/screenshots/`, `.impeccable/hook.cache.json`,
+  `progress.md` or `next-env.d.ts`, or running `next build`, makes the dev
+  server send `building`/`built` but **does not reload** the page.
+- Editing and reverting each of the 22 candy, dev, app and lib modules
+  gives a hot update every time; no module forces a full reload.
+- Next 16 full-reloads on an HMR update only after a crash reached the root
+  error boundary, on a dev-server restart, or on `reloadPage`. Likely
+  triggers during this milestone: `npm install` and `npm ci` (which emptied
+  `node_modules`) run while the dev server was up. Next step: the exact
+  overlay text and console line from the owner's browser.
+- `next build` rewrites `next-env.d.ts` to `.next/types`; `next dev` puts
+  back `.next/dev/types`. The file is git-ignored, and the flip is harmless.
+
+**Known gaps**
+- **Never run `npm ci` while `npm run dev` is running on Windows.** It
+  deletes `node_modules` first, then fails with EPERM on the locked
+  lightningcss binary, leaving a half-empty install. Stop the dev server
+  first, or use `npm ci --dry-run` to check the lock. Recover with
+  `npx npm@10 install`.
+- No manual `[data-theme]` dark override yet; the theme follows the OS
+  only (the prototype has both).
+- Run Vitest from `C:\…`, not `c:\…`. With a lowercase drive letter,
+  every suite fails with "Vitest failed to find the current suite" (vitest
+  loads twice).
+- `.env.local` sets `NEXT_PUBLIC_DEV_TOOLS=true`, so local builds include
+  `/dev/candy`. Build with `NEXT_PUBLIC_DEV_TOOLS=false` to check the
+  404.
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 4.
+
 ## Milestone 2: Mock API (`feat/mock-api`)
 
 **Landed**

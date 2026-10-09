@@ -2,6 +2,9 @@
 
 /* Player tokens, copied from docs/prototype.html. */
 :root {
+  /* The app styles both schemes itself, so browsers must not auto-darken it. */
+  color-scheme: light dark;
+
   --sky1: #7ed6ff;
   --sky2: #d8f4ff;
   --ink: #3b1f5c;
@@ -14,6 +17,20 @@
   --gold-d: #c98a00;
   --sheet: #ffffff;
   --chip: #f3ecff;
+
+  /* Candy colours the prototype keeps the same in both schemes. */
+  --plum: #3b1f5c;
+  --plum-shadow: #1b1240;
+  --purple: #7a3fc0;
+  --purple-d: #5b2a96;
+  --label-muted: #7a6a93;
+  --label-mine: #fff3c4;
+  --done: #3bbf5a;
+  --done-d: #23873c;
+  --road-shadow: rgb(59 31 92 / 0.18);
+  --drop: rgb(59 31 92 / 0.35);
+  --drop-partner: rgb(59 31 92 / 0.3);
+  --scrim: rgb(27 18 64 / 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -58,7 +75,131 @@
   --color-gold-d: var(--gold-d);
   --color-sheet: var(--sheet);
   --color-chip: var(--chip);
+  --color-plum: var(--plum);
+  --color-plum-shadow: var(--plum-shadow);
+  --color-purple: var(--purple);
+  --color-purple-d: var(--purple-d);
+  --color-label-muted: var(--label-muted);
+  --color-label-mine: var(--label-mine);
+  --color-done: var(--done);
+  --color-done-d: var(--done-d);
+  --color-scrim: var(--scrim);
   --font-sans: var(--font-baloo);
+
+  /* Candy type scale (prototype sizes). */
+  --text-candy-2xs: 12px;
+  --text-candy-xs: 13px;
+  --text-candy-sm: 14px;
+  --text-candy-md: 15px;
+  --text-candy-lg: 17px;
+  --text-candy-xl: 21px;
+  --text-candy-2xl: 24px;
+  --text-candy-icon-sm: 22px;
+  --text-candy-node-sm: 25px;
+  --text-candy-deco: 28px;
+  --text-candy-node: 30px;
+
+  /* Candy radii. */
+  --radius-candy-label: 14px;
+  --radius-candy-banner: 16px;
+  --radius-candy-sheet: 28px;
+  --radius-candy-world: 30px;
+
+  /* Hard offset shadows. --c / --d are the category fill and shadow,
+     set inline on a parent; inline theme keys resolve them per element. */
+  --shadow-candy-badge: 0 2px 0 rgb(0 0 0 / 0.2);
+  --shadow-candy-tile: inset 0 -5px 0 var(--d), 0 3px 0 rgb(0 0 0 / 0.12);
+  --shadow-candy-me: 0 3px 0 rgb(0 0 0 / 0.2);
+  --shadow-candy-label: 0 3px 0 rgb(59 31 92 / 0.25);
+  --shadow-candy-banner: 0 5px 0 var(--purple-d);
+  --shadow-candy-world: 0 8px 0 var(--card-edge);
+  --shadow-candy-start: inset 0 -6px 0 var(--d), 0 6px 0 var(--drop);
+  --shadow-candy-btn: inset 0 -4px 0 var(--d, var(--purple-d)), 0 4px 0 rgb(0 0 0 / 0.15);
+  --shadow-candy-edge: 0 4px 0 var(--card-edge);
+  --shadow-candy-chip-on: 0 4px 0 var(--d, var(--purple-d));
+  --shadow-candy-toast: 0 5px 0 var(--plum-shadow);
+  --text-shadow-candy-btn: 0 1px 0 rgb(0 0 0 / 0.25);
+  --text-shadow-candy-banner: 0 1px 0 rgb(0 0 0 / 0.3);
+}
+
+/* Candy animations, from the prototype. Positioned map pieces use the
+   `translate` property (Tailwind's translate utilities), so bob animates it. */
+@theme {
+  --animate-bob: bob 1.6s ease-in-out infinite;
+  --animate-pop: pop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-sheet-up: sheet-up 0.25s ease-out;
+
+  @keyframes bob {
+    50% {
+      translate: -50% -112%;
+    }
+  }
+  @keyframes pop {
+    0% {
+      scale: 0.2;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+}
+
+/* Candy node fill: a gloss highlight over the category colour (--c), with
+   an inset shadow in the category's shadow colour (--d). */
+@utility candy-node {
+  background:
+    radial-gradient(circle at 35% 28%, rgb(255 255 255 / 0.75) 0 14%, transparent 15%),
+    var(--c);
+  box-shadow:
+    inset 0 -6px 0 var(--d),
+    0 6px 0 var(--drop);
+}
+
+/* Partner stop: gold border plus a white outer ring. */
+@utility candy-node-partner {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 -6px 0 var(--d),
+    0 0 0 4px #fff,
+    0 6px 0 4px var(--drop-partner);
+}
+
+/* Quest route background: three soft blobs over a gradient, all tinted
+   from the category colour (--c), as in the prototype's bigMap(). */
+@utility route-map-bg {
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--c) 18%, #fff) 0 18%, transparent 19%),
+    radial-gradient(circle at 85% 55%, color-mix(in srgb, var(--c) 18%, #fff) 0 16%, transparent 17%),
+    radial-gradient(circle at 15% 80%, color-mix(in srgb, var(--c) 18%, #fff) 0 14%, transparent 15%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 35%, #fff), color-mix(in srgb, var(--c) 55%, #fff));
+}
+
+/* Quest map background: grass and water, from the prototype's placesMap(). */
+@utility world-map-bg {
+  background:
+    radial-gradient(circle at 18% 12%, #d6f7c4 0 10%, transparent 11%),
+    radial-gradient(circle at 82% 40%, #d6f7c4 0 9%, transparent 10%),
+    radial-gradient(circle at 20% 70%, #c9f1ff 0 12%, transparent 13%),
+    linear-gradient(180deg, #b5eda0, #a6e8c4 35%, #92ddf2 65%, #bdefa5);
+}
+
+/* Grows the hit area to at least 44px tall without changing the look. */
+@utility tap-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: min(0px, calc((100% - 44px) / 2));
+    bottom: min(0px, calc((100% - 44px) / 2));
+  }
 }
 
 /* --font-baloo is set by next/font (with the fallback stack) in the root layout. */
@@ -81,4 +222,20 @@ body {
   background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 60%) fixed;
   background-color: var(--sky1);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The prototype's focus ring and pointer, for every control. Unlayered on
+   purpose so the ring replaces a control's candy shadow while focused. */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--purple);
 }
