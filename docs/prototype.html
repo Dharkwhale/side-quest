@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Side Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#7ED6FF; --sky2:#D8F4FF; --ink:#3B1F5C; --muted:#7A6A93;
+  --card:#FFFFFF; --card-edge:#E3D5F5; --path:#FFF1C9; --path-edge:#E2AE3A;
+  --gold:#FFC93C; --gold-d:#C98A00; --sheet:#FFFFFF; --chip:#F3ECFF;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --sky1:#1B1240; --sky2:#3A2373; --ink:#F7F0FF; --muted:#C3B4E2;
+    --card:#2A1B54; --card-edge:#4A3486; --path:#FFE6A1; --path-edge:#B98A20;
+    --sheet:#241747; --chip:#3A2A6B;
+  }
+}
+:root[data-theme="dark"]{
+  --sky1:#1B1240; --sky2:#3A2373; --ink:#F7F0FF; --muted:#C3B4E2;
+  --card:#2A1B54; --card-edge:#4A3486; --path:#FFE6A1; --path-edge:#B98A20;
+  --sheet:#241747; --chip:#3A2A6B;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;font-family:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 60%) fixed;background-color:var(--sky1);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #7A3FC0}
+.app{max-width:440px;margin:0 auto;padding:16px 16px 120px;position:relative}
+.clouds{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.clouds span{position:absolute;font-size:46px;opacity:.55}
+.app>*{position:relative;z-index:1}
+
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--gold);border:3px solid #fff;display:grid;place-items:center;font-size:24px;box-shadow:0 4px 0 var(--gold-d)}
+.xpwrap{flex:1}
+.xpline{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.xpbar{height:14px;border-radius:99px;background:rgba(255,255,255,.6);border:2px solid #fff;overflow:hidden;margin-top:2px}
+.xpbar i{display:block;height:100%;width:64%;background:linear-gradient(180deg,#8EF07A,#3BBF5A);border-radius:99px}
+.coins{background:#fff;color:#3B1F5C;border-radius:99px;padding:4px 12px 2px;font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--card-edge);white-space:nowrap}
+.coins.bump{animation:bump .6s}
+@keyframes bump{40%{scale:1.3}}
+
+h1.title{margin:18px 0 0;font-size:40px;line-height:1;font-weight:800;color:#fff;letter-spacing:-.5px;
+  text-shadow:0 2px 0 #7A3FC0,0 4px 0 #5B2A96,0 7px 0 rgba(59,31,92,.35)}
+.sub{margin:6px 0 14px;font-weight:600;font-size:17px;opacity:.85}
+
+.filters{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 12px;margin:0 -16px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;border:none;border-radius:99px;padding:7px 14px 5px;font-weight:700;font-size:15px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--card-edge)}
+.chip[aria-pressed="true"]{background:var(--c,#7A3FC0);color:#fff;box-shadow:0 4px 0 var(--d,#5B2A96)}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chiprow .chip{font-size:14px;padding:5px 12px 3px}
+
+.card{background:var(--card);border-radius:26px;padding:14px 14px 12px;margin-bottom:18px;border:3px solid #fff;box-shadow:0 7px 0 var(--card-edge),0 12px 24px rgba(59,31,92,.12)}
+.card-head{display:flex;gap:12px;align-items:center}
+.badge{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--c);box-shadow:inset 0 -5px 0 var(--d),0 3px 0 rgba(0,0,0,.12)}
+.card h2{margin:0;font-size:22px;line-height:1.05;font-weight:800}
+.lv{font-size:14px;font-weight:700;color:var(--muted);margin-top:2px}
+.stars{color:var(--gold);letter-spacing:1px;text-shadow:0 1px 0 var(--gold-d)}
+.mini{display:block;width:100%;height:auto;margin:10px 0 4px}
+.route{font-weight:600;font-size:14px;color:var(--muted);margin:0 0 10px;line-height:1.3}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill{background:var(--chip);border-radius:99px;padding:3px 10px 1px;font-weight:700;font-size:14px}
+.pill.hot{background:var(--c);color:#fff}
+.pill.gold{background:var(--gold);color:#3B1F5C}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.who{font-size:14px;font-weight:600;color:var(--muted);line-height:1.2}
+.who b{color:var(--ink)}
+.sec-h{font-size:22px;font-weight:800;margin:20px 0 10px}
+
+.btn{border:none;border-radius:99px;padding:10px 20px 8px;font-weight:800;font-size:17px;color:#fff;background:var(--c,#7A3FC0);
+  box-shadow:inset 0 -4px 0 var(--d,#5B2A96),0 4px 0 rgba(0,0,0,.15);text-shadow:0 1px 0 rgba(0,0,0,.25);transition:transform .08s}
+.btn:active{transform:translateY(3px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.big{width:100%;font-size:21px;padding:14px 20px 11px}
+.btn.small{font-size:15px;padding:6px 14px 4px}
+.btn.ghost{background:var(--chip);color:var(--ink);text-shadow:none;box-shadow:0 4px 0 var(--card-edge)}
+.btn.goldb{--c:#FFC93C;--d:#C98A00;color:#3B1F5C;text-shadow:none}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.nav-in{max-width:416px;margin:0 auto;display:flex;gap:4px;background:var(--card);border-radius:24px;padding:6px;border:3px solid #fff;box-shadow:0 6px 0 var(--card-edge),0 10px 30px rgba(59,31,92,.2)}
+.tab{flex:1;border:none;background:transparent;border-radius:16px;padding:6px 2px 4px;font-weight:800;font-size:13px;position:relative}
+.tab .ic{display:block;font-size:22px;line-height:1.1}
+.tab[aria-selected="true"]{background:var(--chip)}
+.count{position:absolute;top:0;right:14%;background:#FF5D5D;color:#fff;border-radius:99px;font-size:12px;min-width:20px;padding:1px 6px 0;border:2px solid #fff}
+
+.empty{text-align:center;background:var(--card);border-radius:26px;padding:28px 20px;border:3px solid #fff;box-shadow:0 7px 0 var(--card-edge);margin-bottom:18px}
+.empty .big{font-size:56px}
+.empty p{font-weight:600;color:var(--muted);margin:6px 0 16px}
+.hint{font-weight:600;color:var(--muted);margin:8px 0}
+
+/* quest map worlds */
+.world{position:relative;margin:0 10px;border-radius:30px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 var(--card-edge)}
+.app .world{margin:0}
+.world svg{display:block;width:100%;height:auto}
+.deco{position:absolute;transform:translate(-50%,-50%);font-size:28px;opacity:.8;pointer-events:none}
+.node{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-size:30px;padding:0;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.75) 0 14%,transparent 15%),var(--c);box-shadow:inset 0 -6px 0 var(--d),0 6px 0 rgba(59,31,92,.35)}
+.node.sm{width:56px;height:56px;font-size:25px}
+.node.end{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.75) 0 14%,transparent 15%),var(--gold);box-shadow:inset 0 -6px 0 var(--gold-d),0 6px 0 rgba(59,31,92,.35)}
+.node.start{background:#fff;font-size:15px;font-weight:800;color:#3B1F5C;width:72px;height:72px}
+.node .num{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;padding:0 5px;border-radius:99px;background:#fff;color:#3B1F5C;font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.node .num.new{background:var(--gold)}
+.node:active{transform:translate(-50%,-46%)}
+.node.pop{animation:pop .9s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{scale:.2}100%{scale:1}}
+.lbl{position:absolute;transform:translateY(-50%);max-width:44%;background:#fff;color:#3B1F5C;border-radius:14px;padding:5px 10px 3px;font-weight:800;font-size:14px;line-height:1.15;box-shadow:0 3px 0 rgba(59,31,92,.25);pointer-events:none}
+.lbl.mine{background:#FFF3C4}
+.lbl small{display:block;font-weight:600;color:#7A6A93;font-size:12px}
+.banner{position:absolute;left:50%;transform:translate(-50%,-50%);background:#7A3FC0;color:#fff;border:3px solid #fff;border-radius:16px;padding:6px 16px 4px;font-weight:800;font-size:17px;white-space:nowrap;
+  box-shadow:0 5px 0 #5B2A96;text-shadow:0 1px 0 rgba(0,0,0,.3);pointer-events:none;text-align:center;line-height:1.1}
+.banner small{display:block;font-size:12px;font-weight:700;opacity:.85}
+.me{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:99px;padding:2px 10px 0 4px;font-weight:800;font-size:14px;color:#3B1F5C;display:flex;align-items:center;gap:4px;box-shadow:0 3px 0 rgba(0,0,0,.2);animation:bob 1.6s ease-in-out infinite}
+.me span{font-size:22px}
+@keyframes bob{50%{transform:translate(-50%,-112%)}}
+
+.promo{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:22px;padding:12px 14px;border:3px dashed var(--gold-d);margin-bottom:12px;font-weight:600;line-height:1.3}
+.promo .pbig{font-size:36px}
+.fab{position:fixed;z-index:6;right:max(16px,calc(50% - 204px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;border:4px solid #fff;font-size:32px;font-weight:800;color:#3B1F5C;
+  background:var(--gold);box-shadow:inset 0 -5px 0 var(--gold-d),0 6px 0 rgba(59,31,92,.3)}
+
+/* create */
+.field{display:block;margin-bottom:12px;font-weight:700;font-size:15px}
+.field input,.field select,.field textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:600;font-size:17px;color:#3B1F5C;background:#fff;border:3px solid var(--card-edge);border-radius:14px;padding:8px 12px 6px}
+.field input:disabled{opacity:.5}
+.field textarea{resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;font-weight:700;margin:0 0 14px}
+.check input{width:22px;height:22px;accent-color:#7A3FC0}
+.region-h{font-weight:800;font-size:16px;margin:14px 0 6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{position:relative;text-align:left;border:3px solid var(--card-edge);background:var(--card);border-radius:16px;padding:8px 10px 6px;font-weight:700;font-size:14px;line-height:1.15;display:flex;gap:8px;align-items:center}
+.tile .ti{font-size:22px;flex:none}
+.tile small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.tile[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--card))}
+.tile:disabled{opacity:.4;cursor:not-allowed}
+.tile .pk{position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+.rlist{list-style:none;padding:0;margin:6px 0 0}
+.rlist li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:2px dashed var(--card-edge)}
+.rlist .ri{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--c);font-size:18px;flex:none}
+.rlist .rn{flex:1;font-weight:700;line-height:1.15}
+.rlist .rn small{display:block;color:var(--muted);font-weight:600}
+.mini-btn{width:34px;height:34px;border-radius:50%;border:none;background:var(--chip);font-weight:800;font-size:18px}
+.missing{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:2px dashed var(--card-edge);font-weight:700}
+.icons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ico{width:42px;height:42px;border-radius:12px;border:3px solid var(--card-edge);background:var(--card);font-size:20px;padding:0}
+.ico[aria-pressed="true"]{border-color:#7A3FC0;background:var(--chip)}
+.err{color:#E5484D;font-weight:800;min-height:1em;margin:0 0 8px}
+
+/* quest detail overlay */
+.overlay{position:fixed;inset:0;z-index:10;overflow-y:auto;background:var(--sky2);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
+.overlay.open{transform:none;visibility:visible}
+.ov-in{max-width:440px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 0 140px}
+.ov-top{display:flex;justify-content:space-between;align-items:center;padding:0 16px}
+.round{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:var(--card);font-size:22px;font-weight:800;box-shadow:0 4px 0 var(--card-edge)}
+.hero{padding:10px 16px 0}
+.hero .badge{width:64px;height:64px;font-size:34px;border-radius:20px}
+.hero h2{font-size:34px;line-height:1;margin:10px 0 4px;font-weight:800}
+.hero .desc{font-size:17px;font-weight:500;line-height:1.4;margin:8px 0 14px;max-width:60ch}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:18px;padding:8px 12px 6px;border:3px solid #fff;box-shadow:0 4px 0 var(--card-edge)}
+.stat small{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.stat strong{font-size:19px;font-weight:800}
+.when{display:flex;align-items:center;gap:10px;background:var(--c);color:#fff;border-radius:18px;padding:10px 14px 8px;font-weight:800;font-size:17px;box-shadow:inset 0 -4px 0 var(--d)}
+.faces{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-weight:600;color:var(--muted);font-size:15px}
+.faces .f{width:30px;height:30px;border-radius:50%;border:2px solid #fff;margin-left:-10px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.faces .f:first-child{margin-left:0}
+.map-title{font-size:24px;font-weight:800;margin:22px 16px 2px}
+.map-sub{margin:0 16px 8px;font-weight:600;color:var(--muted)}
+.footer{position:fixed;left:0;right:0;bottom:0;z-index:11;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,var(--sky2) 35%)}
+.footer-in{max-width:408px;margin:0 auto}
+.footer .note{text-align:center;font-weight:700;font-size:14px;color:var(--muted);margin-top:8px}
+
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(27,18,64,.45);display:none;align-items:flex-end;justify-content:center}
+.scrim.open{display:flex}
+.sheet{width:100%;max-width:440px;max-height:90vh;overflow-y:auto;background:var(--sheet);border-radius:28px 28px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));border-top:4px solid #fff;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet .row{display:flex;gap:12px;align-items:center}
+.sheet h3{margin:0;font-size:24px;line-height:1.05;font-weight:800}
+.sheet .area{font-weight:700;color:var(--muted)}
+.sheet p{font-size:17px;line-height:1.4;font-weight:500;margin:12px 0 14px}
+.used{font-weight:700;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.linkq{border:none;background:var(--chip);border-radius:99px;padding:4px 12px 2px;font-weight:700;font-size:14px}
+
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-150%);z-index:30;background:#3B1F5C;color:#fff;border-radius:99px;padding:10px 18px 8px;font-weight:800;box-shadow:0 5px 0 #1B1240;transition:transform .3s;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.confetti{position:fixed;top:-20px;z-index:25;width:10px;height:14px;border-radius:3px;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){.overlay{transition:none}.me,.node.pop,.coins.bump,.sheet{animation:none}.confetti{display:none}}
+
+.rolebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-weight:700;font-size:13px;color:var(--muted)}
+.role{border:2px dashed var(--muted);background:transparent;border-radius:99px;padding:4px 12px 2px;font-weight:800;font-size:14px;position:relative}
+.rc{margin-left:6px;background:#FF5D5D;color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.sugg{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed var(--card-edge)}
+.card h2+.sugg{margin-top:8px}
+.sugg .ri{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--c);font-size:18px;flex:none}
+.sugg .rn{flex:1;font-weight:700;line-height:1.15;min-width:0}
+.sugg .rn small{display:block;color:var(--muted);font-weight:600}
+.status{font-weight:800;font-size:13px;text-align:right;line-height:1.2;background:var(--chip);border-radius:12px;padding:4px 8px 2px}
+.status.ok{background:#D9F7D1;color:#1F6B2F}.status.no{background:#FFE0E0;color:#A12B2B}
+.status small{display:block;font-weight:600}
+.adm .why{font-size:16px;font-weight:600;line-height:1.35;margin:10px 0}
+.warn{background:#FFF3C4;color:#7A5200;border-radius:12px;padding:8px 10px 6px;font-weight:700;margin:0 0 10px}
+.adm-actions{display:flex;gap:8px;flex-wrap:wrap}
+.adm-actions .btn{flex:1}
+.node.partner{border-color:#FFC93C;box-shadow:inset 0 -6px 0 var(--d),0 0 0 4px #fff,0 6px 0 4px rgba(59,31,92,.3)}
+.perk{background:#FFF3C4;color:#7A5200;border-radius:14px;padding:10px 12px 8px;font-weight:700;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="clouds" aria-hidden="true"><span style="left:4%;top:6%">☁️</span><span style="left:72%;top:14%">☁️</span><span style="left:30%;top:52%;font-size:34px">☁️</span><span style="left:80%;top:70%">☁️</span></div>
+<main class="app" id="app"></main>
+<nav class="nav" aria-label="Main"><div class="nav-in" role="tablist">
+  <button class="tab" role="tab" data-tab="discover"><span class="ic">🧭</span>Discover</button>
+  <button class="tab" role="tab" data-tab="places"><span class="ic">🗺️</span>Quest map</button>
+  <button class="tab" role="tab" data-tab="create"><span class="ic">✏️</span>Create</button>
+  <button class="tab" role="tab" data-tab="mine"><span class="ic">🎒</span>My quests<span class="count" id="count" hidden></span></button>
+</div></nav>
+<section class="overlay" id="overlay" aria-modal="true" role="dialog" aria-label="Quest details"></section>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const CATS={
+  all:{label:'All',icon:'✨',c:'#7A3FC0',d:'#5B2A96'},
+  food:{label:'Food',icon:'🍜',c:'#FF6B5B',d:'#C9412F'},
+  art:{label:'Art & culture',icon:'🎨',c:'#9B5DE5',d:'#6B34B0'},
+  beach:{label:'Beach',icon:'🏖️',c:'#22B8EA',d:'#0E86B0'},
+  adventure:{label:'Adventure',icon:'🌿',c:'#3BBF5A',d:'#23873C'},
+  photo:{label:'Photography',icon:'📸',c:'#FF9F1C',d:'#C46F00'},
+  budget:{label:'Budget',icon:'🪙',c:'#E9A800',d:'#A87500'},
+  date:{label:'Date & friends',icon:'💞',c:'#FF5DA2',d:'#C42F72'},
+  random:{label:'Random',icon:'🎲',c:'#00BFA6',d:'#008573'}
+};
+const DECO={food:['🌶️','🍗','🥥','🚌'],art:['🪘','🖌️','🎭','🌴'],beach:['🌊','🐚','⛵','🌴'],adventure:['🌳','🦜','🍃','🐒'],
+  photo:['🌇','🏙️','🌴','🚕'],budget:['🛺','🧵','🌴','🚌'],date:['✨','🌙','🌴','🎶'],random:['🚌','🎲','🛺','🎶']};
+const REGIONS=[
+  {id:'main',name:'Mainland',icon:'🚌',areas:['Ikorodu','Oshodi','Ikeja','Ikeja GRA','Agidingbi','Maryland','Gbagada','Yaba','Ebute Metta','Surulere','Apapa','Festac','Badagry']},
+  {id:'island',name:'Lagos Island',icon:'🏛️',areas:['Lagos Island','Marina','Onikan']},
+  {id:'ikoyi',name:'Ikoyi, VI and the harbour',icon:'⛴️',areas:['Ikoyi','Victoria Island','Lagos Harbour']},
+  {id:'lekki',name:'Lekki and beyond',icon:'🌴',areas:['Lekki','Oniru','Ajah','Lekki-Epe Expressway','Bogije','Epe']}
+];
+const ICONS=['📍','🍲','🍢','🛒','🎨','🏛️','🌳','🏖️','🌅','🎶','📸','⛪','🎳','🍹','☕','📚'];
+const PLACE_QP=50;
+
+const BASE_QUESTS=[
+ {id:'food',cat:'food',title:'The Lagos food run',level:4,creator:'Chidera',handle:'@chidera_eats',desc:'Four stops, four parts of the city, one very full stomach. We eat our way from the mainland to the island.',duration:'5–6 hrs',budget:'₦12k–₦20k',joined:3,cap:6,when:'Sat 10 Oct, 10:00am',
+  stops:[{n:'Tejuosho Market',a:'Yaba',i:'🛒',t:'45 min',tip:'Warm up with puff-puff and zobo from the stalls near the entrance.'},
+   {n:'Amala Shitta',a:'Surulere',i:'🍲',t:'1 hr',tip:'Amala, ewedu and gbegiri. Get there before 1pm or the queue wins.'},
+   {n:'Glover Court Suya',a:'Ikoyi',i:'🍢',t:'45 min',tip:'Order the mixed suya and ask for extra yaji on the side.'},
+   {n:'Yellow Chilli',a:'Victoria Island',i:'🍛',t:'1.5 hrs',tip:'Finish with the seafood okra or the jollof.'}]},
+ {id:'art',cat:'art',title:'Art & culture day',level:3,creator:'Tolu',handle:'@tolu.wanders',desc:'A slow day through galleries, history and a live stage play. Wear comfortable shoes.',duration:'6 hrs',budget:'₦6k–₦15k',joined:9,cap:12,when:'Sun 11 Oct, 11:00am',
+  stops:[{n:'Nike Art Gallery',a:'Lekki',i:'🖼️',t:'1.5 hrs',tip:'Five floors of Nigerian art. Start at the top and work your way down.'},
+   {n:'John Randle Centre',a:'Onikan',i:'🏛️',t:'1 hr',tip:'Yoruba history, language and culture under one roof.'},
+   {n:'Freedom Park',a:'Lagos Island',i:'🌳',t:'1.5 hrs',tip:'A former colonial prison turned into a park for art and live music.'},
+   {n:'Terra Kulture',a:'Victoria Island',i:'🎭',t:'2 hrs',tip:'Catch the evening play, then dinner at the restaurant.'}]},
+ {id:'beach',cat:'beach',title:'Island hopping',level:5,creator:'Bayo',handle:'@bayo.boats',desc:'Boat out of Ikoyi, swim at Tarkwa, walk to the lighthouse and come back for sunset.',duration:'7–8 hrs',budget:'₦15k–₦30k',joined:5,cap:8,when:'Sat 17 Oct, 8:30am',
+  stops:[{n:'Five Cowries Terminal',a:'Ikoyi',i:'⛴️',t:'30 min',tip:'Meet at the jetty. Boats fill up fast after 9am.'},
+   {n:'Tarkwa Bay',a:'Lagos Harbour',i:'🏝️',t:'2.5 hrs',tip:'Sheltered water, good for a proper swim.'},
+   {n:'Lighthouse Beach',a:'Lagos Harbour',i:'🗼',t:'1.5 hrs',tip:'Walk the shoreline toward the old lighthouse. Bring water.'},
+   {n:'Landmark Beach',a:'Oniru',i:'🌅',t:'2 hrs',tip:'Back on land for sunset and grilled fish.'}]},
+ {id:'adv',cat:'adventure',title:'Into the green',level:6,creator:'Ifeoma',handle:'@ifeoma.outdoors',desc:'The canopy walkway, forest trails and go-karts. The hardest quest on the board this month.',duration:'6–7 hrs',budget:'₦10k–₦25k',joined:4,cap:10,when:'Sat 24 Oct, 9:00am',
+  stops:[{n:'Lekki Conservation Centre',a:'Lekki',i:'🌉',t:'2 hrs',tip:'The canopy walkway sways. Go early before the sun gets serious.'},
+   {n:'Lufasi Nature Park',a:'Lekki-Epe Expressway',i:'🦋',t:'2 hrs',tip:'Shaded trails and a picnic under the trees.'},
+   {n:'Omu Resort',a:'Bogije',i:'🏎️',t:'2.5 hrs',tip:'Go-karts, animals and a pool to finish the day.'}]},
+ {id:'photo',cat:'photo',title:'Golden hour walk',level:2,creator:'Damilola',handle:'@dami.frames',desc:'Old Lagos textures by afternoon, skyline by evening. Any camera works, phones included.',duration:'4 hrs',budget:'₦3k–₦8k',joined:14,cap:null,when:null,
+  stops:[{n:'Jaekel House',a:'Ebute Metta',i:'🏚️',t:'45 min',tip:'Restored colonial railway house. Great light through the verandah.'},
+   {n:'Cathedral Church of Christ',a:'Marina',i:'⛪',t:'45 min',tip:'Shoot the arches with the afternoon sun behind you.'},
+   {n:'Tafawa Balewa Square',a:'Lagos Island',i:'🐎',t:'45 min',tip:'The horse statues at the gate make a strong frame.'},
+   {n:'Lekki-Ikoyi Link Bridge',a:'Lekki',i:'🌉',t:'1 hr',tip:'Stay until the bridge lights come on.'}]},
+ {id:'budget',cat:'budget',title:'Island on ₦5k',level:1,creator:'Seyi',handle:'@seyi.spends.small',desc:'A full afternoon on Lagos Island without breaking ₦5k.',duration:'4 hrs',budget:'₦3k–₦5k',joined:6,cap:15,when:'Sat 10 Oct, 12:00pm',
+  stops:[{n:'Balogun Market',a:'Lagos Island',i:'🧵',t:'1.5 hrs',tip:'Haggle for one piece of ankara. Target spend: ₦1.5k.'},
+   {n:'Tinubu Square',a:'Lagos Island',i:'⛲',t:'30 min',tip:'Read the history around the square. Costs nothing.'},
+   {n:'Freedom Park',a:'Lagos Island',i:'🎶',t:'1.5 hrs',tip:'Sit by the amphitheatre and people-watch until evening.'}]},
+ {id:'date',cat:'date',title:'Date night, sorted',level:3,creator:'Kemi & Tunde',handle:'@kemiandtunde',desc:'Bowling, beach drinks and a night walk across the bridge. Made for two couples, works for one.',duration:'5 hrs',budget:'₦25k–₦45k',joined:2,cap:4,when:'Fri 16 Oct, 4:00pm',
+  stops:[{n:'Rufus & Bee',a:'Oniru',i:'🎳',t:'2 hrs',tip:'Bowling and arcade games. Loser pays for dinner.'},
+   {n:'The Good Beach',a:'Oniru',i:'🍹',t:'2 hrs',tip:'Food and mocktails by the water.'},
+   {n:'Lekki-Ikoyi Link Bridge',a:'Lekki',i:'🌃',t:'1 hr',tip:'End with a slow walk across the bridge at night.'}]},
+ {id:'random',cat:'random',title:'Danfo roulette',level:2,creator:'Wale',handle:'@wale.random',desc:'We meet at Oshodi and take whichever danfo shows up first toward Ikeja. It ends at the Shrine for Felabration week.',duration:'6 hrs',budget:'₦5k–₦15k',joined:11,cap:20,when:'Thu 15 Oct, 5:00pm',
+  stops:[{n:'Oshodi Interchange',a:'Oshodi',i:'🚌',t:'30 min',tip:'Meet at the terminal. First danfo that comes, we enter.'},
+   {n:'Ikeja City Mall',a:'Ikeja',i:'🍦',t:'1 hr',tip:'Quick food stop before the music.'},
+   {n:'Kalakuta Republic Museum',a:'Ikeja GRA',i:'🎷',t:'1 hr',tip:"Fela's former home, now a museum."},
+   {n:'New Afrika Shrine',a:'Agidingbi',i:'🥁',t:'3 hrs',tip:'Live Afrobeat into the night.'}]}
+];
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const CAT_ICON={food:'🍲',art:'🎨',beach:'🏖️',adventure:'🌳',photo:'📸',budget:'🪙',date:'💞',random:'🎲'};
+const BASE_PLACES=(()=>{const m=new Map();BASE_QUESTS.forEach(q=>q.stops.forEach(s=>{if(!m.has(s.n))m.set(s.n,{id:slug(s.n),n:s.n,a:s.a,i:s.i,cat:q.cat,tip:s.tip})}));return[...m.values()]})();
+const SEED_SUGGESTIONS=[
+  {id:'s-jazzhole',n:'Jazzhole',a:'Ikoyi',cat:'art',why:'Record store and café. A perfect slow stop on any art quest.',by:'@tunde',been:true,status:'pending'},
+  {id:'s-badagry',n:'Badagry Heritage Museum',a:'Badagry',cat:'art',why:'History of the slave route. Could anchor a whole Badagry quest.',by:'@amaka.travels',been:true,status:'pending'},
+  {id:'s-fpl',n:'Freedom Park Lagos',a:'Lagos Island',cat:'art',why:'Great for concerts on weekends.',by:'@kunle',been:true,status:'pending'},
+  {id:'s-mamaput',n:'Mama put by my house',a:'Yaba',cat:'food',why:'Best rice.',by:'@chuks',been:false,status:'pending'}
+];
+const REJECT_REASONS=['Already a stop','Not a public place','Not enough info','Permanently closed'];
+
+const newDraft=()=>({stops:[],title:'',desc:'',cat:'food',when:'',selfPaced:false,budget:'',duration:'',cap:6});
+const state={tab:'discover',filter:'all',open:null,search:'',joined:new Set(),qp:340,stops:[],suggestions:[],partners:new Set(),userQuests:[],
+  draft:newDraft(),form:null,rejecting:null};
+try{
+  const s3=JSON.parse(localStorage.getItem('sq3')||'null');
+  if(s3&&typeof s3==='object'){state.joined=new Set(s3.joined||[]);state.qp=+s3.qp||340;state.stops=s3.stops||[];state.suggestions=s3.suggestions||[];state.partners=new Set(s3.partners||[]);state.userQuests=s3.userQuests||[]}
+  else{
+    const s2=JSON.parse(localStorage.getItem('sq2')||'null');
+    if(s2&&typeof s2==='object'){state.joined=new Set(s2.joined||[]);state.qp=+s2.qp||340;state.userQuests=s2.userQuests||[];
+      state.suggestions=(s2.userPlaces||[]).map(p=>({id:'s-'+p.id,n:p.n,a:p.a,cat:p.cat,why:p.tip||'',by:'You',mine:true,been:true,status:'pending'}))}
+    state.suggestions=[...state.suggestions,...SEED_SUGGESTIONS];
+  }
+}catch(e){state.suggestions=[...SEED_SUGGESTIONS]}
+function save(){try{localStorage.setItem('sq3',JSON.stringify({joined:[...state.joined],qp:state.qp,stops:state.stops,suggestions:state.suggestions,partners:[...state.partners],userQuests:state.userQuests}))}catch(e){}}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stars=n=>'★'.repeat(Math.min(n,5))+(n>5?'+':'');
+const vars=cat=>`--c:${CATS[cat].c};--d:${CATS[cat].d}`;
+const allQuests=()=>[...state.userQuests,...BASE_QUESTS];
+const allPlaces=()=>[...BASE_PLACES,...state.stops];
+const placeById=id=>allPlaces().find(p=>p.id===id);
+const regionOf=a=>REGIONS.find(r=>r.areas.includes(a))||REGIONS[0];
+const count=q=>q.joined+(state.joined.has(q.id)?1:0);
+const pct=(v,t)=>(v/t*100).toFixed(2)+'%';
+const pendingCount=()=>state.suggestions.filter(s=>s.status==='pending').length;
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function looksLike(name){const n=norm(name);return allPlaces().find(p=>{const m=norm(p.n);return m===n||(m.length>4&&n.includes(m))||(n.length>4&&m.includes(n))})}
+const creditOf=p=>p.discoveredBy?`Discovered by ${p.discoveredBy==='You'?'you':p.discoveredBy}`:'Added by Side Quest';
+function curve(pts){let d=`M${pts[0].x} ${pts[0].y}`;for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],m=(a.y+b.y)/2;d+=` C${a.x} ${m} ${b.x} ${m} ${b.x} ${b.y}`}return d}
+function roadSvg(d,W,H){return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+  <path d="${d}" fill="none" stroke="rgba(59,31,92,.18)" stroke-width="36" stroke-linecap="round" transform="translate(0 6)"/>
+  <path d="${d}" fill="none" stroke="var(--path-edge)" stroke-width="34" stroke-linecap="round"/>
+  <path d="${d}" fill="none" stroke="var(--path)" stroke-width="26" stroke-linecap="round"/>
+  <path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/></svg>`}
+const lblPos=(x,W)=>x<W/2?`left:${pct(x+42,W)}`:`right:${pct(W-x+42,W)}`;
+
+function miniMap(cat,icons){
+  const pts=[...icons.map(i=>({i})),{i:'🏆',end:true}],W=320,n=pts.length,step=(W-48)/(n-1);
+  pts.forEach((p,k)=>{p.x=24+k*step;p.y=k%2?52:22});
+  let d=`M${pts[0].x} ${pts[0].y}`;
+  for(let k=1;k<n;k++){const a=pts[k-1],b=pts[k],m=(a.x+b.x)/2;d+=` C${m} ${a.y} ${m} ${b.y} ${b.x} ${b.y}`}
+  const c=CATS[cat];
+  return `<svg class="mini" viewBox="0 0 ${W} 74" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="var(--path-edge)" stroke-width="14" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="var(--path)" stroke-width="9" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>
+    ${pts.map(p=>`<g><circle cx="${p.x}" cy="${p.y+3}" r="16" fill="${p.end?'#C98A00':c.d}"/><circle cx="${p.x}" cy="${p.y}" r="16" fill="${p.end?'#FFC93C':c.c}" stroke="#fff" stroke-width="3"/>
+      <ellipse cx="${p.x-5}" cy="${p.y-7}" rx="5" ry="3" fill="#fff" opacity=".6"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="14">${p.i}</text></g>`).join('')}</svg>`;
+}
+
+function card(q){
+  const c=CATS[q.cat],full=q.cap&&count(q)>=q.cap,joined=state.joined.has(q.id);
+  return `<article class="card" style="${vars(q.cat)}">
+    <div class="card-head"><div class="badge" aria-hidden="true">${c.icon}</div>
+      <div><h2>${esc(q.title)}</h2><div class="lv"><span class="stars">${stars(q.level)}</span> Level ${q.level}, ${c.label}</div></div></div>
+    ${miniMap(q.cat,q.stops.map(s=>s.i))}
+    <p class="route">${q.stops.map(s=>esc(s.a)).filter((v,i,a)=>a.indexOf(v)===i).join(' → ')}</p>
+    <div class="pills"><span class="pill">${esc(q.budget)}</span><span class="pill">${esc(q.duration)}</span>
+      <span class="pill ${full?'':'hot'}">${q.cap?`${count(q)}/${q.cap} players`:`${count(q)} played`}</span>
+      ${q.mine?'<span class="pill gold">★ Your quest</span>':joined?'<span class="pill">✓ Joined</span>':''}</div>
+    <div class="card-foot"><div class="who">${q.when?esc(q.when):'Self-paced, any day'}<br>by <b>${q.mine?'You':esc(q.creator)}</b></div>
+      <button class="btn" data-open="${q.id}">View quest</button></div></article>`;
+}
+
+function header(){
+  const pc=pendingCount();
+  return `<div class="topbar"><div class="avatar" aria-hidden="true">${state.tab==='admin'?'🛠️':'🧑🏾'}</div>
+    <div class="xpwrap"><div class="xpline"><span>Explorer, level 7</span><span>1,280 / 2,000 XP</span></div><div class="xpbar"><i></i></div></div>
+    <div class="coins" id="qp" title="Quest points">⭐ ${state.qp} QP</div></div>
+    <div class="rolebar"><span>${state.tab==='admin'?'Viewing as Side Quest admin':'Prototype: switch roles'}</span>
+      ${state.tab==='admin'?`<button class="role" data-tab="places">🧑🏾 Back to player view</button>`:`<button class="role" data-tab="admin">🛠️ Admin view${pc?`<span class="rc">${pc}</span>`:''}</button>`}</div>`;
+}
+
+/* ---------- player views ---------- */
+function discoverView(){
+  const list=allQuests().filter(q=>state.filter==='all'||q.cat===state.filter);
+  return header()+`<h1 class="title">Discover quests</h1><p class="sub">Real Lagos adventures other players have planned. Pick your next one.</p>
+    <div class="filters">${Object.entries(CATS).map(([k,c])=>`<button class="chip" style="--c:${c.c};--d:${c.d}" data-filter="${k}" aria-pressed="${state.filter===k}">${c.icon} ${c.label}</button>`).join('')}</div>
+    ${list.length?list.map(card).join(''):`<div class="empty"><div class="big">🗺️</div><h2>No quests here yet</h2><p>Be the first to build one in this category.</p><button class="btn" data-tab="create">Create a quest</button></div>`}`;
+}
+
+function placesMap(){
+  const W=360,xs=[110,250,120,240,100,260];
+  const groups=REGIONS.map(r=>({r,items:allPlaces().filter(p=>regionOf(p.a).id===r.id).sort((a,b)=>r.areas.indexOf(a.a)-r.areas.indexOf(b.a))})).filter(g=>g.items.length);
+  let y=60,k=0;const pts=[],banners=[];
+  groups.forEach(g=>{banners.push({y,r:g.r,n:g.items.length});y+=84;g.items.forEach(p=>{pts.push({...p,x:xs[k%xs.length],y});k++;y+=104})});
+  const H=y-30,d=curve([{x:180,y:20},...pts]);
+  let html='';
+  pts.forEach((p,j)=>{
+    const deco=DECO[p.cat],partner=state.partners.has(p.id),fresh=p.discoveredBy;
+    html+=`<span class="deco" style="left:${pct(p.x<180?300:60,W)};top:${pct(p.y+40,H)}">${deco[j%deco.length]}</span>`;
+    html+=`<button class="node sm ${partner?'partner':''}" style="left:${pct(p.x,W)};top:${pct(p.y,H)};${vars(p.cat)}" data-place="${p.id}" aria-label="${esc(p.n)}, ${esc(p.a)}${partner?', partner':''}">${p.i}${partner?'<span class="num new">💎</span>':fresh?'<span class="num new">New</span>':''}</button>
+      <div class="lbl ${p.discoveredBy==='You'?'mine':''}" style="${lblPos(p.x,W)};top:${pct(p.y,H)}">${esc(p.n)}<small>${esc(p.a)}${partner?', partner':''}${p.discoveredBy?`, found by ${p.discoveredBy==='You'?'you':esc(p.discoveredBy)}`:''}</small></div>`;
+  });
+  banners.forEach(b=>{html+=`<div class="banner" style="top:${pct(b.y,H)}">${b.r.icon} ${b.r.name}<small>${b.n} stop${b.n>1?'s':''}</small></div>`});
+  return `<div class="world" style="aspect-ratio:${W}/${H};background:
+    radial-gradient(circle at 18% 12%,#D6F7C4 0 10%,transparent 11%),radial-gradient(circle at 82% 40%,#D6F7C4 0 9%,transparent 10%),radial-gradient(circle at 20% 70%,#C9F1FF 0 12%,transparent 13%),
+    linear-gradient(180deg,#B5EDA0,#A6E8C4 35%,#92DDF2 65%,#BDEFA5)">${roadSvg(d,W,H)}${html}</div>`;
+}
+const STATUS={pending:['⏳','Waiting for review',''],approved:['✅','Approved','ok'],rejected:['✖️','Not added','no']};
+function mySuggestions(){
+  const mine=state.suggestions.filter(s=>s.mine);
+  if(!mine.length)return '';
+  return `<section class="card"><h2>Your suggestions</h2>${mine.map(s=>{const [ic,lab,cls]=STATUS[s.status];
+    return `<div class="sugg"><span class="ri" style="${vars(s.cat)}">${CAT_ICON[s.cat]}</span><span class="rn">${esc(s.n)}<small>${esc(s.a)}</small></span>
+    <span class="status ${cls}">${ic} ${lab}${s.status==='approved'?', +'+PLACE_QP+' QP':''}${s.status==='rejected'&&s.reason?`<small>${esc(s.reason)}</small>`:''}</span></div>`}).join('')}</section>`;
+}
+function placesView(){
+  const all=allPlaces(),found=all.filter(p=>p.discoveredBy==='You').length;
+  return header()+`<h1 class="title">The quest map</h1>
+    <p class="sub">${all.length} stops across Lagos, checked by the Side Quest team. ${found?`You discovered ${found}.`:''}</p>
+    <div class="promo"><div class="pbig" aria-hidden="true">📍</div><div><b>Know a spot that should be here?</b><br>Suggest it. If the team adds it, you earn ${PLACE_QP} QP and your name goes on the stop.</div></div>
+    <button class="btn big goldb" data-suggest style="margin-bottom:18px">Suggest a stop</button>
+    ${mySuggestions()}
+    ${placesMap()}
+    <button class="fab" data-suggest aria-label="Suggest a stop">＋</button>`;
+}
+
+function picker(){
+  const qy=state.search.trim().toLowerCase(),D=state.draft;
+  const out=REGIONS.map(r=>{
+    const items=allPlaces().filter(p=>regionOf(p.a).id===r.id&&(!qy||`${p.n} ${p.a} ${CATS[p.cat].label}`.toLowerCase().includes(qy)));
+    if(!items.length)return'';
+    return `<div class="region-h">${r.icon} ${r.name}</div><div class="tiles">${items.map(p=>{const idx=D.stops.indexOf(p.id),sel=idx>-1;
+      return `<button class="tile" style="--c:${CATS[p.cat].c}" ${sel?`data-unpick="${p.id}"`:`data-pick="${p.id}"`} aria-pressed="${sel}" ${!sel&&D.stops.length>=6?'disabled':''}>
+        <span class="ti">${p.i}</span><span>${esc(p.n)}<small>${esc(p.a)}${state.partners.has(p.id)?', 💎 partner':''}</small></span>${sel?`<span class="pk">${idx+1}</span>`:''}</button>`}).join('')}</div>`;
+  }).join('');
+  return out||`<p class="hint">No stop matches “${esc(state.search)}”. Suggest it to the Side Quest team.</p>`;
+}
+const canPublish=()=>state.draft.title.trim()&&state.draft.stops.length>=2;
+function pubHint(){const D=state.draft;if(D.stops.length<2)return'Add at least 2 stops to publish.';if(!D.title.trim())return'Give your quest a name.';return `Ready: ${D.stops.length} stops, level ${Math.min(6,D.stops.length)}.`}
+function createView(){
+  const D=state.draft,stops=D.stops.map(placeById).filter(Boolean);
+  return header()+`<h1 class="title">Create a quest</h1><p class="sub">Build a route from stops on the quest map, then publish it for other players.</p>
+  <section class="card" style="${vars(D.cat)}"><h2>Your route</h2>
+    ${stops.length?miniMap(D.cat,stops.map(p=>p.i))+`<ol class="rlist">${stops.map((p,i)=>`<li><span class="ri">${p.i}</span><span class="rn">${i+1}. ${esc(p.n)}<small>${esc(p.a)}</small></span>
+      ${i?`<button class="mini-btn" data-up="${i}" aria-label="Move ${esc(p.n)} earlier">↑</button>`:''}<button class="mini-btn" data-unpick="${p.id}" aria-label="Remove ${esc(p.n)}">×</button></li>`).join('')}</ol>`
+    :`<p class="hint">Tap stops below to add them. A quest needs 2 to 6 stops.</p>`}
+  </section>
+  <section class="card"><h2>Pick stops</h2>
+    <label class="field" style="margin-top:8px">Search the map<input id="search" type="search" placeholder="Beach, Yaba, suya…" value="${esc(state.search)}"></label>
+    <div id="picker">${picker()}</div>
+    <div class="missing"><span>Place not on the map?</span><button class="btn small goldb" data-suggest>Suggest a stop</button></div>
+  </section>
+  <section class="card"><h2>Quest details</h2>
+    <label class="field" style="margin-top:8px">Quest name<input data-field="title" maxlength="40" placeholder="e.g. Suya crawl after work" value="${esc(D.title)}"></label>
+    <label class="field">What's the plan?<textarea data-field="desc" rows="2" maxlength="160" placeholder="Tell players what to expect">${esc(D.desc)}</textarea></label>
+    <div class="field">Type<div class="chiprow">${Object.entries(CATS).filter(([k])=>k!=='all').map(([k,c])=>`<button class="chip" style="--c:${c.c};--d:${c.d}" data-dcat="${k}" aria-pressed="${D.cat===k}">${c.icon} ${c.label}</button>`).join('')}</div></div>
+    <div class="grid2"><label class="field">Date and time<input id="whenInput" type="datetime-local" data-field="when" value="${esc(D.when)}" ${D.selfPaced?'disabled':''}></label>
+      <label class="field">Spots<input id="capInput" type="number" min="2" max="30" data-field="cap" value="${esc(D.cap)}" ${D.selfPaced?'disabled':''}></label></div>
+    <label class="check"><input type="checkbox" data-field="selfPaced" ${D.selfPaced?'checked':''}> Self-paced, anyone can play it any day</label>
+    <div class="grid2"><label class="field">Budget<input data-field="budget" placeholder="₦5k–₦10k" value="${esc(D.budget)}"></label>
+      <label class="field">Duration<input data-field="duration" placeholder="4 hrs" value="${esc(D.duration)}"></label></div>
+    <button class="btn big" id="publish" style="${vars(D.cat)}" data-publish ${canPublish()?'':'disabled'}>Publish quest</button>
+    <p class="hint" id="pubhint" style="text-align:center">${pubHint()}</p>
+  </section>`;
+}
+
+function mineView(){
+  const made=state.userQuests,joined=BASE_QUESTS.filter(q=>state.joined.has(q.id));
+  return header()+`<h1 class="title">My quests</h1><p class="sub">Quests you've built and quests you've joined.</p>
+   <h2 class="sec-h">Created by you</h2>
+   ${made.length?made.map(card).join(''):`<div class="empty"><div class="big">✏️</div><h2>No quests built yet</h2><p>String stops from the quest map into your own route.</p><button class="btn" data-tab="create">Create a quest</button></div>`}
+   <h2 class="sec-h">Joined</h2>
+   ${joined.length?joined.map(card).join(''):`<div class="empty"><div class="big">🎒</div><h2>Nothing joined yet</h2><p>Browse Discover and join one that fits your weekend.</p><button class="btn" data-tab="discover">Browse quests</button></div>`}`;
+}
+
+/* ---------- admin view ---------- */
+function adminCard(s){
+  const dup=looksLike(s.n),c=CATS[s.cat];s.icon=s.icon||CAT_ICON[s.cat];
+  return `<article class="card adm" style="${vars(s.cat)}">
+    <div class="card-head"><div class="badge" aria-hidden="true">${s.icon}</div><div><h2>${esc(s.n)}</h2><div class="lv">${esc(s.a)}, ${c.label}</div></div></div>
+    <p class="why">“${esc(s.why||'No reason given.')}”</p>
+    <div class="pills"><span class="pill">Suggested by ${s.mine?'you':esc(s.by)}</span><span class="pill ${s.been?'hot':''}">${s.been?'✓ Has visited':'Has not visited'}</span></div>
+    ${dup?`<p class="warn">⚠️ Looks like <b>${esc(dup.n)}</b>, already a stop in ${esc(dup.a)}.</p>`:''}
+    ${state.rejecting===s.id?`<div class="field">Why reject it?<div class="chiprow">${REJECT_REASONS.map(r=>`<button class="chip" data-reason="${esc(r)}" data-sid="${s.id}">${r}</button>`).join('')}</div></div>
+      <button class="btn small ghost" data-cancelreject>Cancel</button>`
+    :`<div class="field">Map icon<div class="icons">${ICONS.map(ic=>`<button class="ico" data-sicon="${ic}" data-sid="${s.id}" aria-pressed="${ic===s.icon}" aria-label="Icon ${ic}">${ic}</button>`).join('')}</div></div>
+      <div class="adm-actions"><button class="btn" style="--c:#3BBF5A;--d:#23873C" data-approve="${s.id}">Approve${s.mine?`, +${PLACE_QP} QP to you`:''}</button><button class="btn ghost" data-reject="${s.id}">Reject</button></div>`}
+  </article>`;
+}
+function adminView(){
+  const pend=state.suggestions.filter(s=>s.status==='pending'),done=state.suggestions.filter(s=>s.status!=='pending');
+  const places=allPlaces();
+  return header()+`<h1 class="title">Stop review</h1>
+    <p class="sub">Players suggest places. Only approved stops appear on the quest map and in Create.</p>
+    <div class="stats"><div class="stat"><small>Waiting</small><strong>${pend.length}</strong></div><div class="stat"><small>Live stops</small><strong>${places.length}</strong></div>
+      <div class="stat"><small>Partners</small><strong>${state.partners.size}</strong></div><div class="stat"><small>Reviewed</small><strong>${done.length}</strong></div></div>
+    <h2 class="sec-h">Suggestions</h2>
+    ${pend.length?pend.map(adminCard).join(''):`<div class="empty"><div class="big">🎉</div><h2>Queue is clear</h2><p>New suggestions from players show up here.</p></div>`}
+    <h2 class="sec-h">Live stops</h2>
+    <section class="card">${places.map(p=>{const pt=state.partners.has(p.id);return `<div class="sugg"><span class="ri" style="${vars(p.cat)}">${p.i}</span>
+      <span class="rn">${esc(p.n)}<small>${esc(p.a)}, ${esc(creditOf(p))}</small></span>
+      <button class="btn small ${pt?'goldb':'ghost'}" data-partner="${p.id}" aria-pressed="${pt}">${pt?'💎 Partner':'Make partner'}</button></div>`}).join('')}</section>`;
+}
+
+function render(){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===state.tab));
+  const n=state.joined.size,cn=$('#count');cn.hidden=!n;cn.textContent=n;
+  $('#app').innerHTML=({discover:discoverView,places:placesView,create:createView,mine:mineView,admin:adminView})[state.tab]();
+}
+function go(tab){state.tab=tab;state.rejecting=null;render();scrollTo(0,0)}
+
+/* ---------- quest detail ---------- */
+function bigMap(q){
+  const c=CATS[q.cat],pts=[{start:true},...q.stops,{end:true}],W=360,G=128,H=pts.length*G+30,xs=[120,250,105,255,120,245];
+  pts.forEach((p,k)=>{p.x=k===0?180:xs[(k-1)%xs.length];p.y=70+k*G});
+  const deco=DECO[q.cat],joined=state.joined.has(q.id);
+  let html='';
+  pts.forEach((p,k)=>{
+    html+=`<span class="deco" style="left:${pct(p.x<180?300:55,W)};top:${pct(p.y+52,H)}">${deco[k%deco.length]}</span>`;
+    const pos=`left:${pct(p.x,W)};top:${pct(p.y,H)}`;
+    if(p.start){html+=`<div class="node start" style="${pos}">Start</div>${joined?`<div class="me" style="left:${pct(p.x,W)};top:${pct(p.y-40,H)}"><span>🧑🏾</span>You</div>`:''}`;return}
+    if(p.end){html+=`<button class="node end" style="${pos}" data-stop="end" aria-label="Finish: earn ${q.level*100} XP">🏆</button><div class="lbl" style="${lblPos(p.x,W)};top:${pct(p.y,H)}">Quest complete<small>+${q.level*100} XP</small></div>`;return}
+    html+=`<button class="node" style="${pos};${vars(q.cat)}" data-stop="${k-1}" aria-label="Stop ${k}: ${esc(p.n)}, ${esc(p.a)}">${p.i}<span class="num">${k}</span></button>
+      <div class="lbl" style="${lblPos(p.x,W)};top:${pct(p.y,H)}">${esc(p.n)}<small>${esc(p.a)}, ${esc(p.t)}</small></div>`;
+  });
+  return `<div class="world" style="aspect-ratio:${W}/${H};background:
+    radial-gradient(circle at 20% 15%,color-mix(in srgb,${c.c} 18%,#fff) 0 18%,transparent 19%),radial-gradient(circle at 85% 55%,color-mix(in srgb,${c.c} 18%,#fff) 0 16%,transparent 17%),
+    radial-gradient(circle at 15% 80%,color-mix(in srgb,${c.c} 18%,#fff) 0 14%,transparent 15%),linear-gradient(180deg,color-mix(in srgb,${c.c} 35%,#fff),color-mix(in srgb,${c.c} 55%,#fff))">
+    ${roadSvg(curve(pts),W,H)}${html}</div>`;
+}
+function openQuest(id){
+  const q=allQuests().find(x=>x.id===id);if(!q)return;
+  state.open=id;
+  const c=CATS[q.cat],joined=state.joined.has(q.id),n=count(q),full=q.cap&&n>=q.cap&&!joined;
+  const faces=Array.from({length:Math.min(n,5)},(_,i)=>`<span class="f" style="background:${['#FF6B5B','#9B5DE5','#22B8EA','#3BBF5A','#FF9F1C'][i]}">${q.mine&&i===0?'Y':'ACKTO'[i]}</span>`).join('');
+  let label,note,attr;
+  if(q.mine){label='Invite friends';attr=`data-share="${q.id}"`;note=`You built this quest. ${n} player${n>1?'s':''} so far.`}
+  else{attr=`data-join="${q.id}"`;label=joined?(q.cap?'Leave quest':'Stop quest'):full?'Join waitlist':q.cap?'Join quest':'Start quest';
+    note=joined?'You’re in. The meetup spot is shared the day before.':full?'Quest is full. You get a spot if someone drops out.':`Finish all ${q.stops.length} stops to earn ${q.level*100} XP`}
+  $('#overlay').innerHTML=`<div class="ov-in" style="${vars(q.cat)}">
+    <div class="ov-top"><button class="round" data-close aria-label="Back">←</button><div class="coins">${c.icon} ${c.label}</div></div>
+    <div class="hero"><div class="badge" aria-hidden="true">${c.icon}</div><h2>${esc(q.title)}</h2>
+      <div class="lv">by <b style="color:var(--ink)">${q.mine?'You':esc(q.creator)}</b> ${esc(q.handle)}</div>
+      <p class="desc">${esc(q.desc)}</p>
+      <div class="stats"><div class="stat"><small>Level</small><strong><span class="stars">${stars(q.level)}</span> ${q.level}</strong></div>
+        <div class="stat"><small>Stops</small><strong>${q.stops.length} places</strong></div>
+        <div class="stat"><small>Time</small><strong>${esc(q.duration)}</strong></div>
+        <div class="stat"><small>Budget</small><strong>${esc(q.budget)}</strong></div></div>
+      <div class="when">📅 ${q.when?esc(q.when):'Self-paced, play it any day'}</div>
+      <div class="faces">${faces}<span>${q.cap?`${n} of ${q.cap} spots taken`:`${n} player${n>1?'s have':' has'} done this`}</span></div></div>
+    <h3 class="map-title">The route</h3><p class="map-sub">Tap a stop to see what happens there.</p>${bigMap(q)}</div>
+  <div class="footer"><div class="footer-in" style="${vars(q.cat)}"><button class="btn big ${joined&&!q.mine?'ghost':''}" ${attr}>${label}</button><div class="note">${note}</div></div></div>`;
+  $('#overlay').classList.add('open');document.body.style.overflow='hidden';
+}
+function closeQuest(){state.open=null;$('#overlay').classList.remove('open');document.body.style.overflow='';render()}
+
+/* ---------- sheets ---------- */
+function openSheet(html){const s=$('#sheet');s.innerHTML=html;$('#scrim').classList.add('open');s.scrollTop=0;const f=s.querySelector('input,button');if(f)f.focus({preventScroll:true})}
+function closeSheet(){$('#scrim').classList.remove('open')}
+function openStop(q,idx){
+  if(idx==='end')return openSheet(`<div class="row"><div class="badge" style="--c:#FFC93C;--d:#C98A00">🏆</div><div><h3>Quest complete</h3><div class="area">The finish line</div></div></div>
+    <p>Check in at all ${q.stops.length} stops to finish. You earn ${q.level*100} XP and the ${esc(q.title)} badge on your profile.</p><button class="btn big" data-sheetclose>Got it</button>`);
+  const s=q.stops[idx],p=allPlaces().find(x=>x.n===s.n),partner=p&&state.partners.has(p.id);
+  openSheet(`<div class="row" style="${vars(q.cat)}"><div class="badge">${s.i}</div><div><h3>${esc(s.n)}</h3><div class="area">Stop ${idx+1} of ${q.stops.length}, ${esc(s.a)}, ${esc(s.t)}</div></div></div>
+    <p>${esc(s.tip)}</p>${partner?`<div class="perk">💎 Side Quest partner. Show this quest at check-in for the questers' offer.</div>`:''}
+    <button class="btn big" style="${vars(q.cat)}" data-sheetclose>Back to the map</button>`);
+}
+function openPlace(id){
+  const p=placeById(id);if(!p)return;
+  const used=allQuests().filter(q=>q.stops.some(s=>s.n===p.n)),inDraft=state.draft.stops.includes(id),partner=state.partners.has(id);
+  openSheet(`<div class="row" style="${vars(p.cat)}"><div class="badge">${p.i}</div><div><h3>${esc(p.n)}</h3><div class="area">${esc(p.a)}, ${esc(creditOf(p))}</div></div></div>
+    <p>${esc(p.tip||'No tip yet.')}</p>
+    ${partner?`<div class="perk">💎 Side Quest partner. Questers get a special offer when they check in here.</div>`:''}
+    <div class="used">${used.length?`In ${used.length} quest${used.length>1?'s':''}: ${used.map(q=>`<button class="linkq" data-open="${q.id}">${esc(q.title)}</button>`).join('')}`:'Not in any quest yet. Be the first to use it.'}</div>
+    <button class="btn big" style="${vars(p.cat)}" data-useplace="${id}">${inDraft?'Already in your route, open Create':'Use in a new quest'}</button>`);
+}
+function openSuggest(){
+  state.form={cat:'food'};
+  openSheet(`<h3>Suggest a stop</h3>
+    <p>Tell the Side Quest team about a real place you've been to. If they add it to the map, you earn ${PLACE_QP} QP and get credit on the stop.</p>
+    <label class="field">Place name<input id="pName" maxlength="40" placeholder="e.g. Jazzhole"></label>
+    <label class="field">Area<select id="pArea">${REGIONS.map(r=>`<optgroup label="${r.name}">${r.areas.map(a=>`<option>${a}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="field">Type<div class="chiprow">${Object.entries(CATS).filter(([k])=>k!=='all').map(([k,c])=>`<button class="chip" style="--c:${c.c};--d:${c.d}" data-pcat="${k}" aria-pressed="${k==='food'}">${c.icon} ${c.label}</button>`).join('')}</div></div>
+    <label class="field">Why should it be on Side Quest?<textarea id="pTip" rows="2" maxlength="140" placeholder="What makes it worth a stop"></textarea></label>
+    <label class="check"><input type="checkbox" id="pBeen"> I've been here in person</label>
+    <p class="err" id="pErr" role="alert"></p>
+    <button class="btn big goldb" data-submitsuggest>Send for review</button>
+    <button class="btn big ghost" data-sheetclose style="margin-top:10px">Cancel</button>`);
+}
+function submitSuggestion(){
+  const name=$('#pName').value.trim().replace(/\s+/g,' '),why=$('#pTip').value.trim(),err=$('#pErr');
+  if(name.length<3){err.textContent='Enter the place name.';return}
+  const dup=allPlaces().find(p=>norm(p.n)===norm(name));
+  if(dup){err.textContent=`${dup.n} is already on the map.`;return}
+  if(state.suggestions.some(s=>s.status==='pending'&&norm(s.n)===norm(name))){err.textContent='Someone already suggested this. It’s in the review queue.';return}
+  if(why.length<10){err.textContent='Add a line on why it’s worth a stop.';return}
+  state.suggestions.unshift({id:'s-'+Date.now().toString(36),n:name,a:$('#pArea').value,cat:state.form.cat,why,by:'You',mine:true,been:$('#pBeen').checked,status:'pending'});
+  save();closeSheet();toast('Suggestion sent. You get 50 QP if it’s approved');
+  if(state.tab!=='places')go('places');else render();
+}
+
+/* ---------- admin actions ---------- */
+function approve(id){
+  const s=state.suggestions.find(x=>x.id===id);if(!s)return;
+  const p={id:'stop-'+slug(s.n)+'-'+Date.now().toString(36),n:s.n,a:s.a,i:s.icon||CAT_ICON[s.cat],cat:s.cat,tip:s.why,discoveredBy:s.mine?'You':s.by};
+  state.stops.push(p);s.status='approved';
+  if(s.mine){state.qp+=PLACE_QP;confetti();toast(`Approved. You earned ${PLACE_QP} QP for ${s.n}`)}
+  else toast(`${s.n} is now a stop. ${s.by} gets ${PLACE_QP} QP`);
+  save();render();const qp=$('#qp');if(qp&&s.mine)qp.classList.add('bump');
+}
+function reject(id,reason){const s=state.suggestions.find(x=>x.id===id);if(!s)return;s.status='rejected';s.reason=reason;state.rejecting=null;save();render();toast(`Rejected: ${reason}`)}
+
+function fmtWhen(v){const d=new Date(v);if(isNaN(d))return'Date to be set';
+  const day=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return `${day}, ${h%12||12}:${m}${h<12?'am':'pm'}`}
+function publish(){
+  if(!canPublish())return;
+  const D=state.draft,stops=D.stops.map(placeById).filter(Boolean);
+  const q={id:'u'+Date.now().toString(36),cat:D.cat,title:D.title.trim(),level:Math.min(6,stops.length),creator:'You',handle:'@you',mine:true,
+    desc:D.desc.trim()||`A ${stops.length}-stop ${CATS[D.cat].label.toLowerCase()} quest across Lagos.`,
+    duration:D.duration.trim()||'Flexible',budget:D.budget.trim()||'Not set',joined:0,cap:D.selfPaced?null:Math.min(30,Math.max(2,+D.cap||6)),
+    when:D.selfPaced?null:(D.when?fmtWhen(D.when):'Date to be set'),
+    stops:stops.map(p=>({n:p.n,a:p.a,i:p.i,t:'~1 hr',tip:p.tip||'A Side Quest stop.'}))};
+  state.userQuests.unshift(q);state.joined.add(q.id);state.draft=newDraft();state.search='';save();
+  confetti();toast('Quest published. It’s live in Discover');state.tab='discover';state.filter='all';render();scrollTo(0,0);openQuest(q.id);
+}
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+function confetti(){const cols=['#FF6B5B','#FFC93C','#3BBF5A','#22B8EA','#9B5DE5','#FF5DA2'];
+  for(let i=0;i<40;i++){const e=document.createElement('i');e.className='confetti';e.style.left=Math.random()*100+'vw';e.style.background=cols[i%6];e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  if(e.target===$('#scrim')){closeSheet();return}
+  const t=e.target.closest('button');if(!t||t.disabled)return;
+  const ds=t.dataset;
+  if(ds.tab){if(state.open)closeQuest();go(ds.tab);return}
+  if(ds.filter){state.filter=ds.filter;render();return}
+  if(ds.open){closeSheet();openQuest(ds.open);return}
+  if('close' in ds){closeQuest();return}
+  if(ds.stop!==undefined){openStop(allQuests().find(x=>x.id===state.open),ds.stop==='end'?'end':+ds.stop);return}
+  if('sheetclose' in ds){closeSheet();return}
+  if(ds.place){openPlace(ds.place);return}
+  if('suggest' in ds){openSuggest();return}
+  if('submitsuggest' in ds){submitSuggestion();return}
+  if(ds.pcat){state.form.cat=ds.pcat;t.parentElement.querySelectorAll('[data-pcat]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(ds.sicon){const s=state.suggestions.find(x=>x.id===ds.sid);if(s){s.icon=ds.sicon;const b=t.closest('.adm').querySelector('.badge');if(b)b.textContent=ds.sicon}
+    t.parentElement.querySelectorAll('[data-sicon]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(ds.approve){approve(ds.approve);return}
+  if(ds.reject){state.rejecting=ds.reject;render();return}
+  if('cancelreject' in ds){state.rejecting=null;render();return}
+  if(ds.reason){reject(ds.sid,ds.reason);return}
+  if(ds.partner){const id=ds.partner,p=placeById(id);if(state.partners.has(id)){state.partners.delete(id);toast(`${p.n} is no longer a partner`)}else{state.partners.add(id);toast(`${p.n} is now a partner stop`)}save();render();return}
+  if(ds.useplace){const p=placeById(ds.useplace);closeSheet();
+    if(!state.draft.stops.includes(p.id)){if(state.draft.stops.length<6){state.draft.stops.push(p.id);toast(`${p.n} added to your route`)}else toast('Your route already has 6 stops')}
+    go('create');return}
+  if(ds.pick){if(state.draft.stops.length<6)state.draft.stops.push(ds.pick);render();return}
+  if(ds.unpick){state.draft.stops=state.draft.stops.filter(x=>x!==ds.unpick);render();return}
+  if(ds.up){const i=+ds.up,s=state.draft.stops;[s[i-1],s[i]]=[s[i],s[i-1]];render();return}
+  if(ds.dcat){state.draft.cat=ds.dcat;render();return}
+  if('publish' in ds){publish();return}
+  if(ds.share){try{navigator.clipboard.writeText(location.href)}catch(err){}toast('Invite link copied');return}
+  if(ds.join){
+    const q=allQuests().find(x=>x.id===ds.join),sc=$('#overlay').scrollTop;
+    if(state.joined.has(q.id)){state.joined.delete(q.id);toast(`You left ${q.title}`)}
+    else{state.joined.add(q.id);confetti();toast(q.when?`Joined! See you ${q.when.split(',')[0]}`:`Quest started. Stop 1 is ${q.stops[0].n}`)}
+    save();openQuest(q.id);$('#overlay').scrollTop=sc;render();
+  }
+});
+function onField(e){
+  const el=e.target;
+  if(el.id==='search'){state.search=el.value;$('#picker').innerHTML=picker();return}
+  const f=el.dataset.field;if(!f)return;
+  state.draft[f]=el.type==='checkbox'?el.checked:el.value;
+  if(f==='selfPaced'){$('#whenInput').disabled=el.checked;$('#capInput').disabled=el.checked}
+  const pb=$('#publish');if(pb){pb.disabled=!canPublish();$('#pubhint').textContent=pubHint()}
+}
+document.addEventListener('input',onField);document.addEventListener('change',onField);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#scrim').classList.contains('open'))closeSheet();else if(state.open)closeQuest()}});
+render();
+
+</script>
+</body>
+</html>
