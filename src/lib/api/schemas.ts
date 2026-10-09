@@ -1,0 +1,132 @@
+// Zod schemas for every request body, shared by the forms and the adapters
+// (PRD: "same schemas as the API"). Objects strip unknown keys, so a client
+// can never set protected fields such as level, creatorId or discoveredBy.
+
+import { z } from "zod";
+import { CATEGORIES, type Category } from "@/lib/tokens";
+import {
+  REJECT_REASONS,
+  type ApproveSuggestionInput,
+  type CheckInInput,
+  type CreateQuestInput,
+  type CreateSuggestionInput,
+  type JoinQuestInput,
+  type QuestsFilter,
+  type RejectReason,
+  type UpdateQuestInput,
+  type UpsertStopInput,
+} from "./types";
+
+export const QUEST_TITLE_MAX = 40;
+export const QUEST_STOPS_MIN = 2;
+export const QUEST_STOPS_MAX = 6;
+export const QUEST_CAP_MIN = 2;
+export const QUEST_CAP_MAX = 30;
+export const SUGGESTION_REASON_MIN = 10;
+export const SUGGESTION_REASON_MAX = 140;
+export const WHATSAPP_URL_PATTERN = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+$/;
+
+const categoryIds = Object.keys(CATEGORIES) as [Category, ...Category[]];
+
+export const categorySchema = z.enum(categoryIds);
+
+const isoDate = z
+  .string()
+  .refine((value) => !Number.isNaN(Date.parse(value)), "Must be a date");
+
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+
+export const questsFilterSchema = z.object({
+  category: categorySchema.optional(),
+}) satisfies z.ZodType<QuestsFilter>;
+
+const questStopSchema = z.object({
+  stopId: z.string().min(1),
+  estTimeText: z.string().trim().max(20),
+  tip: z.string().trim().max(140).nullable().optional(),
+});
+
+const questFields = {
+  title: z.string().trim().min(1, "Give the quest a name").max(QUEST_TITLE_MAX),
+  description: z.string().trim().max(160),
+  category: categorySchema,
+  scheduledAt: isoDate.nullable(),
+  cap: z.number().int().min(QUEST_CAP_MIN).max(QUEST_CAP_MAX).nullable(),
+  budgetText: z.string().trim().max(30),
+  durationText: z.string().trim().max(30),
+  whatsappUrl: z
+    .string()
+    .trim()
+    .regex(WHATSAPP_URL_PATTERN, "Use a chat.whatsapp.com invite link")
+    .nullable(),
+  stops: z
+    .array(questStopSchema)
+    .min(QUEST_STOPS_MIN, `Pick at least ${QUEST_STOPS_MIN} stops`)
+    .max(QUEST_STOPS_MAX, `Pick at most ${QUEST_STOPS_MAX} stops`)
+    .refine(
+      (stops) => new Set(stops.map((s) => s.stopId)).size === stops.length,
+      "Each stop can appear only once",
+    ),
+};
+
+export const createQuestSchema = z.object(questFields) satisfies z.ZodType<CreateQuestInput>;
+
+export const updateQuestSchema = z
+  .object(questFields)
+  .partial() satisfies z.ZodType<UpdateQuestInput>;
+
+export const joinQuestSchema = z.object({
+  waitlist: z.boolean().optional(),
+}) satisfies z.ZodType<JoinQuestInput>;
+
+export const checkInSchema = z
+  .object({
+    stopId: z.string().min(1),
+    lat: latitude.nullable(),
+    lng: longitude.nullable(),
+    accuracy: z.number().min(0).nullable(),
+    unverified: z.boolean().optional(),
+  })
+  .refine(
+    (input) =>
+      input.unverified === true ||
+      (input.lat !== null && input.lng !== null && input.accuracy !== null),
+    "Location is required unless the check-in is unverified",
+  ) satisfies z.ZodType<CheckInInput>;
+
+export const createSuggestionSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  areaId: z.string().min(1),
+  category: categorySchema,
+  reason: z
+    .string()
+    .trim()
+    .min(SUGGESTION_REASON_MIN, `At least ${SUGGESTION_REASON_MIN} characters`)
+    .max(SUGGESTION_REASON_MAX, `At most ${SUGGESTION_REASON_MAX} characters`),
+  hasVisited: z.boolean(),
+}) satisfies z.ZodType<CreateSuggestionInput>;
+
+export const approveSuggestionSchema = z.object({
+  lat: latitude,
+  lng: longitude,
+  icon: z.string().trim().min(1, "Pick an icon"),
+  name: z.string().trim().min(2).max(60).optional(),
+  tip: z.string().trim().min(1).max(140).optional(),
+}) satisfies z.ZodType<ApproveSuggestionInput>;
+
+export const rejectReasonSchema = z.enum(REJECT_REASONS) satisfies z.ZodType<RejectReason>;
+
+export const upsertStopSchema = z.object({
+  id: z.string().min(1).optional(),
+  name: z.string().trim().min(2).max(60),
+  areaId: z.string().min(1),
+  category: categorySchema,
+  icon: z.string().trim().min(1),
+  tip: z.string().trim().min(1).max(140),
+  lat: latitude,
+  lng: longitude,
+  status: z.enum(["live", "archived"]),
+  isPartner: z.boolean(),
+  partnerPerk: z.string().trim().max(80).nullable(),
+}) satisfies z.ZodType<UpsertStopInput>;
