@@ -49,7 +49,28 @@ remembering, and what's next.
   on its rounded top are allowed, because both copy the prototype exactly
   (looks: the prototype wins).
 
+**Dark-mode review (follow-up on this branch)**
+- An owner review reported missing category fills, missing map backgrounds
+  and theme-coloured label text in dark mode. These **could not be
+  reproduced**: Playwright at 390 px in Chromium, WebKit and Firefox, with
+  `prefers-color-scheme: dark` emulated, renders every fill, background,
+  white border and fixed plum or white text exactly as the prototype does.
+  Chromium's forced auto-dark flag made no difference either. The suspected
+  cause is the reviewer's browser repainting the page: Android auto-dark,
+  Samsung Internet or Dark Reader. As hardening, `:root` now declares
+  `color-scheme: light dark`, which tells browsers not to auto-darken.
+- Real bug found and fixed: the idle toast (empty) peeked below the top
+  edge. It is now `invisible` when hidden.
+- `@playwright/test` added (owner-approved).
+  `scripts/candy-screenshots.mjs [baseUrl] [chromium|webkit|firefox|forcedark]`
+  writes to `docs/ai-memory/screenshots/`, which is git-ignored.
+
 **Known gaps**
+- **Never run `npm ci` while `npm run dev` is running on Windows.** It
+  deletes `node_modules` first, then fails with EPERM on the locked
+  lightningcss binary, leaving a half-empty install. Stop the dev server
+  first, or use `npm ci --dry-run` to check the lock. Recover with
+  `npx npm@10 install`.
 - No manual `[data-theme]` dark override yet; the theme follows the OS
   only (the prototype has both).
 - Run Vitest from `C:\…`, not `c:\…`. With a lowercase drive letter,
