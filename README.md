@@ -56,6 +56,38 @@ import mock data. They call TanStack Query hooks in `src/lib/queries`, which
 call the API client in `src/lib/api`. Only `src/lib/api/mock` knows the mock
 data, so switching to `http` replaces one adapter without changing screens.
 
+- **Contract.** `src/lib/api/types.ts` mirrors the PRD data model and API
+  surface. `src/lib/api/schemas.ts` holds the Zod schema for every request
+  body. `getApiClient()` in `src/lib/api/client.ts` returns the adapter. It
+  uses mock when `NEXT_PUBLIC_API_MODE` is unset, with a console warning.
+- **Storage.** The mock database is one JSON document in `localStorage`
+  under `sq-mockdb-v1`. It's seeded on first use and saved after every
+  write. It runs only in the browser: calling it during a server render
+  throws.
+- **Rules.** The adapter enforces the PRD rules (stop limits, waitlist,
+  suggestion duplicates and limits, check-in windows, points) and throws
+  the same `ApiError` codes the real API will. Calls take a random
+  200–400 ms so loading states show.
+- **Resetting.** `resetMockDb()` from `src/lib/api/mock/db.ts` throws away
+  all mock data and reseeds it. From the browser console, run
+  `localStorage.removeItem("sq-mockdb-v1")` and reload instead.
+- **Seed dates are relative.** "The Lagos food run" is always today at
+  10:00 local time, the other scheduled quests fall 2–14 days after the
+  seed, and "Golden hour walk" is self-paced. That keeps quests visible and
+  check-in testable whenever you open the app. Reset to move them forward
+  again.
+- **Admin role.** You're always the seeded player "You" (`@you`). The role
+  comes from the `sq-mock-role` cookie, and player is the default. To try
+  the admin API, run this in the console:
+
+  ```js
+  document.cookie = "sq-mock-role=admin; path=/";  // admin
+  document.cookie = "sq-mock-role=; path=/; max-age=0";  // back to player
+  ```
+
+  This cookie is a dev tool. It must be gone or disabled in production (a
+  PRD launch blocker).
+
 ### Dev tools
 
 Dev-only features check `devToolsEnabled` from `src/lib/devtools.ts`, never

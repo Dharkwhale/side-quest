@@ -3,6 +3,70 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 2: Mock API (`feat/mock-api`)
+
+**Landed**
+- `src/lib/api/types.ts`: the contract (entities, views, request types,
+  `ApiError` with the 8 PRD codes, `REJECT_REASONS`).
+- `src/lib/api/schemas.ts`: a Zod schema per request body. Unknown keys
+  are stripped, so clients can't set protected fields.
+- `src/lib/api/client.ts`: the `ApiClient` interface and `getApiClient()`
+  (`mock`/unset gives the mock, `http` throws for now).
+- `src/lib/api/mock/`: `seed.ts` (prototype data, relative dates), `db.ts`
+  (localStorage `sq-mockdb-v1`, `mutateDb`, `resetMockDb`) and `adapter.ts`
+  (the PRD rules).
+- `src/lib/queries/`: `queryKeys` plus hooks per resource. Join and leave
+  are optimistic, roll back on error, and write the server's
+  `QuestDetail` into the cache on success.
+- `areaId(name)` in `tokens.ts`. Area ids are name slugs ("ebute-metta").
+- 84 tests in total (at least one per adapter rule, plus seed, db, client
+  and hook tests).
+
+**Decisions**
+- **`quest_stops.tip`** (nullable) was added beyond the PRD. Shared stops
+  (Freedom Park, the Link Bridge) have different tips per quest. The
+  phase-2 schema needs this column.
+- **Join is an opt-in waitlist.** `joinQuest(id, { waitlist })`: a full
+  quest without `waitlist: true` throws `QUEST_FULL`.
+- **Completion needs a verified check-in at every stop.** Approving the
+  last unverified check-in completes the quest, without the
+  scheduled-day check. The creator gets +30 QP per other completer,
+  capped at 10 per quest, from the PRD points table.
+- **Creators can't leave** their own quest (`CONFLICT`); they delete it
+  instead. Edit and delete are blocked once anyone else is joined *or
+  waitlisted*.
+- **Hidden quests** are `NOT_FOUND` for players and missing from the feed.
+  Archived stops are missing from `getStops` and Create but stay on
+  existing quests.
+- **Feed order** is soonest first, then self-paced (newest first). The PRD
+  also says a new quest appears "at the top of Discover". That
+  contradicts the sort rule, so this follows the sort rule; the Create
+  milestone should decide.
+- **Seed users.** "You" plus the 9 creators, the 4 suggesters (Tunde,
+  Amaka, Kunle, Chuks) and 6 filler players. The fillers are needed
+  because Golden hour walk has 14 players. You start with 1,280 XP and
+  340 QP as ledger rows, which is **level 3** on the PRD curve, not the
+  prototype's "level 7".
+- **Shared stops** take their icon, category and tip from the first quest
+  that uses them, as the prototype's BASE_PLACES does.
+- Every read parses the stored JSON fresh, so callers never hold
+  references into the db; there's no `structuredClone`. A write that
+  throws saves nothing.
+- New ids come from a counter in the db (`q-1`, `c-2`, …). This avoids
+  `crypto.randomUUID`, which needs a secure context and fails on
+  plain-http LAN phone testing.
+
+**Known gaps**
+- The `sq-mock-role` cookie works in any build. The PRD launch blocker
+  needs it gated (or gone) before production. Handle it with `proxy.ts`
+  or the dev menu.
+- The mock adapter is bundled even when `NEXT_PUBLIC_API_MODE=http`.
+  Switch to a dynamic import when the HTTP adapter lands.
+- Stop coordinates are area centres (`// TODO: verify coordinates`).
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 3.
+
 ## Milestone 1: Foundations (`feat/foundations`)
 
 **Landed**
