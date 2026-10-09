@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { APP_NAME, CATEGORIES, DECORATIONS, REGIONS } from "./tokens";
+
+describe("tokens", () => {
+  it("defines the eight PRD categories, each with decorations", () => {
+    const categories = Object.keys(CATEGORIES);
+    expect(categories).toHaveLength(8);
+    expect(Object.keys(DECORATIONS).sort()).toEqual([...categories].sort());
+  });
+
+  it("lists the four Lagos regions in quest-map order", () => {
+    expect(REGIONS.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
+  });
+
+  it("has an app name", () => {
+    expect(APP_NAME).toBeTruthy();
+  });
+});

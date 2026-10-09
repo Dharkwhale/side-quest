@@ -141,4 +141,4 @@ Every prompt I send is one milestone and names its branch.
 
 - Don't build the real backend, auth or database yet.
 - Don't add a map SDK. The map is our own SVG.
-- Don't edit anything in `docs/`.
+- Don't edit anything in `docs/` except `docs/ai-memory/`.

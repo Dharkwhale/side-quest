@@ -1,0 +1,101 @@
+// Design tokens for the player app, copied from docs/prototype.html.
+// CSS colour variables live in src/app/globals.css; these are the values
+// that code needs (category colours, map decorations, regions, icons).
+
+/** Working name. Every UI string, metadata field and manifest reads this. */
+export const APP_NAME = "Side Quest";
+
+type CategoryToken = {
+  label: string;
+  icon: string;
+  /** Main colour of nodes, chips and badges. */
+  fill: string;
+  /** Darker inset and hard-shadow colour. */
+  shadow: string;
+};
+
+export const CATEGORIES = {
+  food: { label: "Food", icon: "🍜", fill: "#FF6B5B", shadow: "#C9412F" },
+  art: { label: "Art & culture", icon: "🎨", fill: "#9B5DE5", shadow: "#6B34B0" },
+  beach: { label: "Beach", icon: "🏖️", fill: "#22B8EA", shadow: "#0E86B0" },
+  adventure: { label: "Adventure", icon: "🌿", fill: "#3BBF5A", shadow: "#23873C" },
+  photo: { label: "Photography", icon: "📸", fill: "#FF9F1C", shadow: "#C46F00" },
+  budget: { label: "Budget", icon: "🪙", fill: "#E9A800", shadow: "#A87500" },
+  date: { label: "Date & friends", icon: "💞", fill: "#FF5DA2", shadow: "#C42F72" },
+  random: { label: "Random", icon: "🎲", fill: "#00BFA6", shadow: "#008573" },
+} as const satisfies Record<string, CategoryToken>;
+
+export type Category = keyof typeof CATEGORIES;
+
+/** Emoji scattered beside each category's map road. */
+export const DECORATIONS = {
+  food: ["🌶️", "🍗", "🥥", "🚌"],
+  art: ["🪘", "🖌️", "🎭", "🌴"],
+  beach: ["🌊", "🐚", "⛵", "🌴"],
+  adventure: ["🌳", "🦜", "🍃", "🐒"],
+  photo: ["🌇", "🏙️", "🌴", "🚕"],
+  budget: ["🛺", "🧵", "🌴", "🚌"],
+  date: ["✨", "🌙", "🌴", "🎶"],
+  random: ["🚌", "🎲", "🛺", "🎶"],
+} as const satisfies Record<Category, readonly string[]>;
+
+type RegionToken = {
+  id: string;
+  name: string;
+  icon: string;
+  /** Areas in display order. */
+  areas: readonly string[];
+};
+
+/** Lagos regions in quest-map order. */
+export const REGIONS = [
+  {
+    id: "main",
+    name: "Mainland",
+    icon: "🚌",
+    areas: [
+      "Ikorodu",
+      "Oshodi",
+      "Ikeja",
+      "Ikeja GRA",
+      "Agidingbi",
+      "Maryland",
+      "Gbagada",
+      "Yaba",
+      "Ebute Metta",
+      "Surulere",
+      "Apapa",
+      "Festac",
+      "Badagry",
+    ],
+  },
+  {
+    id: "island",
+    name: "Lagos Island",
+    icon: "🏛️",
+    areas: ["Lagos Island", "Marina", "Onikan"],
+  },
+  {
+    id: "ikoyi",
+    name: "Ikoyi, VI and the harbour",
+    icon: "⛴️",
+    areas: ["Ikoyi", "Victoria Island", "Lagos Harbour"],
+  },
+  {
+    id: "lekki",
+    name: "Lekki and beyond",
+    icon: "🌴",
+    areas: ["Lekki", "Oniru", "Ajah", "Lekki-Epe Expressway", "Bogije", "Epe"],
+  },
+] as const satisfies readonly RegionToken[];
+
+export type RegionId = (typeof REGIONS)[number]["id"];
+
+/** Icons an admin can pick for a stop. */
+export const STOP_ICONS = [
+  "📍", "🍲", "🍢", "🛒", "🎨", "🏛️", "🌳", "🏖️",
+  "🌅", "🎶", "📸", "⛪", "🎳", "🍹", "☕", "📚",
+] as const;
+
+/** Browser theme colour: the top of the sky in each scheme. */
+export const THEME_COLOR = { light: "#7ED6FF", dark: "#1B1240" } as const;
