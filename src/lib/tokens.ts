@@ -105,5 +105,15 @@ export const STOP_ICONS = [
   "🌅", "🎶", "📸", "⛪", "🎳", "🍹", "☕", "📚",
 ] as const;
 
+/** Confetti piece colours (canvas can't read CSS variables). Gold is --gold. */
+export const CONFETTI_COLOURS = [
+  CATEGORIES.food.fill,
+  "#FFC93C",
+  CATEGORIES.adventure.fill,
+  CATEGORIES.beach.fill,
+  CATEGORIES.art.fill,
+  CATEGORIES.date.fill,
+] as const;
+
 /** Browser theme colour: the top of the sky in each scheme. */
 export const THEME_COLOR = { light: "#7ED6FF", dark: "#1B1240" } as const;
