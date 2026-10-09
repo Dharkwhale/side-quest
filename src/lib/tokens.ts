@@ -91,6 +91,14 @@ export const REGIONS = [
 
 export type RegionId = (typeof REGIONS)[number]["id"];
 
+/** Stable id for an area name: "Ebute Metta" → "ebute-metta". */
+export function areaId(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 /** Icons an admin can pick for a stop. */
 export const STOP_ICONS = [
   "📍", "🍲", "🍢", "🛒", "🎨", "🏛️", "🌳", "🏖️",

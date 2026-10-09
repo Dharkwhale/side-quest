@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAME, CATEGORIES, DECORATIONS, REGIONS } from "./tokens";
+import { APP_NAME, CATEGORIES, DECORATIONS, REGIONS, areaId } from "./tokens";
 
 describe("tokens", () => {
   it("defines the eight PRD categories, each with decorations", () => {
@@ -10,6 +10,11 @@ describe("tokens", () => {
 
   it("lists the four Lagos regions in quest-map order", () => {
     expect(REGIONS.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
+  });
+
+  it("slugs area names into ids", () => {
+    expect(areaId("Ebute Metta")).toBe("ebute-metta");
+    expect(areaId("Lekki-Epe Expressway")).toBe("lekki-epe-expressway");
   });
 
   it("has an app name", () => {
