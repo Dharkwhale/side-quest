@@ -55,6 +55,9 @@ src/
 ├── components/
 │   ├── candy/           CandyNode, CandyRoad, RouteMap, WorldMap, MiniMap,
 │   │                    CandyButton, Chip, Sheet, Toast
+│   ├── shell/           player frame: PlayerHeader, BottomNav
+│   ├── discover/        Discover feed: DiscoverFeed, FilterChips,
+│   │                    QuestCard, QuestCardSkeleton
 │   ├── admin/           admin-only UI
 │   └── dev/             dev-only UI
 ├── lib/

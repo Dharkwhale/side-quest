@@ -12,20 +12,22 @@ remembering, and what's next.
 - `/discover`: `src/components/discover/` (`DiscoverFeed`, `FilterChips`,
   `QuestCard`, `QuestCardSkeleton`). The filter is `?category=` in the
   URL. Loading, error (with Retry), empty and success states.
-- `DevMenu` (role cookie + mock reset, both reload), mounted in the root
-  layout through `DevMenuSlot`.
+- `DevMenu` (role cookie, "Clear all quests", mock reset; each reloads),
+  mounted in the root layout through `DevMenuSlot`. `clearMockQuests()` in
+  `mock/db.ts` deletes quests with their stops, players and check-ins;
+  stops, users and points stay.
 - `src/lib/levels.ts` (the level curve; the mock adapter re-exports
   `levelForXp`), `src/lib/format.ts` (`formatQuestDate`, `levelStars`,
   `formatNumber`), `CandyLink` (a next/link with the CandyButton look),
   `setMockRole()` in the mock adapter.
 - New tokens in `globals.css`: card, nav and tab radii, card, nav, coins
   and avatar shadows, the title text shadow, the badge red, `xp-fill`,
-  `no-scrollbar` and `animate-drift`.
+  and `no-scrollbar`.
 - `scripts/discover-screenshots.mjs [baseUrl]`: prototype vs app at
   390 px, light and dark. It also checks in Chromium: 8 quests, Beach
   filter, the filter surviving a reload and Back, no scrollbar, and the nav
   not covering the last card.
-- 141 tests in total (24 new).
+- 144 tests in total (27 new).
 
 **Decisions**
 - **The feed rules stay in the adapter.** The hidden filter, the
@@ -39,11 +41,12 @@ remembering, and what's next.
 - An unknown `?category=` is treated as All (`parseCategory`, which uses
   `Object.hasOwn`, so `toString` doesn't match).
 - **Bottom nav is links, not tabs:** `<nav aria-label="Main">` with
-  `aria-current="page"`, unlike the prototype's `role="tablist"`.
+  `aria-current="page"`, unlike the prototype's `role="tablist"`
+  (owner-approved).
 - **My quests badge** counts `joinedQuests` with `myStatus === "joined"`
-  only; waitlisted quests don't count.
-- **Clouds drift** (the milestone asked for it; the prototype's clouds are
-  static). The drift runs only under `motion-safe`.
+  only; waitlisted quests don't count (owner-approved).
+- **Clouds are still**, exactly as in the prototype (owner decision,
+  10 Oct 2026; the milestone's "drifting" was a slip).
 - **Header XP line** has a 2 px gap: the level and the XP need 193 of
   196 px at 390 px wide. The prototype has no gap at all, which glues
   them ("level 71,280").
@@ -52,13 +55,12 @@ remembering, and what's next.
   every page loaded, even with dev tools off. Now its chunk is built but
   never requested when `devToolsEnabled` is false (checked in the built
   HTML).
-- New folders `components/shell/` and `components/discover/` (not in the
-  CLAUDE.md folder map yet).
+- New folders `components/shell/` and `components/discover/`, added to the
+  CLAUDE.md folder map (owner-approved).
 
 **Known gaps**
-- **No category is empty on seed data** (one quest each), so the empty
-  state is only covered by tests. Seeing it on a phone needs a way to hide
-  quests (admin, a later milestone) or to clear them.
+- **No category is empty on seed data** (one quest each). To see empty
+  states, use Dev → "Clear all quests"; "Reset mock data" restores them.
 - The `sq-mock-role` cookie still works in any build. The dev menu only
   hides the UI. Still open from M2.
 - The Dev pill sits over the bottom of the content, just above the nav.
