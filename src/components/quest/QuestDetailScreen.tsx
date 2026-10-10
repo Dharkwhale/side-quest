@@ -1,13 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { CandyButton, CandyLink } from "@/components/candy/CandyButton";
 import { RouteMap } from "@/components/candy/RouteMap";
+import { confetti } from "@/components/candy/confetti";
+import { useToast } from "@/components/candy/Toast";
 import { categoryVars } from "@/components/candy/vars";
 import { isApiError, type QuestDetail } from "@/lib/api/types";
+import { useCheckIn } from "@/lib/geo/useCheckIn";
 import { useMe } from "@/lib/queries/me";
 import { useQuest } from "@/lib/queries/quests";
 import { QuestDetailSkeleton } from "./QuestDetailSkeleton";
+import { QuestFooter } from "./QuestFooter";
 import { QuestHero } from "./QuestHero";
+import { StopSheet } from "./StopSheet";
+import { TrophySheet } from "./TrophySheet";
 
 const NOTICE =
   "mx-4 mt-16 rounded-candy-card border-3 border-white bg-card px-5 py-7 text-center shadow-candy-empty";
@@ -20,20 +27,24 @@ export function QuestDetailScreen({ id }: { id: string }) {
   const quest = useQuest(id);
 
   // One container for every state, so the slide plays once, not again when data lands.
+  // The footer sits outside it: a transformed parent would unpin a fixed child.
   return (
-    <div className={SLIDE_UP}>
-      {quest.isPending ? (
-        <QuestDetailSkeleton />
-      ) : quest.isError ? (
-        <LoadError
-          notFound={isApiError(quest.error) && quest.error.code === "NOT_FOUND"}
-          retrying={quest.isFetching}
-          onRetry={() => quest.refetch()}
-        />
-      ) : (
-        <QuestView quest={quest.data} />
-      )}
-    </div>
+    <>
+      <div className={SLIDE_UP}>
+        {quest.data ? (
+          <QuestView quest={quest.data} />
+        ) : quest.isPending ? (
+          <QuestDetailSkeleton />
+        ) : (
+          <LoadError
+            notFound={isApiError(quest.error) && quest.error.code === "NOT_FOUND"}
+            retrying={quest.isFetching}
+            onRetry={() => quest.refetch()}
+          />
+        )}
+      </div>
+      {quest.data && <QuestFooter quest={quest.data} />}
+    </>
   );
 }
 
@@ -72,7 +83,31 @@ function LoadError({
 
 function QuestView({ quest }: { quest: QuestDetail }) {
   const { data: me } = useMe();
+  const toast = useToast();
   const joined = quest.myStatus === "joined";
+  const [stopIndex, setStopIndex] = useState<number | null>(null);
+  const [trophyOpen, setTrophyOpen] = useState(false);
+
+  const checkIn = useCheckIn(quest.id, {
+    onResult: (result) => {
+      setStopIndex(null);
+      checkIn.reset();
+      if (!result.verified) {
+        toast("Saved. An admin will confirm it.");
+        return;
+      }
+      toast(`+${result.xpAwarded} XP`);
+      if (result.questCompleted) {
+        confetti();
+        setTrophyOpen(true);
+      }
+    },
+  });
+
+  function closeStop() {
+    setStopIndex(null);
+    checkIn.reset();
+  }
 
   return (
     <div style={categoryVars(quest.category)}>
@@ -87,8 +122,21 @@ function QuestView({ quest }: { quest: QuestDetail }) {
           showYou={joined}
           youEmoji={me?.user.avatarEmoji}
           xpReward={quest.level * 100}
+          onStopClick={(_, index) => setStopIndex(index)}
+          onTrophyClick={() => setTrophyOpen(true)}
         />
       </div>
+
+      <StopSheet
+        quest={quest}
+        index={stopIndex}
+        onClose={closeStop}
+        checkIn={checkIn.state}
+        onCheckIn={checkIn.start}
+        onRetry={checkIn.retry}
+        onAnyway={checkIn.anyway}
+      />
+      <TrophySheet quest={quest} open={trophyOpen} onClose={() => setTrophyOpen(false)} />
     </div>
   );
 }

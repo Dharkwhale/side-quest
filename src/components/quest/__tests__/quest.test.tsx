@@ -1,0 +1,262 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/candy/Toast";
+import type { ApiClient } from "@/lib/api/client";
+import { createMockAdapter } from "@/lib/api/mock/adapter";
+import { resetMockDb } from "@/lib/api/mock/db";
+import type { QuestDetail } from "@/lib/api/types";
+import { footerAction } from "../QuestFooter";
+import { QuestDetailScreen } from "../QuestDetailScreen";
+import { directionsUrl } from "../StopSheet";
+
+const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
+
+vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/components/candy/confetti", () => ({ confetti: vi.fn() }));
+
+const COORDS = { latitude: 6.5, longitude: 3.37, accuracy: 12 };
+
+function renderQuest(id: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const ui: ReactNode = (
+    <QueryClientProvider client={client}>
+      <ToastProvider>
+        <QuestDetailScreen id={id} />
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+  return render(ui);
+}
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const findButton = (name: string | RegExp) => screen.findByRole("button", { name });
+const toast = () => screen.getAllByRole("status").map((s) => s.textContent).join(" ");
+const dialog = () => screen.getByRole("dialog");
+
+function grantGps() {
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: { getCurrentPosition: (ok: (p: { coords: typeof COORDS }) => void) => ok({ coords: COORDS }) },
+  });
+}
+
+async function checkInAt(n: number) {
+  fireEvent.click(await findButton(new RegExp(`^Stop ${n}:`)));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Check in here" }));
+}
+
+beforeEach(() => {
+  resetMockDb();
+  holder.api = createMockAdapter({ latency: () => 0 });
+  grantGps();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("footerAction", () => {
+  const base = async (id = "q-food") => holder.api.getQuest(id);
+  const label = (quest: QuestDetail) => footerAction(quest).label;
+
+  it("offers Join quest on a scheduled quest and Start quest on a self-paced one", async () => {
+    expect(label(await base("q-food"))).toBe("Join quest");
+    expect(footerAction(await base("q-food")).note).toBe("Finish all 4 stops to earn 400 XP");
+    expect(label(await base("q-photo"))).toBe("Start quest");
+  });
+
+  it("offers the waitlist when the quest is full, self-paced or not", async () => {
+    const quest = await base();
+    expect(label({ ...quest, playerCount: 6 })).toBe("Join waitlist");
+    expect(label({ ...quest, scheduledAt: null, playerCount: 6 })).toBe("Join waitlist");
+  });
+
+  it("shows a ghost Leave once joined, or Leave waitlist when waitlisted", async () => {
+    const quest = await base();
+    expect(footerAction({ ...quest, myStatus: "joined" })).toMatchObject({
+      label: "Leave quest",
+      ghost: true,
+      note: "You’re in. The meetup spot is shared the day before.",
+    });
+    expect(footerAction({ ...quest, myStatus: "waitlist" })).toMatchObject({
+      label: "Leave waitlist",
+      ghost: true,
+    });
+  });
+
+  it("waits on unverified check-ins once every stop is in", async () => {
+    const quest = await base();
+    const myCheckIns = quest.stops.map((s, i) => ({ stopId: s.stop.id, verified: i > 0 }));
+    expect(footerAction({ ...quest, myStatus: "joined", myCheckIns }).note).toBe(
+      "Waiting for an admin to confirm 1 check-in.",
+    );
+  });
+
+  it("offers Invite friends to the creator", async () => {
+    const quest = await base();
+    expect(footerAction({ ...quest, isCreator: true, myStatus: "joined" })).toMatchObject({
+      label: "Invite friends",
+      ghost: false,
+      note: "You built this quest. 3 players so far.",
+    });
+  });
+});
+
+describe("directionsUrl", () => {
+  it("points Google Maps at the stop", () => {
+    expect(directionsUrl({ lat: 6.5, lng: 3.37 })).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=6.5,3.37",
+    );
+  });
+});
+
+describe("QuestDetailScreen", () => {
+  it("shows a skeleton, then the hero, stats, date and players", async () => {
+    renderQuest("q-food");
+    expect(screen.getByText("Loading quest").getAttribute("role")).toBe("status");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "The Lagos food run" })).toBeTruthy();
+    expect(screen.getByText(/@chidera_eats$/)).toBeTruthy();
+    expect(screen.getByText("4 places")).toBeTruthy();
+    expect(screen.getByText("3 of 6 spots taken")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.queryByText(/stops checked in/)).toBeNull();
+  });
+
+  it("says Self-paced on an unscheduled quest", async () => {
+    renderQuest("q-photo");
+    expect(await screen.findByText("Self-paced, play it any day")).toBeTruthy();
+    expect(screen.getByText("14 players joined")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(5);
+  });
+
+  it("shows not-found with a way back for a bad id", async () => {
+    renderQuest("q-nope");
+    expect(await screen.findByRole("heading", { name: "Quest not found" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Discover" }).getAttribute("href")).toBe("/discover");
+  });
+
+  it("joins: You marker, toast, progress and the WhatsApp link", async () => {
+    renderQuest("q-food");
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+
+    fireEvent.click(await findButton("Join quest"));
+
+    expect(await findButton("Leave quest")).toBeTruthy();
+    expect(toast()).toContain("Joined! See you");
+    // "You" is also in the players list; the map's bubble is the bobbing one.
+    expect(screen.getAllByText("You").some((el) => el.closest(".animate-bob"))).toBe(true);
+    expect(screen.getByText("0/4 stops checked in")).toBeTruthy();
+    const whatsapp = await screen.findByRole("link", { name: /WhatsApp/ });
+    expect(whatsapp.getAttribute("href")).toBe("https://chat.whatsapp.com/side-quest-demo");
+    expect(whatsapp.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("leaves, and the quest saves both ways", async () => {
+    await holder.api.joinQuest("q-food");
+    renderQuest("q-food");
+
+    fireEvent.click(await findButton("Leave quest"));
+
+    expect(await findButton("Join quest")).toBeTruthy();
+    expect(toast()).toContain("You left The Lagos food run");
+    await waitFor(async () => expect((await holder.api.getQuest("q-food")).myStatus).toBe("none"));
+  });
+
+  it("shows a stop's details with directions, and asks non-players to join first", async () => {
+    renderQuest("q-food");
+    fireEvent.click(await findButton(/^Stop 1:/));
+
+    const sheet = dialog();
+    expect(within(sheet).getByRole("heading", { name: "Tejuosho Market" })).toBeTruthy();
+    expect(within(sheet).getByText("Stop 1 of 4, Yaba, 45 min")).toBeTruthy();
+    const directions = within(sheet).getByRole("link", { name: /Directions/ });
+    expect(directions.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
+    expect(directions.getAttribute("target")).toBe("_blank");
+    expect(within(sheet).getByText("Join the quest to check in here.")).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Check in here" })).toBeNull();
+  });
+
+  it("says when check-in opens on a quest that isn't live yet", async () => {
+    await holder.api.joinQuest("q-date");
+    renderQuest("q-date");
+    fireEvent.click(await findButton(/^Stop 1:/));
+    expect(within(dialog()).getByText(/^Check-in opens on \w{3} \d{1,2} \w{3}$/)).toBeTruthy();
+    expect(within(dialog()).queryByRole("button", { name: "Check in here" })).toBeNull();
+  });
+
+  it("checks in by GPS: the node turns done, +20 XP, progress moves", async () => {
+    await holder.api.joinQuest("q-food");
+    renderQuest("q-food");
+
+    await checkInAt(1);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(toast()).toContain("+20 XP");
+    expect(button(/^Stop 1:/).getAttribute("aria-label")).toMatch(/, done$/);
+    expect(screen.getByText("1/4 stops checked in")).toBeTruthy();
+  });
+
+  it("offers Check in anyway when location is refused, and saves it unverified", async () => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_: unknown, fail: (e: object) => void) =>
+          fail({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }),
+      },
+    });
+    await holder.api.joinQuest("q-food");
+    renderQuest("q-food");
+
+    await checkInAt(1);
+    expect(within(dialog()).getByText("Location is turned off")).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Check in anyway" }));
+
+    await waitFor(() => expect(toast()).toContain("Saved. An admin will confirm it."));
+    expect(button(/^Stop 1:/).getAttribute("aria-label")).toMatch(/, done$/);
+    fireEvent.click(button(/^Stop 1:/));
+    expect(within(dialog()).getByText("✓ Checked in, waiting for an admin to confirm")).toBeTruthy();
+  });
+
+  it("holds the trophy back while a check-in is unverified", async () => {
+    await holder.api.joinQuest("q-food");
+    await holder.api.checkIn("q-food", {
+      stopId: "stop-tejuosho-market",
+      lat: null,
+      lng: null,
+      accuracy: null,
+      unverified: true,
+    });
+    renderQuest("q-food");
+
+    for (const n of [2, 3, 4]) {
+      await checkInAt(n);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+
+    expect(screen.getByText("4/4 stops checked in")).toBeTruthy();
+    expect(screen.getByText("Waiting for an admin to confirm 1 check-in.")).toBeTruthy();
+  });
+
+  it("opens the trophy sheet when the last stop is verified", async () => {
+    await holder.api.joinQuest("q-food");
+    renderQuest("q-food");
+
+    for (const n of [1, 2, 3]) {
+      await checkInAt(n);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    await checkInAt(4);
+
+    const sheet = await screen.findByRole("dialog", { name: "Quest complete" });
+    expect(within(sheet).getByText("+400 XP earned")).toBeTruthy();
+    expect(within(sheet).getByRole("link", { name: "Find your next quest" }).getAttribute("href")).toBe(
+      "/discover",
+    );
+    expect(toast()).toContain("+420 XP");
+  });
+});

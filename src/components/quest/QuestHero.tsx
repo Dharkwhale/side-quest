@@ -50,7 +50,8 @@ export function QuestHero({ quest }: QuestHeroProps) {
         </div>
       </div>
 
-      <div className="px-4 pt-2.5">
+      {/* The prototype inherits the font's normal line height, not preflight's 1.5. */}
+      <div className="px-4 pt-2.5 leading-[normal]">
         <div
           aria-hidden="true"
           className="grid size-16 place-items-center rounded-candy-hero bg-[var(--c)] text-candy-hero shadow-candy-tile"
@@ -62,7 +63,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
         </h1>
         <div className="text-candy-sm font-bold text-muted">
           by <b className="text-ink">{quest.isCreator ? "You" : quest.creator.name}</b>{" "}
-          @{quest.creator.handle}
+          {`@${quest.creator.handle}`}
         </div>
         <p className="mt-2 mb-3.5 max-w-[60ch] text-candy-lg leading-[1.4] font-medium">
           {quest.description}
