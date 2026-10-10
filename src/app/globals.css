@@ -63,8 +63,10 @@
   }
 }
 
-/* Admin palette (PRD "Admin area"). Light only; never mixed with player tokens. */
-.admin-theme {
+/* Admin palette (PRD "Admin area"). Light only; never mixed with player
+   tokens: only screens inside .admin-theme use the admin-* utilities. The
+   variables sit on :root so drawers portaled to <body> can read them too. */
+:root {
   --admin-primary: #3b1f5c;
   --admin-hover: #2a1545;
   --admin-bg: #f6f4fa;
@@ -74,6 +76,23 @@
   --admin-muted: #6e6385;
   --admin-approve: #2f9e52;
   --admin-reject: #d64545;
+  /* Supporting admin colours: the duplicate warning, tags and row hover. */
+  --admin-warn: #fff3c4;
+  --admin-warn-ink: #7a5200;
+  --admin-subtle: #f3eefa;
+  --admin-on-primary: #ffffff;
+  --admin-scrim: rgb(30 21 48 / 0.4);
+}
+
+.admin-theme {
+  color-scheme: light;
+  color: var(--admin-text);
+  background: var(--admin-bg);
+}
+
+/* The admin replaces the sky gradient with its flat page background. */
+body:has(.admin-theme) {
+  background: var(--admin-bg);
 }
 
 /* inline: utilities read the live variables, so they follow dark mode. */
@@ -111,6 +130,20 @@
   --color-status-ok-ink: var(--status-ok-ink);
   --color-status-no: var(--status-no);
   --color-status-no-ink: var(--status-no-ink);
+  --color-admin-primary: var(--admin-primary);
+  --color-admin-hover: var(--admin-hover);
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-surface: var(--admin-surface);
+  --color-admin-border: var(--admin-border);
+  --color-admin-text: var(--admin-text);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-approve: var(--admin-approve);
+  --color-admin-reject: var(--admin-reject);
+  --color-admin-warn: var(--admin-warn);
+  --color-admin-warn-ink: var(--admin-warn-ink);
+  --color-admin-subtle: var(--admin-subtle);
+  --color-admin-on-primary: var(--admin-on-primary);
+  --color-admin-scrim: var(--admin-scrim);
   --font-sans: var(--font-baloo);
 
   /* Candy type scale (prototype sizes). */
@@ -151,6 +184,13 @@
   --radius-candy-sheet: 28px;
   --radius-candy-world: 30px;
   --radius-candy-tile: 16px;
+
+  /* Admin layout and radii (PRD: 8–12 px corners, 240 px sidebar). */
+  --radius-admin-sm: 8px;
+  --radius-admin: 12px;
+  --spacing-admin-sidebar: 240px;
+  --spacing-admin-content: 1100px;
+  --spacing-admin-drawer: 440px;
 
   /* Hard offset shadows. --c / --d are the category fill and shadow,
      set inline on a parent; inline theme keys resolve them per element. */
@@ -319,4 +359,16 @@ textarea:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--purple);
+}
+
+/* Admin focus ring: flat, no candy glow. */
+.admin-theme :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* On the plum sidebar and top bar the ring has to be light. */
+.admin-theme .admin-on-dark :is(button, a):focus-visible {
+  outline-color: var(--admin-on-primary);
 }

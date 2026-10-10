@@ -9,8 +9,25 @@ type ShowToast = (message: string) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
-/** Hosts the single top-centre toast. Mounted once in the root Providers. */
-export function ToastProvider({ children }: { children: ReactNode }) {
+const TONES = {
+  candy: "rounded-full bg-plum px-4.5 pt-2.5 pb-2 font-extrabold text-white shadow-candy-toast",
+  // Flat for the admin area: no candy shadow.
+  admin:
+    "rounded-admin bg-admin-primary px-4 pt-2 pb-1.5 text-sm font-bold text-admin-on-primary",
+} as const;
+
+/**
+ * Hosts the single top-centre toast. Mounted once in the root Providers; the
+ * admin layout nests its own with tone="admin", so admin screens get the
+ * flat style through the same useToast().
+ */
+export function ToastProvider({
+  children,
+  tone = "candy",
+}: {
+  children: ReactNode;
+  tone?: keyof typeof TONES;
+}) {
   const [message, setMessage] = useState("");
   const [shown, setShown] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -29,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className={`fixed top-[calc(16px+env(safe-area-inset-top,0px))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-full bg-plum px-4.5 pt-2.5 pb-2 text-center font-extrabold text-white shadow-candy-toast transition-[translate,visibility] duration-300 motion-reduce:transition-none ${
+        className={`fixed top-[calc(16px+env(safe-area-inset-top,0px))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 text-center ${TONES[tone]} transition-[translate,visibility] duration-300 motion-reduce:transition-none ${
           shown ? "visible translate-y-0" : "invisible -translate-y-[150%]"
         }`}
       >
