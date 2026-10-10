@@ -52,7 +52,7 @@ describe("getMe", () => {
       hasVisited: true,
     });
     const me = await api.getMe();
-    expect(me.createdQuests).toEqual([]);
+    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine"]);
     expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
     expect(me.suggestions.map((s) => s.name)).toEqual(["Kalakuta Café"]);
   });
@@ -67,7 +67,7 @@ describe("created quests", () => {
       vi.setSystemTime(new Date(2026, 9, 9, 10, 0));
       await api.createQuest(questInput({ title: "Newer" }));
       const { createdQuests } = await api.getMe();
-      expect(createdQuests.map((q) => q.title)).toEqual(["Newer", "Older"]);
+      expect(createdQuests.map((q) => q.title)).toEqual(["Newer", "Older", "Mainland snack crawl"]);
     } finally {
       vi.useRealTimers();
     }

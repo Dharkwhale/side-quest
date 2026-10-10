@@ -14,12 +14,12 @@ describe("seed", () => {
     expect(db.areas).toHaveLength(25);
     expect(db.stops).toHaveLength(27);
     expect(new Set(db.stops.map((s) => s.name)).size).toBe(27);
-    expect(db.quests).toHaveLength(8);
+    expect(db.quests).toHaveLength(9);
     expect(db.suggestions).toHaveLength(4);
     expect(db.suggestions.every((s) => s.status === "pending")).toBe(true);
   });
 
-  it("matches the prototype player counts, creator included", () => {
+  it("matches the prototype player counts, creator included, with Date night full", () => {
     const counts = Object.fromEntries(db.quests.map((q) => [q.id, playerCount(db, q.id)]));
     expect(counts).toEqual({
       "q-food": 3,
@@ -28,8 +28,9 @@ describe("seed", () => {
       "q-adv": 4,
       "q-photo": 14,
       "q-budget": 6,
-      "q-date": 2,
+      "q-date": 4,
       "q-random": 11,
+      "q-mine": 1,
     });
     for (const quest of db.quests) {
       expect(
@@ -44,10 +45,11 @@ describe("seed", () => {
     expect(food.toDateString()).toBe(now.toDateString());
     expect([food.getHours(), food.getMinutes()]).toEqual([10, 0]);
     expect(byId["q-photo"].scheduledAt).toBeNull();
+    expect(byId["q-mine"].scheduledAt).toBeNull();
 
     const day = 86_400_000;
     for (const quest of db.quests) {
-      if (quest.id === "q-food" || quest.id === "q-photo") continue;
+      if (quest.scheduledAt === null || quest.id === "q-food") continue;
       const days = (Date.parse(quest.scheduledAt!) - now.getTime()) / day;
       expect(days).toBeGreaterThan(1);
       expect(days).toBeLessThanOrEqual(14);
@@ -63,6 +65,33 @@ describe("seed", () => {
       (qs) => qs.questId === "q-art" && qs.stopId === "stop-freedom-park",
     );
     expect(freedomInArt?.tip).toBeNull();
+  });
+
+  it("fills Date night to its cap, so the waitlist is testable", () => {
+    const date = db.quests.find((q) => q.id === "q-date")!;
+    expect(date.cap).toBe(4);
+    expect(playerCount(db, "q-date")).toBe(4);
+  });
+
+  it("marks Tejuosho Market and Nike Art Gallery as partner stops with a perk", () => {
+    const partners = db.stops
+      .filter((s) => s.isPartner)
+      .map((s) => [s.name, s.partnerPerk]);
+    expect(partners).toEqual([
+      ["Tejuosho Market", "Free zobo with any meal"],
+      ["Nike Art Gallery", "10% off prints"],
+    ]);
+    expect(db.stops.filter((s) => !s.isPartner).every((s) => s.partnerPerk === null)).toBe(true);
+  });
+
+  it("gives You one self-paced quest of 3 stops that nobody else has joined", () => {
+    const mine = db.quests.filter((q) => q.creatorId === "u-you");
+    expect(mine.map((q) => q.id)).toEqual(["q-mine"]);
+    expect(mine[0]).toMatchObject({ scheduledAt: null, cap: null, whatsappUrl: null });
+    expect(db.questStops.filter((qs) => qs.questId === "q-mine")).toHaveLength(3);
+    expect(db.questPlayers.filter((p) => p.questId === "q-mine").map((p) => p.userId)).toEqual([
+      "u-you",
+    ]);
   });
 
   it("gives only the food run and island hopping a WhatsApp link", () => {
@@ -83,7 +112,14 @@ describe("mock db", () => {
 
   it("reseeds when the stored JSON is corrupt", () => {
     localStorage.setItem(MOCK_DB_KEY, "{not json");
-    expect(loadDb().quests).toHaveLength(8);
+    expect(loadDb().quests).toHaveLength(9);
+  });
+
+  it("drops the old v1 copy, so a changed seed reaches every browser", () => {
+    localStorage.setItem("sq-mockdb-v1", "{}");
+    loadDb();
+    expect(localStorage.getItem("sq-mockdb-v1")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v2");
   });
 
   it("saves after a mutation and discards a failed one", () => {

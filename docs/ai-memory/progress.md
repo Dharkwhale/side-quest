@@ -36,13 +36,31 @@ remembering, and what's next.
   id, join, GPS check-in, denied → anyway, unverified holding the trophy,
   completing, leaving, each surviving a reload. Passes on `next dev` and
   `next start`.
-- 175 tests in total (31 new).
+- 183 tests in total (39 new). The Playwright walk-through now has 18
+  checks, adding the waitlist, the partner perk and Invite friends.
 
 **Decisions**
-- **Unverified check-ins tick the node** and count in "N/M stops checked
-  in", but the trophy waits for the server's `questCompleted` (owner
-  choice, 10 Oct 2026). The footer note then reads "Waiting for an admin
-  to confirm N check-ins."
+- **Unverified check-ins look different** (owner review, 10 Oct 2026; this
+  replaces the first version, where they got the green ✓). They get an
+  amber ⏳ badge: the `pending` CandyNode variant, the `--pending` token,
+  and RouteMap's `pendingStopIds`, with an aria-label ending ", waiting for
+  admin". Only verified stops get the green ✓. "N/M stops checked in"
+  counts verified stops only, then adds "· ⏳ K waiting for admin". The
+  stop sheet says "⏳ Waiting for admin to confirm your check-in". The
+  trophy waits for the server's `questCompleted`, and the footer note
+  reads "Waiting for an admin to confirm N check-ins."
+- **Seed covers every quest state** (owner request):
+  - "Date night, sorted" is full at 4 of 4, so Join waitlist shows.
+  - Tejuosho Market ("Free zobo with any meal") and Nike Art Gallery
+    ("10% off prints") are partner stops.
+  - New `q-mine`, "Mainland snack crawl", is by You: self-paced, no cap,
+    3 existing stops, nobody else joined. It's for Invite friends now, and
+    for Edit and Delete later. It isn't in `joinedQuests`, so the My
+    quests badge stays 0.
+  - The totals are now 9 quests and 27 stops (unchanged).
+- **The mock db key is now `sq-mockdb-v2`.** Bump the suffix whenever the
+  seed changes; `loadDb` deletes the old v1 copy, so phones reseed with no
+  manual reset.
 - **"Start quest" means self-paced** (`scheduledAt === null`, per the PRD),
   not the prototype's "uncapped". A full quest shows "Join waitlist"
   whether or not it's self-paced.
@@ -75,9 +93,6 @@ remembering, and what's next.
 **Known gaps**
 - Not-found is client-rendered, so a bad id returns HTTP 200, not 404.
   This stays while data lives in the browser.
-- No seed quest is full, has a partner stop, or is created by You. The
-  waitlist, the perk box and "Invite friends" are covered by unit tests
-  only, until Create (or a dev-menu helper) lands.
 - The mock verifies any real coordinates. The Haversine/200 m/100 m rule
   is the phase-2 server's job (TODO in the adapter).
 - Geolocation needs a secure context: on plain-http LAN testing, the

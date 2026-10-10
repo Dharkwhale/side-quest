@@ -16,7 +16,11 @@ import type {
 } from "../types";
 import { buildSeed } from "./seed";
 
-export const MOCK_DB_KEY = "sq-mockdb-v1";
+// Bump the suffix when the seed changes, so every browser reseeds.
+export const MOCK_DB_KEY = "sq-mockdb-v2";
+
+/** Earlier keys, removed on load so stale copies don't linger. */
+const OLD_MOCK_DB_KEYS = ["sq-mockdb-v1"];
 
 /** A user row; xpTotal, qpTotal and level are derived from the ledger. */
 export interface MockUser {
@@ -71,6 +75,7 @@ function isMockDb(value: unknown): value is MockDb {
 /** Reads the database, seeding it when missing or unreadable. */
 export function loadDb(): MockDb {
   assertBrowser();
+  for (const key of OLD_MOCK_DB_KEYS) window.localStorage.removeItem(key);
   const raw = window.localStorage.getItem(MOCK_DB_KEY);
   if (raw) {
     try {

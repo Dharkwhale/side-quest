@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiClient } from "../../client";
-import { mutateDb } from "../db";
 import { expectCode, questInput, setup } from "./helpers";
 
 let api: ApiClient;
@@ -22,14 +21,12 @@ describe("joinQuest", () => {
   });
 
   it("throws QUEST_FULL when full, unless the player accepts the waitlist", async () => {
-    mutateDb((db) => {
-      db.quests.find((q) => q.id === "q-date")!.cap = 2;
-    });
+    // Date night is seeded full (4 of 4).
     await expectCode(api.joinQuest("q-date"), "QUEST_FULL");
 
     const quest = await api.joinQuest("q-date", { waitlist: true });
     expect(quest.myStatus).toBe("waitlist");
-    expect(quest.playerCount).toBe(2);
+    expect(quest.playerCount).toBe(4);
   });
 
   it("never fills a self-paced quest with no cap", async () => {

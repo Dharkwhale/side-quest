@@ -167,6 +167,49 @@ describe("QuestDetailScreen", () => {
     await waitFor(async () => expect((await holder.api.getQuest("q-food")).myStatus).toBe("none"));
   });
 
+  it("joins the waitlist on a full quest, without confetti or the You marker", async () => {
+    renderQuest("q-date");
+    expect(await screen.findByText("4 of 4 spots taken")).toBeTruthy();
+
+    fireEvent.click(await findButton("Join waitlist"));
+
+    expect(await findButton("Leave waitlist")).toBeTruthy();
+    expect(toast()).toContain("You’re on the waitlist");
+    expect(screen.queryAllByText("You").some((el) => el.closest(".animate-bob"))).toBe(false);
+    await waitFor(async () => expect((await holder.api.getQuest("q-date")).myStatus).toBe("waitlist"));
+  });
+
+  it("shows the partner perk on a partner stop", async () => {
+    renderQuest("q-food");
+    fireEvent.click(await findButton(/^Stop 1:/));
+    expect(within(dialog()).getByText(/Partner perk: Free zobo with any meal/)).toBeTruthy();
+
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Back to the map" }));
+    fireEvent.click(button(/^Stop 2:/));
+    expect(within(dialog()).queryByText(/Partner perk/)).toBeNull();
+  });
+
+  it("offers the creator Invite friends, which opens the share sheet", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    try {
+      renderQuest("q-mine");
+      expect(await screen.findByText("You", { selector: "b" })).toBeTruthy();
+      expect(screen.getByText("You built this quest. 1 player so far.")).toBeTruthy();
+
+      fireEvent.click(button("Invite friends"));
+
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledWith({
+          title: "Mainland snack crawl",
+          url: `${window.location.origin}/quests/q-mine`,
+        }),
+      );
+    } finally {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    }
+  });
+
   it("shows a stop's details with directions, and asks non-players to join first", async () => {
     renderQuest("q-food");
     fireEvent.click(await findButton(/^Stop 1:/));
@@ -182,8 +225,8 @@ describe("QuestDetailScreen", () => {
   });
 
   it("says when check-in opens on a quest that isn't live yet", async () => {
-    await holder.api.joinQuest("q-date");
-    renderQuest("q-date");
+    await holder.api.joinQuest("q-beach");
+    renderQuest("q-beach");
     fireEvent.click(await findButton(/^Stop 1:/));
     expect(within(dialog()).getByText(/^Check-in opens on \w{3} \d{1,2} \w{3}$/)).toBeTruthy();
     expect(within(dialog()).queryByRole("button", { name: "Check in here" })).toBeNull();

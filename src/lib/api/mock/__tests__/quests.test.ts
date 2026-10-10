@@ -131,6 +131,7 @@ describe("getQuests", () => {
       "q-beach",
       "q-adv",
       "q-photo",
+      "q-mine",
     ]);
   });
 

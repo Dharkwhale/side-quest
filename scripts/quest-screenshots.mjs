@@ -130,6 +130,27 @@ await page.reload();
 await page.getByText("Quest complete. Nice one!").waitFor();
 check(true, "completion survives a reload");
 
+// Seed states: full quest, partner perk, your own quest.
+await page.goto(`${BASE}/quests/q-date`);
+await footer("Join waitlist").click();
+await footer("Leave waitlist").waitFor();
+check(await page.getByText("4 of 4 spots taken").isVisible(), "Date night is full and offers the waitlist");
+
+await page.goto(`${BASE}/quests/q-food`);
+await stop(1).click();
+await dialog().getByText(/Partner perk: Free zobo with any meal/).waitFor();
+await page.screenshot({ path: `${OUT}quest-perk.png` });
+check(true, "Tejuosho Market shows its partner perk");
+await page.keyboard.press("Escape");
+
+await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+await page.goto(`${BASE}/quests/q-mine`);
+await footer("Invite friends").click();
+await page.getByText("Link copied").waitFor();
+const copied = await page.evaluate(() => navigator.clipboard.readText());
+check(copied.endsWith("/quests/q-mine"), `Invite friends copies the link: ${copied}`);
+
+await page.goto(`${BASE}/quests/q-photo`);
 await footer("Leave quest").click();
 await footer("Start quest").waitFor();
 await page.waitForTimeout(1000);
