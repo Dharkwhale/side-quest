@@ -25,6 +25,8 @@ export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
 export const QUEST_CAP_MIN = 2;
 export const QUEST_CAP_MAX = 30;
+/** XP for one verified check-in (PRD points table). */
+export const CHECK_IN_XP = 20;
 /** QP paid to the suggester when their stop is approved (PRD points table). */
 export const SUGGESTION_QP = 50;
 /** Pending suggestions a player may have at once. */

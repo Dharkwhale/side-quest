@@ -7,6 +7,7 @@ import type { ApiClient } from "../client";
 import {
   approveSuggestionSchema,
   checkInSchema,
+  CHECK_IN_XP,
   createQuestSchema,
   createSuggestionSchema,
   joinQuestSchema,
@@ -44,13 +45,11 @@ import { CURRENT_USER_ID } from "./seed";
 
 export { MOCK_ROLE_COOKIE };
 
-/** XP for one verified check-in. */
-export const CHECK_IN_XP = 20;
 /** QP paid to a creator per other player who completes their quest. */
 export const CREATOR_COMPLETION_QP = 30;
 export const CREATOR_COMPLETION_CAP = 10;
 // Screens show these too, so they live with the schemas.
-export { MAX_PENDING_SUGGESTIONS, SUGGESTION_QP };
+export { CHECK_IN_XP, MAX_PENDING_SUGGESTIONS, SUGGESTION_QP };
 /** Distance the mock reports for every verified check-in. */
 const MOCK_DISTANCE_M = 42;
 

@@ -100,7 +100,7 @@ export function StateCard({
 export function ErrorCard({ onRetry, what }: { onRetry: () => void; what: string }) {
   return (
     <StateCard
-      title={`Couldn't load ${what}`}
+      title={`Couldn’t load ${what}`}
       body="Check your connection and try again."
       action={
         <button type="button" className={adminButton.secondary} onClick={onRetry}>
