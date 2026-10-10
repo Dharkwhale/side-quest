@@ -34,13 +34,21 @@ describe("createSuggestion", () => {
   it("rejects a name matching a live stop, ignoring case, spaces and punctuation", async () => {
     const attempt = api.createSuggestion(suggestion({ name: "freedom-PARK!" }));
     await expectCode(attempt, "DUPLICATE");
-    await expect(attempt).rejects.toThrow("Freedom Park");
+    await expect(attempt).rejects.toThrow(/^Freedom Park is already on the map$/);
   });
 
   it("rejects a name matching a pending suggestion", async () => {
     const attempt = api.createSuggestion(suggestion({ name: "JAZZ hole" }));
     await expectCode(attempt, "DUPLICATE");
-    await expect(attempt).rejects.toThrow("Jazzhole");
+    await expect(attempt).rejects.toThrow(/^Jazzhole is already in the review queue$/);
+  });
+
+  it("needs a name of 3 to 40 characters", async () => {
+    await expectCode(api.createSuggestion(suggestion({ name: "Ab" })), "VALIDATION");
+    await expectCode(api.createSuggestion(suggestion({ name: "x".repeat(41) })), "VALIDATION");
+    await expect(
+      api.createSuggestion(suggestion({ name: "x".repeat(40) })),
+    ).resolves.toMatchObject({ status: "pending" });
   });
 
   it("allows 5 pending suggestions, then LIMIT_REACHED", async () => {

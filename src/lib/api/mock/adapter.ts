@@ -591,11 +591,12 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         const stop = db.stops.find(
           (s) => s.status === "live" && normalizeName(s.name) === name,
         );
-        if (stop) throw new ApiError("DUPLICATE", `${stop.name} is already a stop`);
+        // The messages are the copy the Suggest form shows under the name.
+        if (stop) throw new ApiError("DUPLICATE", `${stop.name} is already on the map`);
         const pending = db.suggestions.filter((s) => s.status === "pending");
         const suggested = pending.find((s) => normalizeName(s.name) === name);
         if (suggested) {
-          throw new ApiError("DUPLICATE", `${suggested.name} has already been suggested`);
+          throw new ApiError("DUPLICATE", `${suggested.name} is already in the review queue`);
         }
         if (pending.filter((s) => s.userId === me).length >= MAX_PENDING_SUGGESTIONS) {
           throw new ApiError(
