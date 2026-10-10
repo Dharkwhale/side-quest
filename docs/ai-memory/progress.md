@@ -3,6 +3,58 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Fix: Create quest tester feedback (`fix/create-feedback`)
+
+**Landed**
+- **Visibility.** Quests have `visibility: "public" | "invite_only"`
+  (`QUEST_VISIBILITIES` in `types.ts`).
+  - The adapter's `isListed()` keeps invite-only quests (and hidden ones)
+    off `getQuests` and off a stop's quest list. `getQuest` and `joinQuest`
+    work as before, so the link opens the quest and players can join.
+  - Create and Edit have a "Who can see it" toggle (aria-pressed chips).
+    Public is the default.
+  - My quests cards and the quest page show "🔒 Invite only".
+  - The creator's footer button reads "Share invite link", using the same
+    `shareLink` (Web Share, or copy with a "Link copied" toast). Public
+    quests keep "Invite friends".
+  - `/admin/quests` has a read-only Visibility column.
+- **Budget.** `budgetText` is now `budget`, using `QUEST_BUDGETS`: `free`,
+  `under_5k`, `5k_15k`, `15k_30k`, `over_30k` and `flexible` (the default).
+  `budgetLabel()` in `format.ts` turns each one into display text. The
+  "Budget per person" field is a select.
+- **Max players** replaces "Spots", with the hint "How many people can join,
+  including you". The quest page reads "3 of 6 players".
+- **Date picker:** `min` is now `nextQuarterHour(now)`, so past days grey
+  out. The schema's "That time has passed" check stays as the fallback.
+- Seed: the new invite-only quest `q-squad` ("Birthday beach squad", by
+  You, with nobody else on it, so Edit works on it). Every old budget text
+  maps to the closest band. Storage key is now `sq-mockdb-v4`.
+- The draft store parses `visibility` and `budget` with `.catch()`, so
+  drafts saved before this change still load (as Public and Flexible).
+- `create-screenshots.mjs` checks the new defaults and that the
+  invite-only seed is off Discover but opens by link.
+  `quest-screenshots.mjs` reads "players".
+
+**Decisions**
+- **The creator counts toward Max players.** `createQuest` auto-joins the
+  creator as `joined`, and `joinQuest` treats the quest as full once
+  `joinedCount >= cap`. So 2–30 means you plus 1–29 others, and the hint is
+  accurate. The range didn't change. Self-paced quests have no cap.
+- **Contract change** (owner-requested; the PRD still says `budget_text`
+  and has no visibility). **The phase-2 server must add `quests.visibility`
+  and replace `budget_text` with the `budget` enum.**
+- Every Create field after Type now has its own full-width row, so
+  "₦15,000–₦30,000" isn't clipped at 390 px.
+
+**Known gaps**
+- Invite-only only works if the link is hard to guess. Mock ids are
+  sequential (`q-12`). Phase 2 needs unguessable quest ids or an invite
+  token.
+- On the quest page, the Budget stat wraps "₦15,000–₦30,000" onto two
+  lines at 390 px.
+- There's no quest search yet. Once there is, it has to use `isListed`
+  too.
+
 ## Milestone 8: Admin area (`feat/admin`)
 
 **Landed**
