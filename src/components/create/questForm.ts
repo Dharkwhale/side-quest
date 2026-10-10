@@ -1,0 +1,212 @@
+// The quest details form shared by Create and Edit: its values, its Zod
+// schema, and the conversions to and from the draft, the API input and an
+// existing quest. The adapter re-validates the result with createQuestSchema.
+
+import { z } from "zod";
+import {
+  QUEST_CAP_MAX,
+  QUEST_CAP_MIN,
+  QUEST_DESCRIPTION_MAX,
+  QUEST_SHORT_TEXT_MAX,
+  QUEST_STOPS_MAX,
+  QUEST_STOPS_MIN,
+  QUEST_TITLE_MAX,
+  WHATSAPP_URL_PATTERN,
+  categorySchema,
+} from "@/lib/api/schemas";
+import type {
+  CreateQuestInput,
+  QuestDetail,
+  QuestStopInput,
+  QuestStopView,
+} from "@/lib/api/types";
+import type { CreateDraftFields, DraftDetails } from "@/lib/stores/createDraft";
+import { CATEGORIES, type Category } from "@/lib/tokens";
+
+/** Spots a new quest starts with. */
+export const DEFAULT_CAP = 6;
+/** Time per stop for a new route, as in the prototype's publish(). */
+export const DEFAULT_EST_TIME = "~1 hr";
+
+/** What the inputs hold. Spots is the number input's raw text. */
+export interface QuestFormValues {
+  title: string;
+  description: string;
+  category: Category;
+  /** A datetime-local value, "" while unset. */
+  scheduledAt: string;
+  selfPaced: boolean;
+  cap: string;
+  budget: string;
+  duration: string;
+  whatsappUrl: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A date as a datetime-local value in the device's time zone: "2026-10-12T18:30". */
+export function toLocalInput(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
+export interface QuestFormOptions {
+  now?: () => Date;
+  /**
+   * Edit only: the time the quest already has. It may stay as it is even
+   * if it has passed, so other changes can still be saved.
+   */
+  keepScheduledAt?: string;
+}
+
+export function questFormSchema({ now = () => new Date(), keepScheduledAt }: QuestFormOptions = {}) {
+  return z
+    .object({
+      title: z
+        .string()
+        .trim()
+        .min(1, "Give your quest a name")
+        .max(QUEST_TITLE_MAX, `At most ${QUEST_TITLE_MAX} characters`),
+      description: z
+        .string()
+        .trim()
+        .max(QUEST_DESCRIPTION_MAX, `At most ${QUEST_DESCRIPTION_MAX} characters`),
+      category: categorySchema,
+      scheduledAt: z.string(),
+      selfPaced: z.boolean(),
+      cap: z.string(),
+      budget: z.string().trim().max(QUEST_SHORT_TEXT_MAX, `At most ${QUEST_SHORT_TEXT_MAX} characters`),
+      duration: z
+        .string()
+        .trim()
+        .max(QUEST_SHORT_TEXT_MAX, `At most ${QUEST_SHORT_TEXT_MAX} characters`),
+      whatsappUrl: z
+        .string()
+        .trim()
+        .refine(
+          (url) => url === "" || WHATSAPP_URL_PATTERN.test(url),
+          "Use a WhatsApp group invite link: https://chat.whatsapp.com/…",
+        ),
+    })
+    .superRefine((values, ctx) => {
+      if (values.selfPaced) return;
+
+      const when = values.scheduledAt;
+      if (!when || Number.isNaN(Date.parse(when))) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["scheduledAt"],
+          message: "Pick a date and time, or make it self-paced",
+        });
+      } else if (when !== keepScheduledAt && when < toLocalInput(now())) {
+        // Same fixed-width format, so the strings compare like the times.
+        ctx.addIssue({ code: "custom", path: ["scheduledAt"], message: "That time has passed" });
+      }
+
+      const cap = Number(values.cap);
+      if (
+        values.cap.trim() === "" ||
+        !Number.isInteger(cap) ||
+        cap < QUEST_CAP_MIN ||
+        cap > QUEST_CAP_MAX
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["cap"],
+          message: `Spots must be ${QUEST_CAP_MIN} to ${QUEST_CAP_MAX}`,
+        });
+      }
+    }) satisfies z.ZodType<QuestFormValues, QuestFormValues>;
+}
+
+// -- Publish rules -----------------------------------------------------------
+
+export function canPublish(stopCount: number, title: string): boolean {
+  return stopCount >= QUEST_STOPS_MIN && title.trim() !== "";
+}
+
+/** Level is the stop count, capped at 6 (PRD). */
+export const questLevel = (stopCount: number) => Math.min(stopCount, QUEST_STOPS_MAX);
+
+/** The line under Publish, in the prototype's pubHint() words. */
+export function publishHint(stopCount: number, title: string): string {
+  if (stopCount < QUEST_STOPS_MIN) return `Add at least ${QUEST_STOPS_MIN} stops to publish.`;
+  if (!title.trim()) return "Give your quest a name.";
+  return `Ready: ${stopCount} stops, level ${questLevel(stopCount)}.`;
+}
+
+// -- Conversions ---------------------------------------------------------------
+
+/** The route as API input. Stops already on the quest keep their time and own tip. */
+export function routeInput(stopIds: string[], existing: QuestStopView[] = []): QuestStopInput[] {
+  return stopIds.map((stopId) => {
+    const kept = existing.find((qs) => qs.stop.id === stopId);
+    if (!kept) return { stopId, estTimeText: DEFAULT_EST_TIME };
+    // The view's tip falls back to the stop's; only send a quest-specific one.
+    return { stopId, estTimeText: kept.estTimeText, tip: kept.tip !== kept.stop.tip ? kept.tip : null };
+  });
+}
+
+/** Validated form values plus the route, as the API's create (and edit) body. */
+export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): CreateQuestInput {
+  const label = CATEGORIES[values.category].label.toLowerCase();
+  return {
+    title: values.title.trim(),
+    // Blank fields get the prototype's publish() defaults, so cards never show empty pills.
+    description: values.description.trim() || `A ${stops.length}-stop ${label} quest across Lagos.`,
+    category: values.category,
+    scheduledAt: values.selfPaced ? null : new Date(values.scheduledAt).toISOString(),
+    cap: values.selfPaced ? null : Number(values.cap),
+    budgetText: values.budget.trim() || "Not set",
+    durationText: values.duration.trim() || "Flexible",
+    whatsappUrl: values.whatsappUrl.trim() || null,
+    stops,
+  };
+}
+
+/** Prefill for Edit. */
+export function fromQuest(quest: QuestDetail): QuestFormValues {
+  return {
+    title: quest.title,
+    description: quest.description,
+    category: quest.category,
+    scheduledAt: quest.scheduledAt ? toLocalInput(new Date(quest.scheduledAt)) : "",
+    selfPaced: quest.scheduledAt === null,
+    cap: String(quest.cap ?? DEFAULT_CAP),
+    budget: quest.budgetText,
+    duration: quest.durationText,
+    whatsappUrl: quest.whatsappUrl ?? "",
+  };
+}
+
+/** The saved draft as form values. */
+export function fromDraft(draft: CreateDraftFields): QuestFormValues {
+  return {
+    title: draft.title,
+    description: draft.description,
+    category: draft.category,
+    scheduledAt: draft.scheduledAt,
+    selfPaced: draft.selfPaced,
+    cap: String(draft.cap ?? DEFAULT_CAP),
+    budget: draft.budget,
+    duration: draft.duration,
+    whatsappUrl: draft.whatsappUrl,
+  };
+}
+
+/** Form values as draft fields, saved on every change. */
+export function toDraft(values: QuestFormValues): DraftDetails {
+  const cap = Number.parseInt(values.cap, 10);
+  return {
+    title: values.title,
+    description: values.description,
+    category: values.category,
+    scheduledAt: values.scheduledAt,
+    selfPaced: values.selfPaced,
+    cap: Number.isNaN(cap) ? null : cap,
+    budget: values.budget,
+    duration: values.duration,
+    whatsappUrl: values.whatsappUrl,
+  };
+}

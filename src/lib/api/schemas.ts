@@ -18,6 +18,9 @@ import {
 } from "./types";
 
 export const QUEST_TITLE_MAX = 40;
+export const QUEST_DESCRIPTION_MAX = 160;
+/** Budget and duration are short free text, e.g. "₦5k–₦10k" or "4 hrs". */
+export const QUEST_SHORT_TEXT_MAX = 30;
 export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
 export const QUEST_CAP_MIN = 2;
@@ -55,12 +58,12 @@ const questStopSchema = z.object({
 
 const questFields = {
   title: z.string().trim().min(1, "Give the quest a name").max(QUEST_TITLE_MAX),
-  description: z.string().trim().max(160),
+  description: z.string().trim().max(QUEST_DESCRIPTION_MAX),
   category: categorySchema,
   scheduledAt: isoDate.nullable(),
   cap: z.number().int().min(QUEST_CAP_MIN).max(QUEST_CAP_MAX).nullable(),
-  budgetText: z.string().trim().max(30),
-  durationText: z.string().trim().max(30),
+  budgetText: z.string().trim().max(QUEST_SHORT_TEXT_MAX),
+  durationText: z.string().trim().max(QUEST_SHORT_TEXT_MAX),
   whatsappUrl: z
     .string()
     .trim()

@@ -28,7 +28,11 @@ export interface CreateDraftFields {
 
 export type AddStopResult = "added" | "exists" | "full";
 
+/** Every field the details form edits; the route has its own actions. */
+export type DraftDetails = Omit<CreateDraftFields, "stopIds">;
+
 export interface CreateDraftState extends CreateDraftFields {
+  setFields: (patch: Partial<DraftDetails>) => void;
   addStop: (id: string) => AddStopResult;
   removeStop: (id: string) => void;
   /** Swaps the stop at index with the one before it. */
@@ -76,6 +80,7 @@ export const useCreateDraft = create<CreateDraftState>()(
   persist(
     (set, get) => ({
       ...EMPTY_DRAFT,
+      setFields: (patch) => set(patch),
       addStop: (id) => {
         const { stopIds } = get();
         if (stopIds.includes(id)) return "exists";
