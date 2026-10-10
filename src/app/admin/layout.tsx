@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/auth/requireAdmin";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
   return (
-    <div className="admin-theme min-h-dvh">
+    <div className="admin-theme min-h-dvh bg-admin-bg">
       <ToastProvider tone="admin">
         <AdminShell>{children}</AdminShell>
       </ToastProvider>

@@ -84,10 +84,13 @@
   --admin-scrim: rgb(30 21 48 / 0.4);
 }
 
-.admin-theme {
-  color-scheme: light;
-  color: var(--admin-text);
-  background: var(--admin-bg);
+/* In the base layer so utilities on the same element (a drawer's scrim, say)
+   still win. */
+@layer base {
+  .admin-theme {
+    color-scheme: light;
+    color: var(--admin-text);
+  }
 }
 
 /* The admin replaces the sky gradient with its flat page background. */
