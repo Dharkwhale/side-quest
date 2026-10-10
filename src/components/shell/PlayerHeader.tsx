@@ -22,7 +22,8 @@ export function PlayerHeader() {
         {user?.avatarEmoji}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex justify-between gap-2 text-candy-sm font-bold">
+        {/* Both halves only just fit at 390 px; if they ever don't, the XP wraps whole. */}
+        <div className="flex flex-wrap justify-between gap-x-0.5 text-candy-sm font-bold whitespace-nowrap">
           <span>{progress ? `Explorer, level ${progress.level}` : "Explorer"}</span>
           {progress && (
             <span>
