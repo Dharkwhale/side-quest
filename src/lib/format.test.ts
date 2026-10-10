@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, formatQuestDate, levelStars } from "./format";
+import { formatNumber, formatQuestDate, formatQuestDay, levelStars } from "./format";
+
+describe("formatQuestDay", () => {
+  it("gives the weekday, date and month only", () => {
+    expect(formatQuestDay(new Date(2026, 9, 17, 9, 0).toISOString())).toBe("Sat 17 Oct");
+  });
+});
 
 describe("formatQuestDate", () => {
   it("matches the prototype's wording in local time", () => {

@@ -115,5 +115,14 @@ export const CONFETTI_COLOURS = [
   CATEGORIES.date.fill,
 ] as const;
 
+/** Background of each player face circle on the quest page, in order. */
+export const FACE_COLOURS = [
+  CATEGORIES.food.fill,
+  CATEGORIES.art.fill,
+  CATEGORIES.beach.fill,
+  CATEGORIES.adventure.fill,
+  CATEGORIES.photo.fill,
+] as const;
+
 /** Browser theme colour: the top of the sky in each scheme. */
 export const THEME_COLOR = { light: "#7ED6FF", dark: "#1B1240" } as const;

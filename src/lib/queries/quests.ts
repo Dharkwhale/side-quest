@@ -6,14 +6,15 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { getApiClient } from "@/lib/api/client";
-import type {
-  CheckInInput,
-  CreateQuestInput,
-  MyQuestStatus,
-  QuestDetail,
-  QuestListItem,
-  QuestsFilter,
-  UpdateQuestInput,
+import {
+  isApiError,
+  type CheckInInput,
+  type CreateQuestInput,
+  type MyQuestStatus,
+  type QuestDetail,
+  type QuestListItem,
+  type QuestsFilter,
+  type UpdateQuestInput,
 } from "@/lib/api/types";
 import { queryKeys } from "./keys";
 
@@ -28,6 +29,8 @@ export function useQuest(id: string) {
   return useQuery({
     queryKey: queryKeys.quests.detail(id),
     queryFn: () => getApiClient().getQuest(id),
+    // An API error (a bad id, a hidden quest) won't change on retry.
+    retry: (failures, error) => !isApiError(error) && failures < 1,
   });
 }
 
@@ -146,6 +149,18 @@ export function useCheckIn() {
   return useMutation({
     mutationFn: ({ questId, input }: { questId: string; input: CheckInInput }) =>
       getApiClient().checkIn(questId, input),
+    // Tick the node straight away; the refetch below confirms it.
+    onSuccess: (result, { questId, input }) =>
+      client.setQueryData<QuestDetail>(queryKeys.quests.detail(questId), (quest) =>
+        quest && {
+          ...quest,
+          myCheckIns: [
+            ...quest.myCheckIns.filter((c) => c.stopId !== input.stopId),
+            { stopId: input.stopId, verified: result.verified },
+          ],
+          myCompletedAt: result.questCompleted ? new Date().toISOString() : quest.myCompletedAt,
+        },
+      ),
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.quests.all }),
