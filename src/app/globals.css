@@ -149,7 +149,6 @@
   --animate-bob: bob 1.6s ease-in-out infinite;
   --animate-pop: pop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
   --animate-sheet-up: sheet-up 0.25s ease-out;
-  --animate-drift: drift 40s ease-in-out infinite alternate;
 
   @keyframes bob {
     50% {
@@ -168,12 +167,6 @@
     from {
       transform: translateY(40px);
       opacity: 0;
-    }
-  }
-  /* Not in the prototype (its clouds are static); milestone 4 asked for drift. */
-  @keyframes drift {
-    to {
-      transform: translateX(8vw);
     }
   }
 }
