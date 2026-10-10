@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Category } from "@/lib/tokens";
 import { categoryVars, goldVars } from "./vars";
 
-export type CandyNodeVariant = "stop" | "start" | "trophy" | "partner" | "done";
+export type CandyNodeVariant = "stop" | "start" | "trophy" | "partner" | "done" | "pending";
 
 export interface CandyNodeProps {
   /**
@@ -11,6 +11,7 @@ export interface CandyNodeProps {
    * trophy: gold.
    * partner: gold border, white outer ring and a 💎 badge.
    * done: green ✓ badge in place of the number.
+   * pending: amber ⏳ badge, for a check-in waiting for an admin.
    */
   variant?: CandyNodeVariant;
   /** md is 66 px (quest route), sm is 56 px (quest map). Ignored for start. */
@@ -49,6 +50,13 @@ function Badge({ variant, number, isNew }: Pick<CandyNodeProps, "variant" | "num
       </span>
     );
   }
+  if (variant === "pending") {
+    return (
+      <span aria-hidden="true" className={`${BADGE} border-2 border-white bg-pending`}>
+        ⏳
+      </span>
+    );
+  }
   if (variant === "partner") {
     return <span aria-hidden="true" className={`${BADGE} bg-gold`}>💎</span>;
   }
@@ -61,7 +69,7 @@ function Badge({ variant, number, isNew }: Pick<CandyNodeProps, "variant" | "num
   return null;
 }
 
-/** A round candy map node: stop, Start, trophy, partner or done. */
+/** A round candy map node: stop, Start, trophy, partner, done or pending. */
 export function CandyNode({
   variant = "stop",
   size = "md",

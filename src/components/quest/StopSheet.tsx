@@ -144,7 +144,7 @@ function StopDetails({
   if (done) {
     action = (
       <p className={NOTE}>
-        {done.verified ? "✓ Checked in" : "✓ Checked in, waiting for an admin to confirm"}
+        {done.verified ? "✓ Checked in" : "⏳ Waiting for admin to confirm your check-in"}
       </p>
     );
   } else if (!quest.isLive && quest.scheduledAt) {

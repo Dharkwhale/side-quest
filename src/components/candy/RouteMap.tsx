@@ -18,8 +18,10 @@ export interface RouteMapProps {
   stops: readonly RouteStop[];
   /** Tints the background and fills the stop nodes. */
   category: Category;
-  /** Stop ids the player has checked in at; those nodes show a ✓. */
+  /** Stop ids with a verified check-in; those nodes show a green ✓. */
   doneStopIds?: readonly string[];
+  /** Stop ids with an unverified check-in; those nodes show an amber ⏳. */
+  pendingStopIds?: readonly string[];
   /** Shows the bobbing "You" bubble above Start (the player has joined). */
   showYou?: boolean;
   /** Avatar in the "You" bubble. */
@@ -37,6 +39,7 @@ export function RouteMap({
   stops,
   category,
   doneStopIds = [],
+  pendingStopIds = [],
   showYou = false,
   youEmoji = "🧑🏾",
   xpReward,
@@ -76,14 +79,15 @@ export function RouteMap({
         const p = layout.stops[i];
         const n = i + 1;
         const done = doneStopIds.includes(s.stop.id);
+        const pending = !done && pendingStopIds.includes(s.stop.id);
         return (
           <Fragment key={`${s.position}-${s.stop.id}`}>
             {decoAt(n, p)}
             <CandyNode
-              variant={done ? "done" : "stop"}
+              variant={done ? "done" : pending ? "pending" : "stop"}
               icon={s.stop.icon}
               number={n}
-              label={`Stop ${n}: ${s.stop.name}, ${s.stop.areaName}${done ? ", done" : ""}`}
+              label={`Stop ${n}: ${s.stop.name}, ${s.stop.areaName}${done ? ", done" : pending ? ", waiting for admin" : ""}`}
               onClick={onStopClick && (() => onStopClick(s, i))}
               at={{ left: pct(p.x, W), top: pct(p.y, H) }}
             />

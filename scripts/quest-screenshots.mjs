@@ -96,8 +96,8 @@ await dialog().getByText("Location is turned off").waitFor();
 await page.screenshot({ path: `${OUT}quest-denied.png` });
 await dialog().getByRole("button", { name: "Check in anyway" }).click();
 await page.getByText("Saved. An admin will confirm it.").waitFor();
-await stop(2).and(page.locator('[aria-label$=", done"]')).waitFor();
-check((await stop(2).getAttribute("aria-label"))?.endsWith(", done"), "stop 2 is ticked after Check in anyway");
+await stop(2).and(page.locator('[aria-label$=", waiting for admin"]')).waitFor();
+check(await page.getByText("1/4 stops checked in · ⏳ 1 waiting for admin").isVisible(), "stop 2 waits for admin after Check in anyway");
 
 // Finish verified, then see the unverified stop hold completion back.
 await context.grantPermissions(["geolocation"]);
@@ -109,7 +109,7 @@ for (const n of [3, 4]) {
 await page.getByText("Waiting for an admin to confirm 1 check-in.").waitFor();
 check((await dialog().count()) === 0, "no trophy while a check-in is unverified");
 await page.reload();
-await page.getByText("4/4 stops checked in").waitFor();
+await page.getByText("3/4 stops checked in · ⏳ 1 waiting for admin").waitFor();
 check(true, "check-ins survive a reload");
 
 // A fresh run at a self-paced quest, all verified, completes it.

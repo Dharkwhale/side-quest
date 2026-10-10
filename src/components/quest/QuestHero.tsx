@@ -26,7 +26,9 @@ export function QuestHero({ quest }: QuestHeroProps) {
   const category = CATEGORIES[quest.category];
   const joined = quest.myStatus === "joined";
   const faces = quest.players.slice(0, MAX_FACES);
-  const doneCount = quest.myCheckIns.length;
+  // Only verified check-ins count as done; unverified ones wait for an admin.
+  const doneCount = quest.myCheckIns.filter((c) => c.verified).length;
+  const waitingCount = quest.myCheckIns.length - doneCount;
 
   function back() {
     // Opened straight from a shared link, there's nothing to go back to.
@@ -108,6 +110,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5">
             <p className="text-candy-md font-extrabold">
               {doneCount}/{quest.stops.length} stops checked in
+              {waitingCount > 0 && ` · ⏳ ${waitingCount} waiting for admin`}
             </p>
             {quest.whatsappUrl && (
               <CandyAnchor href={quest.whatsappUrl} variant="ghost" size="small">

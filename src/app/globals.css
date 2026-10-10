@@ -27,6 +27,7 @@
   --label-mine: #fff3c4;
   --done: #3bbf5a;
   --done-d: #23873c;
+  --pending: #ffb020;
   --road-shadow: rgb(59 31 92 / 0.18);
   --drop: rgb(59 31 92 / 0.35);
   --drop-partner: rgb(59 31 92 / 0.3);
@@ -89,6 +90,7 @@
   --color-label-mine: var(--label-mine);
   --color-done: var(--done);
   --color-done-d: var(--done-d);
+  --color-pending: var(--pending);
   --color-scrim: var(--scrim);
   --color-badge: var(--badge);
   --color-xp-track: var(--xp-track);

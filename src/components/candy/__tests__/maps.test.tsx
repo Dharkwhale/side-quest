@@ -38,6 +38,14 @@ describe("CandyNode", () => {
     expect(node.textContent).toContain("✓");
     expect(node.textContent).not.toContain("1");
   });
+
+  it("shows an hourglass instead of the number when pending", () => {
+    render(<CandyNode variant="pending" icon="🛒" number={1} label="Stop 1, waiting for admin" />);
+    const node = screen.getByRole("img", { name: "Stop 1, waiting for admin" });
+    expect(node.textContent).toContain("⏳");
+    expect(node.textContent).not.toContain("✓");
+    expect(node.textContent).not.toContain("1");
+  });
 });
 
 describe("RouteMap", () => {
@@ -48,7 +56,8 @@ describe("RouteMap", () => {
       <RouteMap
         stops={route}
         category="food"
-        doneStopIds={["a", "b"]}
+        doneStopIds={["a"]}
+        pendingStopIds={["b"]}
         xpReward={400}
         onStopClick={onStop}
         onTrophyClick={onTrophy}
@@ -57,7 +66,7 @@ describe("RouteMap", () => {
     const buttons = screen.getAllByRole("button");
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
       "Stop 1: Tejuosho Market, Yaba, done",
-      "Stop 2: Amala Shitta, Surulere, done",
+      "Stop 2: Amala Shitta, Surulere, waiting for admin",
       "Stop 3: Glover Court Suya, Ikoyi",
       "Stop 4: Yellow Chilli, Victoria Island",
       "Finish: earn 400 XP",

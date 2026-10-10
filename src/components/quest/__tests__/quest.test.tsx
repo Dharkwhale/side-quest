@@ -217,9 +217,14 @@ describe("QuestDetailScreen", () => {
     fireEvent.click(within(dialog()).getByRole("button", { name: "Check in anyway" }));
 
     await waitFor(() => expect(toast()).toContain("Saved. An admin will confirm it."));
-    expect(button(/^Stop 1:/).getAttribute("aria-label")).toMatch(/, done$/);
-    fireEvent.click(button(/^Stop 1:/));
-    expect(within(dialog()).getByText("✓ Checked in, waiting for an admin to confirm")).toBeTruthy();
+    // Unverified gets the amber hourglass, not the green check.
+    const node = button(/^Stop 1:/);
+    expect(node.getAttribute("aria-label")).toMatch(/, waiting for admin$/);
+    expect(node.textContent).toContain("⏳");
+    expect(node.textContent).not.toContain("✓");
+    expect(screen.getByText("0/4 stops checked in · ⏳ 1 waiting for admin")).toBeTruthy();
+    fireEvent.click(node);
+    expect(within(dialog()).getByText("⏳ Waiting for admin to confirm your check-in")).toBeTruthy();
   });
 
   it("holds the trophy back while a check-in is unverified", async () => {
@@ -238,7 +243,9 @@ describe("QuestDetailScreen", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }
 
-    expect(screen.getByText("4/4 stops checked in")).toBeTruthy();
+    expect(screen.getByText("3/4 stops checked in · ⏳ 1 waiting for admin")).toBeTruthy();
+    expect(button(/^Stop 1:/).getAttribute("aria-label")).toMatch(/, waiting for admin$/);
+    expect(button(/^Stop 2:/).getAttribute("aria-label")).toMatch(/, done$/);
     expect(screen.getByText("Waiting for an admin to confirm 1 check-in.")).toBeTruthy();
   });
 

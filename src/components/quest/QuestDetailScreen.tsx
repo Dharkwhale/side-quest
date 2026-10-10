@@ -118,7 +118,8 @@ function QuestView({ quest }: { quest: QuestDetail }) {
         <RouteMap
           stops={quest.stops}
           category={quest.category}
-          doneStopIds={quest.myCheckIns.map((c) => c.stopId)}
+          doneStopIds={quest.myCheckIns.filter((c) => c.verified).map((c) => c.stopId)}
+          pendingStopIds={quest.myCheckIns.filter((c) => !c.verified).map((c) => c.stopId)}
           showYou={joined}
           youEmoji={me?.user.avatarEmoji}
           xpReward={quest.level * 100}
