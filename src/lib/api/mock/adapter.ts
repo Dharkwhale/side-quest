@@ -37,11 +37,12 @@ import {
   type StopView,
   type User,
 } from "../types";
+import { MOCK_ROLE_COOKIE, resolveRole } from "@/lib/auth/role";
 import { levelForXp } from "@/lib/levels";
 import { loadDb, mutateDb, nextId, type MockDb, type MockUser } from "./db";
 import { CURRENT_USER_ID } from "./seed";
 
-export const MOCK_ROLE_COOKIE = "sq-mock-role";
+export { MOCK_ROLE_COOKIE };
 
 /** XP for one verified check-in. */
 export const CHECK_IN_XP = 20;
@@ -60,14 +61,17 @@ export interface MockAdapterOptions {
 
 const defaultLatency = () => 200 + Math.random() * 200;
 
-/** The role set by the dev-only "sq-mock-role" cookie; player by default. */
+/**
+ * The role set by the dev-only "sq-mock-role" cookie; player by default, and
+ * always player while dev tools are off (see resolveRole).
+ */
 export function currentRole(): Role {
   if (typeof document === "undefined") return "player";
   const cookie = document.cookie
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${MOCK_ROLE_COOKIE}=`));
-  return cookie?.slice(MOCK_ROLE_COOKIE.length + 1) === "admin" ? "admin" : "player";
+  return resolveRole(cookie?.slice(MOCK_ROLE_COOKIE.length + 1));
 }
 
 /** Sets the dev-only role cookie for a year. Callers reload afterwards. */
