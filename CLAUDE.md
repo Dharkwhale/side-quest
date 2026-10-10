@@ -58,12 +58,16 @@ src/
 │   ├── shell/           player frame: PlayerHeader, BottomNav
 │   ├── discover/        Discover feed: DiscoverFeed, FilterChips,
 │   │                    QuestCard, QuestCardSkeleton
+│   ├── quest/           quest page: QuestDetailScreen, QuestHero,
+│   │                    QuestFooter, StopSheet, TrophySheet
 │   ├── admin/           admin-only UI
 │   └── dev/             dev-only UI
 ├── lib/
 │   ├── api/             types.ts, client.ts, mock/, http/ (later)
 │   ├── queries/         TanStack Query hooks, one file per resource
 │   ├── stores/          Zustand stores
+│   ├── geo/             useCheckIn (GPS check-in)
+│   ├── share.ts         share sheet with copy-link fallback
 │   ├── tokens.ts        category colours and design tokens
 │   └── devtools.ts      devToolsEnabled flag
 └── proxy.ts             route protection
