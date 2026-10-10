@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CandyAnchor } from "@/components/candy/CandyButton";
+import { CandyAnchor, CandyLink } from "@/components/candy/CandyButton";
 import type { QuestDetail } from "@/lib/api/types";
 import { formatQuestDate, levelStars } from "@/lib/format";
 import { CATEGORIES, FACE_COLOURS } from "@/lib/tokens";
@@ -47,8 +47,20 @@ export function QuestHero({ quest }: QuestHeroProps) {
         >
           ←
         </button>
-        <div className="whitespace-nowrap rounded-full bg-white px-3 pt-1 pb-0.5 text-candy-md font-extrabold text-plum shadow-candy-coins">
-          <span aria-hidden="true">{category.icon}</span> {category.label}
+        <div className="flex items-center gap-2">
+          {quest.canEdit && (
+            <CandyLink
+              href={`/quests/${quest.id}/edit`}
+              variant="ghost"
+              size="small"
+              aria-label="Edit quest"
+            >
+              <span aria-hidden="true">✏️</span> Edit
+            </CandyLink>
+          )}
+          <div className="whitespace-nowrap rounded-full bg-white px-3 pt-1 pb-0.5 text-candy-md font-extrabold text-plum shadow-candy-coins">
+            <span aria-hidden="true">{category.icon}</span> {category.label}
+          </div>
         </div>
       </div>
 

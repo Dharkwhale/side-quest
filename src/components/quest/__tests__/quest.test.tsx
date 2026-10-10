@@ -134,6 +134,17 @@ describe("QuestDetailScreen", () => {
     expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(5);
   });
 
+  it("links the creator to Edit while nobody else has joined, and nobody else", async () => {
+    const mine = renderQuest("q-mine");
+    const edit = await screen.findByRole("link", { name: "Edit quest" });
+    expect(edit.getAttribute("href")).toBe("/quests/q-mine/edit");
+    mine.unmount();
+
+    renderQuest("q-food");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Edit quest" })).toBeNull();
+  });
+
   it("shows not-found with a way back for a bad id", async () => {
     renderQuest("q-nope");
     expect(await screen.findByRole("heading", { name: "Quest not found" })).toBeTruthy();

@@ -1,0 +1,100 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ApiClient } from "@/lib/api/client";
+import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
+import { clearMockQuests, resetMockDb } from "@/lib/api/mock/db";
+import { MyQuestsScreen } from "../MyQuestsScreen";
+
+const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
+
+vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
+
+function renderMine() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MyQuestsScreen />
+    </QueryClientProvider>,
+  );
+}
+
+/** The section under a heading, by its h2 text. */
+async function section(title: string) {
+  await screen.findByRole("heading", { level: 2, name: "Joined" });
+  const heading = screen.getByRole("heading", { level: 2, name: title });
+  return within(heading.closest("section")!);
+}
+
+const at = (stopId: string) => ({ stopId, lat: 6.5, lng: 3.37, accuracy: 10 });
+const MINE_STOPS = ["stop-tejuosho-market", "stop-amala-shitta", "stop-jaekel-house"];
+
+beforeEach(() => {
+  localStorage.clear();
+  resetMockDb();
+  setMockRole("player");
+  holder.api = createMockAdapter({ latency: () => 0 });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("MyQuestsScreen", () => {
+  it("shows your quest with its progress, and the Joined empty state", async () => {
+    renderMine();
+    expect(screen.getByText("Loading quests")).toBeTruthy();
+
+    const created = await section("Created by you");
+    expect(created.getByRole("heading", { name: "Mainland snack crawl" })).toBeTruthy();
+    expect(created.getByText("0/3 stops")).toBeTruthy();
+
+    const joined = await section("Joined");
+    expect(joined.getByText("Nothing joined yet")).toBeTruthy();
+    expect(joined.getByRole("link", { name: "Browse quests" }).getAttribute("href")).toBe("/discover");
+  });
+
+  it("counts verified check-ins only", async () => {
+    await holder.api.checkIn("q-mine", at(MINE_STOPS[0]));
+    await holder.api.checkIn("q-mine", { ...at(MINE_STOPS[1]), lat: null, lng: null, accuracy: null, unverified: true });
+    renderMine();
+    // The unverified one waits for an admin, so it doesn't count yet.
+    expect(await screen.findByText("1/3 stops")).toBeTruthy();
+  });
+
+  it("shows Completed once every stop is verified", async () => {
+    for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
+    renderMine();
+    const created = await section("Created by you");
+    expect(created.getByText("✓ Completed")).toBeTruthy();
+    expect(created.queryByText(/stops$/)).toBeNull();
+  });
+
+  it("lists joined quests with their progress", async () => {
+    await holder.api.joinQuest("q-food");
+    renderMine();
+    const joined = await section("Joined");
+    const quest = await holder.api.getQuest("q-food");
+    expect(joined.getByRole("heading", { name: quest.title })).toBeTruthy();
+    expect(joined.getByText(`0/${quest.stops.length} stops`)).toBeTruthy();
+  });
+
+  it("shows both empty states with no quests", async () => {
+    clearMockQuests();
+    renderMine();
+    const created = await section("Created by you");
+    expect(created.getByText("No quests built yet")).toBeTruthy();
+    expect(created.getByRole("link", { name: "Create a quest" }).getAttribute("href")).toBe("/create");
+    expect((await section("Joined")).getByText("Nothing joined yet")).toBeTruthy();
+  });
+
+  it("offers Retry when loading fails", async () => {
+    const getMe = vi.spyOn(holder.api, "getMe").mockRejectedValueOnce(new Error("offline"));
+    renderMine();
+    expect(await screen.findByText("Couldn’t load your quests")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Mainland snack crawl")).toBeTruthy();
+    expect(getMe).toHaveBeenCalledTimes(2);
+  });
+});

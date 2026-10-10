@@ -39,6 +39,12 @@ describe("useCreateDraft", () => {
     expect(draft().stopIds).toEqual(["a", "c", "b"]);
   });
 
+  it("sets detail fields and persists them", () => {
+    draft().setFields({ title: "Suya crawl", selfPaced: true, cap: null });
+    expect(draft()).toMatchObject({ title: "Suya crawl", selfPaced: true, cap: null });
+    expect(stored().state.title).toBe("Suya crawl");
+  });
+
   it("resets every field", () => {
     draft().addStop("a");
     useCreateDraft.setState({ title: "Night out", selfPaced: true, cap: 8 });

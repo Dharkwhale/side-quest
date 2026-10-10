@@ -135,6 +135,8 @@
   --text-candy-promo: 36px;
   --text-candy-fab: 32px;
   --text-candy-sugg: 18px;
+  --text-candy-region: 16px;
+  --text-candy-mini: 18px;
 
   /* Candy radii. */
   --radius-candy-label: 14px;
@@ -148,6 +150,7 @@
   --radius-candy-card: 26px;
   --radius-candy-sheet: 28px;
   --radius-candy-world: 30px;
+  --radius-candy-tile: 16px;
 
   /* Hard offset shadows. --c / --d are the category fill and shadow,
      set inline on a parent; inline theme keys resolve them per element. */
@@ -251,6 +254,11 @@
     radial-gradient(circle at 85% 55%, color-mix(in srgb, var(--c) 18%, #fff) 0 16%, transparent 17%),
     radial-gradient(circle at 15% 80%, color-mix(in srgb, var(--c) 18%, #fff) 0 14%, transparent 15%),
     linear-gradient(180deg, color-mix(in srgb, var(--c) 35%, #fff), color-mix(in srgb, var(--c) 55%, #fff));
+}
+
+/* A picked stop tile on Create: the card tinted with the category colour. */
+@utility tile-picked {
+  background: color-mix(in srgb, var(--c) 18%, var(--card));
 }
 
 /* Quest map background: grass and water, from the prototype's placesMap(). */
