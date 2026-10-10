@@ -10,6 +10,7 @@ import {
   isApiError,
   type CheckInInput,
   type CreateQuestInput,
+  type MeResponse,
   type MyQuestStatus,
   type QuestDetail,
   type QuestListItem,
@@ -50,6 +51,11 @@ export function useCreateQuest() {
     mutationFn: (input: CreateQuestInput) => getApiClient().createQuest(input),
     onSuccess: (quest) => {
       client.setQueryData(queryKeys.quests.detail(quest.id), quest);
+      // Lead "Created by you" straight away; the refetch below confirms it.
+      client.setQueryData<MeResponse>(
+        queryKeys.me,
+        (me) => me && { ...me, createdQuests: [quest, ...me.createdQuests] },
+      );
       return invalidateQuests(client);
     },
   });
@@ -73,6 +79,22 @@ export function useDeleteQuest() {
     mutationFn: (id: string) => getApiClient().deleteQuest(id),
     onSuccess: (_, id) => {
       client.removeQueries({ queryKey: queryKeys.quests.detail(id) });
+      // Drop it from cached lists now, so no screen shows a card that 404s
+      // while the refetch below is in flight.
+      const without = (list: QuestListItem[]) => list.filter((quest) => quest.id !== id);
+      client.setQueriesData<QuestListItem[]>(
+        { queryKey: queryKeys.quests.lists() },
+        (list) => list && without(list),
+      );
+      client.setQueryData<MeResponse>(
+        queryKeys.me,
+        (me) =>
+          me && {
+            ...me,
+            createdQuests: without(me.createdQuests),
+            joinedQuests: without(me.joinedQuests),
+          },
+      );
       return invalidateQuests(client);
     },
   });

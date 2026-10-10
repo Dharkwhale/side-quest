@@ -148,34 +148,39 @@ export function routeInput(stopIds: string[], existing: QuestStopView[] = []): Q
   });
 }
 
+const DEFAULT_BUDGET = "Not set";
+const DEFAULT_DURATION = "Flexible";
+const defaultPlan = (stopCount: number, category: Category) =>
+  `A ${stopCount}-stop ${CATEGORIES[category].label.toLowerCase()} quest across Lagos.`;
+
 /** Validated form values plus the route, as the API's create (and edit) body. */
 export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): CreateQuestInput {
-  const label = CATEGORIES[values.category].label.toLowerCase();
   return {
     title: values.title.trim(),
     // Blank fields get the prototype's publish() defaults, so cards never show empty pills.
-    description: values.description.trim() || `A ${stops.length}-stop ${label} quest across Lagos.`,
+    description: values.description.trim() || defaultPlan(stops.length, values.category),
     category: values.category,
     scheduledAt: values.selfPaced ? null : new Date(values.scheduledAt).toISOString(),
     cap: values.selfPaced ? null : Number(values.cap),
-    budgetText: values.budget.trim() || "Not set",
-    durationText: values.duration.trim() || "Flexible",
+    budgetText: values.budget.trim() || DEFAULT_BUDGET,
+    durationText: values.duration.trim() || DEFAULT_DURATION,
     whatsappUrl: values.whatsappUrl.trim() || null,
     stops,
   };
 }
 
-/** Prefill for Edit. */
+/** Prefill for Edit. Filled-in defaults show as blank, so they follow the new route. */
 export function fromQuest(quest: QuestDetail): QuestFormValues {
+  const blankIf = (value: string, fallback: string) => (value === fallback ? "" : value);
   return {
     title: quest.title,
-    description: quest.description,
+    description: blankIf(quest.description, defaultPlan(quest.stops.length, quest.category)),
     category: quest.category,
     scheduledAt: quest.scheduledAt ? toLocalInput(new Date(quest.scheduledAt)) : "",
     selfPaced: quest.scheduledAt === null,
     cap: String(quest.cap ?? DEFAULT_CAP),
-    budget: quest.budgetText,
-    duration: quest.durationText,
+    budget: blankIf(quest.budgetText, DEFAULT_BUDGET),
+    duration: blankIf(quest.durationText, DEFAULT_DURATION),
     whatsappUrl: quest.whatsappUrl ?? "",
   };
 }

@@ -157,7 +157,8 @@ describe("draft and quest conversions", () => {
       budgetText: "₦5k",
       durationText: "3 hrs",
       whatsappUrl: null,
-    } as QuestDetail;
+      stops: [],
+    } as unknown as QuestDetail;
     expect(fromQuest(quest)).toEqual({
       title: "Night out",
       description: "Plan",
@@ -170,6 +171,21 @@ describe("draft and quest conversions", () => {
       whatsappUrl: "",
     });
     expect(fromQuest({ ...quest, scheduledAt: null }).selfPaced).toBe(true);
+  });
+
+  it("shows publish's filled-in defaults as blank on Edit", () => {
+    const quest = {
+      title: "Night out",
+      description: "A 2-stop date & friends quest across Lagos.",
+      category: "date",
+      scheduledAt: null,
+      cap: null,
+      budgetText: "Not set",
+      durationText: "Flexible",
+      whatsappUrl: null,
+      stops: [{}, {}],
+    } as unknown as QuestDetail;
+    expect(fromQuest(quest)).toMatchObject({ description: "", budget: "", duration: "" });
   });
 
   it("formats datetime-local values with zero padding", () => {

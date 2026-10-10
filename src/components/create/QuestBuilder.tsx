@@ -137,7 +137,7 @@ export function QuestBuilder({
       <RouteCard
         route={route}
         category={category}
-        loading={stops.isPending && stopIds.length > 0}
+        loading={stops.isPending && route.length < stopIds.length}
         onRemove={onRemoveStop}
         onMoveUp={onMoveStopUp}
       />
@@ -199,7 +199,8 @@ export function QuestBuilder({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        {/* Spots stays narrow so a picked date and time isn't clipped at 390 px. */}
+        <div className="grid grid-cols-[1fr_calc(var(--spacing)*22)] gap-2.5">
           <div>
             <label className={FIELD_LABEL}>
               Date and time
