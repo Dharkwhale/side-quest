@@ -652,7 +652,13 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
               ...s,
               suggester: { name: user.name, handle: user.handle },
               areaName: db.areas.find((a) => a.id === s.areaId)?.name ?? "",
-              duplicateOf: lookalike ? { id: lookalike.id, name: lookalike.name } : null,
+              duplicateOf: lookalike
+                ? {
+                    id: lookalike.id,
+                    name: lookalike.name,
+                    areaName: db.areas.find((a) => a.id === lookalike.areaId)?.name ?? "",
+                  }
+                : null,
             };
           });
       }),

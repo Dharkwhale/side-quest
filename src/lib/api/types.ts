@@ -248,8 +248,8 @@ export interface MeResponse {
 export interface AdminSuggestionView extends StopSuggestion {
   suggester: { name: string; handle: string };
   areaName: string;
-  /** A live stop whose name looks like this one, if any. */
-  duplicateOf: { id: string; name: string } | null;
+  /** A live stop whose name looks like this one, if any, with its area. */
+  duplicateOf: { id: string; name: string; areaName: string } | null;
 }
 
 /** GET /api/admin/quests item. */
