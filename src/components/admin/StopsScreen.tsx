@@ -167,7 +167,7 @@ function StopRow({ stop, onEdit }: { stop: StopView; onEdit: () => void }) {
             {stop.isPartner ? "💎 Partner" : "Partner"}
           </button>
           {stop.isPartner && stop.partnerPerk && (
-            <p className="mt-1 max-w-48 text-xs text-admin-muted">{stop.partnerPerk}</p>
+            <p className="mt-1 max-w-48 text-xs whitespace-normal text-admin-muted">{stop.partnerPerk}</p>
           )}
         </td>
         <td className={adminTable.td}>

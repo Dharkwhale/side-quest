@@ -26,13 +26,14 @@ export const adminField =
 
 export const adminLabel = "mb-1 block text-sm font-semibold text-admin-text";
 
-export const adminCard = "rounded-admin border border-admin-border bg-admin-surface";
+// relative: contains sr-only (absolute) labels inside scrolling tables.
+export const adminCard = "relative rounded-admin border border-admin-border bg-admin-surface";
 
 /** Table cells: dense, with a hairline between rows. */
 export const adminTable = {
   table: "w-full min-w-160 border-collapse text-left text-sm",
   th: "border-b border-admin-border px-3 pt-2.5 pb-2 text-xs font-bold tracking-wide text-admin-muted uppercase",
-  td: "border-b border-admin-border px-3 py-2 align-middle text-admin-text",
+  td: "border-b border-admin-border px-3 py-2 align-middle whitespace-nowrap text-admin-text",
 } as const;
 
 /** The page title and actions. The mobile top bar already shows the title, so
