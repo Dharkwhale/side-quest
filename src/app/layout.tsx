@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Baloo_2 } from "next/font/google";
+import { DevMenuSlot } from "@/components/dev/DevMenuSlot";
 import { APP_NAME, THEME_COLOR } from "@/lib/tokens";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={baloo.variable}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <DevMenuSlot />
+        </Providers>
       </body>
     </html>
   );

@@ -100,6 +100,20 @@ export function nextId(db: MockDb, prefix: string): string {
   return id;
 }
 
+/**
+ * Dev only: deletes every quest with its stops, players and check-ins, so
+ * empty states can be seen. Stops, users and points stay. resetMockDb
+ * brings the quests back.
+ */
+export function clearMockQuests(): void {
+  mutateDb((db) => {
+    db.quests = [];
+    db.questStops = [];
+    db.questPlayers = [];
+    db.checkIns = [];
+  });
+}
+
 /** Throws away all mock data and reseeds with dates relative to now. */
 export function resetMockDb(): void {
   assertBrowser();

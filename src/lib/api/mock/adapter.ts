@@ -35,6 +35,7 @@ import {
   type StopView,
   type User,
 } from "../types";
+import { levelForXp } from "@/lib/levels";
 import { loadDb, mutateDb, nextId, type MockDb, type MockUser } from "./db";
 import { CURRENT_USER_ID } from "./seed";
 
@@ -68,12 +69,13 @@ export function currentRole(): Role {
   return cookie?.slice(MOCK_ROLE_COOKIE.length + 1) === "admin" ? "admin" : "player";
 }
 
-/** Level n needs 250 × n × (n − 1) / 2 XP. */
-export function levelForXp(xp: number): number {
-  let level = 1;
-  while ((250 * (level + 1) * level) / 2 <= xp) level += 1;
-  return level;
+/** Sets the dev-only role cookie for a year. Callers reload afterwards. */
+export function setMockRole(role: Role): void {
+  document.cookie = `${MOCK_ROLE_COOKIE}=${role}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
 }
+
+// The level curve is shared with the header's XP bar.
+export { levelForXp };
 
 /** Lower-case and strip everything but letters and digits. */
 export function normalizeName(name: string): string {

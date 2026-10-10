@@ -3,6 +3,72 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 4: App shell and Discover (`feat/discover`)
+
+**Landed**
+- `src/app/(player)/layout.tsx`: `Clouds`, `PlayerHeader` and `BottomNav`
+  (in `src/components/shell/`) around a 440 px column with 120 px bottom
+  padding.
+- `/discover`: `src/components/discover/` (`DiscoverFeed`, `FilterChips`,
+  `QuestCard`, `QuestCardSkeleton`). The filter is `?category=` in the
+  URL. Loading, error (with Retry), empty and success states.
+- `DevMenu` (role cookie, "Clear all quests", mock reset; each reloads),
+  mounted in the root layout through `DevMenuSlot`. `clearMockQuests()` in
+  `mock/db.ts` deletes quests with their stops, players and check-ins;
+  stops, users and points stay.
+- `src/lib/levels.ts` (the level curve; the mock adapter re-exports
+  `levelForXp`), `src/lib/format.ts` (`formatQuestDate`, `levelStars`,
+  `formatNumber`), `CandyLink` (a next/link with the CandyButton look),
+  `setMockRole()` in the mock adapter.
+- New tokens in `globals.css`: card, nav and tab radii, card, nav, coins
+  and avatar shadows, the title text shadow, the badge red, `xp-fill`,
+  and `no-scrollbar`.
+- `scripts/discover-screenshots.mjs [baseUrl]`: prototype vs app at
+  390 px, light and dark. It also checks in Chromium: 8 quests, Beach
+  filter, the filter surviving a reload and Back, no scrollbar, and the nav
+  not covering the last card.
+- 144 tests in total (27 new).
+
+**Decisions**
+- **The feed rules stay in the adapter.** The hidden filter, the
+  before-today cutoff and the ordering all come from `getQuests`. The
+  screen doesn't sort or filter.
+- **Filter changes use `window.history.pushState`**, which the Next 16
+  docs say syncs `useSearchParams` with no server round trip. Each filter
+  gets its own Back entry. The feed sits in `<Suspense>`, because
+  `useSearchParams` needs it on a static route. The fallback renders the
+  same chips (none pressed, `inert`) and skeletons.
+- An unknown `?category=` is treated as All (`parseCategory`, which uses
+  `Object.hasOwn`, so `toString` doesn't match).
+- **Bottom nav is links, not tabs:** `<nav aria-label="Main">` with
+  `aria-current="page"`, unlike the prototype's `role="tablist"`
+  (owner-approved).
+- **My quests badge** counts `joinedQuests` with `myStatus === "joined"`
+  only; waitlisted quests don't count (owner-approved).
+- **Clouds are still**, exactly as in the prototype (owner decision,
+  10 Oct 2026; the milestone's "drifting" was a slip).
+- **Header XP line** has a 2 px gap: the level and the XP need 193 of
+  196 px at 390 px wide. The prototype has no gap at all, which glues
+  them ("level 71,280").
+- **The dev menu loads with `next/dynamic` from a client slot.** Rendered
+  straight from the server layout, its code landed in a shared chunk that
+  every page loaded, even with dev tools off. Now its chunk is built but
+  never requested when `devToolsEnabled` is false (checked in the built
+  HTML).
+- New folders `components/shell/` and `components/discover/`, added to the
+  CLAUDE.md folder map (owner-approved).
+
+**Known gaps**
+- **No category is empty on seed data** (one quest each). To see empty
+  states, use Dev → "Clear all quests"; "Reset mock data" restores them.
+- The `sq-mock-role` cookie still works in any build. The dev menu only
+  hides the UI. Still open from M2.
+- The Dev pill sits over the bottom of the content, just above the nav.
+  It's dev-only.
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 5.
+
 ## Milestone 3: Candy components (`feat/candy-components`)
 
 **Landed**

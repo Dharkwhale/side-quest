@@ -31,6 +31,10 @@
   --drop: rgb(59 31 92 / 0.35);
   --drop-partner: rgb(59 31 92 / 0.3);
   --scrim: rgb(27 18 64 / 0.45);
+  --badge: #ff5d5d;
+  --xp-top: #8ef07a;
+  --xp-bottom: #3bbf5a;
+  --xp-track: rgb(255 255 255 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -84,6 +88,8 @@
   --color-done: var(--done);
   --color-done-d: var(--done-d);
   --color-scrim: var(--scrim);
+  --color-badge: var(--badge);
+  --color-xp-track: var(--xp-track);
   --font-sans: var(--font-baloo);
 
   /* Candy type scale (prototype sizes). */
@@ -98,10 +104,18 @@
   --text-candy-node-sm: 25px;
   --text-candy-deco: 28px;
   --text-candy-node: 30px;
+  --text-candy-h2: 22px;
+  --text-candy-cloud: 46px;
+  --text-candy-cloud-sm: 34px;
+  --text-candy-empty: 56px;
+  --text-candy-title: 40px;
 
   /* Candy radii. */
   --radius-candy-label: 14px;
   --radius-candy-banner: 16px;
+  --radius-candy-tab: 16px;
+  --radius-candy-nav: 24px;
+  --radius-candy-card: 26px;
   --radius-candy-sheet: 28px;
   --radius-candy-world: 30px;
 
@@ -118,7 +132,14 @@
   --shadow-candy-edge: 0 4px 0 var(--card-edge);
   --shadow-candy-chip-on: 0 4px 0 var(--d, var(--purple-d));
   --shadow-candy-toast: 0 5px 0 var(--plum-shadow);
+  --shadow-candy-avatar: 0 4px 0 var(--gold-d);
+  --shadow-candy-coins: 0 3px 0 var(--card-edge);
+  --shadow-candy-card: 0 7px 0 var(--card-edge), 0 12px 24px rgb(59 31 92 / 0.12);
+  --shadow-candy-empty: 0 7px 0 var(--card-edge);
+  --shadow-candy-nav: 0 6px 0 var(--card-edge), 0 10px 30px rgb(59 31 92 / 0.2);
   --text-shadow-candy-btn: 0 1px 0 rgb(0 0 0 / 0.25);
+  --text-shadow-candy-title: 0 2px 0 var(--purple), 0 4px 0 var(--purple-d), 0 7px 0 var(--drop);
+  --text-shadow-candy-stars: 0 1px 0 var(--gold-d);
   --text-shadow-candy-banner: 0 1px 0 rgb(0 0 0 / 0.3);
 }
 
@@ -147,6 +168,19 @@
       transform: translateY(40px);
       opacity: 0;
     }
+  }
+}
+
+/* The header's XP fill: the prototype's green candy gradient. */
+@utility xp-fill {
+  background: linear-gradient(180deg, var(--xp-top), var(--xp-bottom));
+}
+
+/* Horizontal scrollers that swipe without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
