@@ -69,6 +69,22 @@ describe("useCreateDraft", () => {
     expect(draft().category).toBe("beach");
   });
 
+  it("loads a draft saved before visibility existed as public", async () => {
+    const older: Partial<typeof EMPTY_DRAFT> = { ...EMPTY_DRAFT, title: "Old draft" };
+    delete older.visibility;
+    await rehydrateFrom(JSON.stringify({ state: older, version: 1 }));
+    expect(draft().title).toBe("Old draft");
+    expect(draft().visibility).toBe("public");
+  });
+
+  it("turns a free-text budget from an older draft into Flexible", async () => {
+    await rehydrateFrom(
+      JSON.stringify({ state: { ...EMPTY_DRAFT, title: "Kept", budget: "₦5k–₦10k" }, version: 1 }),
+    );
+    expect(draft().title).toBe("Kept");
+    expect(draft().budget).toBe("flexible");
+  });
+
   it("ignores a stored draft that doesn't parse", async () => {
     draft().addStop("kept");
     for (const bad of [

@@ -14,21 +14,25 @@ import {
   WHATSAPP_URL_PATTERN,
   categorySchema,
 } from "@/lib/api/schemas";
-import type {
-  CreateQuestInput,
-  QuestDetail,
-  QuestStopInput,
-  QuestStopView,
+import {
+  QUEST_BUDGETS,
+  QUEST_VISIBILITIES,
+  type CreateQuestInput,
+  type QuestDetail,
+  type QuestStopInput,
+  type QuestBudget,
+  type QuestStopView,
+  type QuestVisibility,
 } from "@/lib/api/types";
 import type { CreateDraftFields, DraftDetails } from "@/lib/stores/createDraft";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 
-/** Spots a new quest starts with. */
+/** Max players a new quest starts with, the creator included. */
 export const DEFAULT_CAP = 6;
 /** Time per stop for a new route, as in the prototype's publish(). */
 export const DEFAULT_EST_TIME = "~1 hr";
 
-/** What the inputs hold. Spots is the number input's raw text. */
+/** What the inputs hold. cap (Max players) is the number input's raw text. */
 export interface QuestFormValues {
   title: string;
   description: string;
@@ -37,9 +41,10 @@ export interface QuestFormValues {
   scheduledAt: string;
   selfPaced: boolean;
   cap: string;
-  budget: string;
+  budget: QuestBudget;
   duration: string;
   whatsappUrl: string;
+  visibility: QuestVisibility;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -49,6 +54,14 @@ export function toLocalInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
     date.getHours(),
   )}:${pad(date.getMinutes())}`;
+}
+
+const QUARTER_HOUR_MS = 15 * 60_000;
+
+/** The next quarter hour at or after a time: 10:01 → 10:15, 10:15:00 → 10:15. */
+export function nextQuarterHour(date: Date): Date {
+  // Every real time zone offset is a whole number of quarter hours.
+  return new Date(Math.ceil(date.getTime() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
 }
 
 export interface QuestFormOptions {
@@ -76,7 +89,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
       scheduledAt: z.string(),
       selfPaced: z.boolean(),
       cap: z.string(),
-      budget: z.string().trim().max(QUEST_SHORT_TEXT_MAX, `At most ${QUEST_SHORT_TEXT_MAX} characters`),
+      budget: z.enum(QUEST_BUDGETS),
       duration: z
         .string()
         .trim()
@@ -88,6 +101,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
           (url) => url === "" || WHATSAPP_URL_PATTERN.test(url),
           "Use a WhatsApp group invite link: https://chat.whatsapp.com/…",
         ),
+      visibility: z.enum(QUEST_VISIBILITIES),
     })
     .superRefine((values, ctx) => {
       if (values.selfPaced) return;
@@ -114,7 +128,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
         ctx.addIssue({
           code: "custom",
           path: ["cap"],
-          message: `Spots must be ${QUEST_CAP_MIN} to ${QUEST_CAP_MAX}`,
+          message: `Max players must be ${QUEST_CAP_MIN} to ${QUEST_CAP_MAX}`,
         });
       }
     }) satisfies z.ZodType<QuestFormValues, QuestFormValues>;
@@ -148,7 +162,6 @@ export function routeInput(stopIds: string[], existing: QuestStopView[] = []): Q
   });
 }
 
-const DEFAULT_BUDGET = "Not set";
 const DEFAULT_DURATION = "Flexible";
 const defaultPlan = (stopCount: number, category: Category) =>
   `A ${stopCount}-stop ${CATEGORIES[category].label.toLowerCase()} quest across Lagos.`;
@@ -162,9 +175,10 @@ export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): 
     category: values.category,
     scheduledAt: values.selfPaced ? null : new Date(values.scheduledAt).toISOString(),
     cap: values.selfPaced ? null : Number(values.cap),
-    budgetText: values.budget.trim() || DEFAULT_BUDGET,
+    budget: values.budget,
     durationText: values.duration.trim() || DEFAULT_DURATION,
     whatsappUrl: values.whatsappUrl.trim() || null,
+    visibility: values.visibility,
     stops,
   };
 }
@@ -179,9 +193,10 @@ export function fromQuest(quest: QuestDetail): QuestFormValues {
     scheduledAt: quest.scheduledAt ? toLocalInput(new Date(quest.scheduledAt)) : "",
     selfPaced: quest.scheduledAt === null,
     cap: String(quest.cap ?? DEFAULT_CAP),
-    budget: blankIf(quest.budgetText, DEFAULT_BUDGET),
+    budget: quest.budget,
     duration: blankIf(quest.durationText, DEFAULT_DURATION),
     whatsappUrl: quest.whatsappUrl ?? "",
+    visibility: quest.visibility,
   };
 }
 
@@ -197,6 +212,7 @@ export function fromDraft(draft: CreateDraftFields): QuestFormValues {
     budget: draft.budget,
     duration: draft.duration,
     whatsappUrl: draft.whatsappUrl,
+    visibility: draft.visibility,
   };
 }
 
@@ -213,5 +229,6 @@ export function toDraft(values: QuestFormValues): DraftDetails {
     budget: values.budget,
     duration: values.duration,
     whatsappUrl: values.whatsappUrl,
+    visibility: values.visibility,
   };
 }

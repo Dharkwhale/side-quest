@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CandyAnchor, CandyLink } from "@/components/candy/CandyButton";
 import type { QuestDetail } from "@/lib/api/types";
-import { formatQuestDate, levelStars } from "@/lib/format";
+import { budgetShortLabel, formatQuestDate, levelStars } from "@/lib/format";
 import { CATEGORIES, FACE_COLOURS } from "@/lib/tokens";
 
 export interface QuestHeroProps {
@@ -14,9 +14,9 @@ export interface QuestHeroProps {
 /** Most player faces shown before the count takes over. */
 const MAX_FACES = 5;
 
-function spotsText(quest: QuestDetail): string {
+function playersText(quest: QuestDetail): string {
   const n = quest.playerCount;
-  if (quest.cap !== null) return `${n} of ${quest.cap} spots taken`;
+  if (quest.cap !== null) return `${n} of ${quest.cap} players`;
   return `${n} player${n === 1 ? "" : "s"} joined`;
 }
 
@@ -75,9 +75,16 @@ export function QuestHero({ quest }: QuestHeroProps) {
         <h1 className="mt-2.5 mb-1 text-[length:clamp(28px,8.7vw,var(--text-candy-hero))] leading-none font-extrabold">
           {quest.title}
         </h1>
-        <div className="text-candy-sm font-bold text-muted">
-          by <b className="text-ink">{quest.isCreator ? "You" : quest.creator.name}</b>{" "}
-          {`@${quest.creator.handle}`}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-candy-sm font-bold text-muted">
+          <span>
+            by <b className="text-ink">{quest.isCreator ? "You" : quest.creator.name}</b>{" "}
+            {`@${quest.creator.handle}`}
+          </span>
+          {quest.visibility === "invite_only" && (
+            <span className="rounded-full bg-chip px-2.5 pt-0.75 pb-px text-ink">
+              <span aria-hidden="true">🔒</span> Invite only
+            </span>
+          )}
         </div>
         <p className="mt-2 mb-3.5 max-w-[60ch] text-candy-lg leading-[1.4] font-medium">
           {quest.description}
@@ -92,7 +99,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
           </Stat>
           <Stat label="Stops">{quest.stops.length} places</Stat>
           <Stat label="Time">{quest.durationText}</Stat>
-          <Stat label="Budget">{quest.budgetText}</Stat>
+          <Stat label="Budget">{budgetShortLabel(quest.budget)}</Stat>
         </dl>
 
         <div className="flex items-center gap-2.5 rounded-candy-stat bg-[var(--c)] px-3.5 pt-2.5 pb-2 text-candy-lg font-extrabold text-white shadow-candy-when">
@@ -115,7 +122,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
               ))}
             </ul>
           )}
-          <span>{spotsText(quest)}</span>
+          <span>{playersText(quest)}</span>
         </div>
 
         {joined && (

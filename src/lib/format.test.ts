@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, formatQuestDate, formatQuestDay, levelStars } from "./format";
+import { QUEST_BUDGETS } from "./api/types";
+import {
+  budgetLabel,
+  budgetShortLabel,
+  formatNumber,
+  formatQuestDate,
+  formatQuestDay,
+  levelStars,
+} from "./format";
 
 describe("formatQuestDay", () => {
   it("gives the weekday, date and month only", () => {
@@ -30,5 +38,31 @@ describe("levelStars", () => {
 describe("formatNumber", () => {
   it("adds thousands separators", () => {
     expect(formatNumber(1280)).toBe("1,280");
+  });
+});
+
+describe("budgetLabel", () => {
+  it("names every budget band, in the select's order", () => {
+    expect(QUEST_BUDGETS.map(budgetLabel)).toEqual([
+      "Free",
+      "Under ₦5,000",
+      "₦5,000–₦15,000",
+      "₦15,000–₦30,000",
+      "Over ₦30,000",
+      "Flexible",
+    ]);
+  });
+});
+
+describe("budgetShortLabel", () => {
+  it("shortens every band for cards and the quest page", () => {
+    expect(QUEST_BUDGETS.map(budgetShortLabel)).toEqual([
+      "Free",
+      "Under ₦5k",
+      "₦5k–₦15k",
+      "₦15k–₦30k",
+      "Over ₦30k",
+      "Flexible",
+    ]);
   });
 });

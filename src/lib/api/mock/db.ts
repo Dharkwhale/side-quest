@@ -17,10 +17,10 @@ import type {
 import { buildSeed } from "./seed";
 
 // Bump the suffix when the seed changes, so every browser reseeds.
-export const MOCK_DB_KEY = "sq-mockdb-v3";
+export const MOCK_DB_KEY = "sq-mockdb-v4";
 
 /** Earlier keys, removed on load so stale copies don't linger. */
-const OLD_MOCK_DB_KEYS = ["sq-mockdb-v1", "sq-mockdb-v2"];
+const OLD_MOCK_DB_KEYS = ["sq-mockdb-v1", "sq-mockdb-v2", "sq-mockdb-v3"];
 
 /** A user row; xpTotal, qpTotal and level are derived from the ledger. */
 export interface MockUser {

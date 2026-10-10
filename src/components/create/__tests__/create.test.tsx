@@ -36,6 +36,8 @@ const toast = () => screen.getAllByRole("status").map((s) => s.textContent).join
 /** A picker tile; its name starts with the stop name (route buttons start "Move" / "Remove"). */
 const tile = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 const publishButton = () => screen.getByRole("button", { name: "Publish quest" });
+const publicOption = () => screen.getByRole("button", { name: "Public — shows on Discover" });
+const invite = () => screen.getByRole("button", { name: "Invite only — only people with the link" });
 const routeItems = () =>
   within(screen.getByRole("region", { name: "Your route" }))
     .queryAllByRole("listitem")
@@ -144,9 +146,18 @@ describe("CreateScreen", () => {
     fireEvent.change(screen.getByLabelText("Quest name"), { target: { value: "Half done" } });
     fireEvent.click(screen.getByRole("button", { name: "🏖️ Beach" }));
     fireEvent.click(screen.getByLabelText("Self-paced, anyone can play it any day"));
-    fireEvent.change(screen.getByLabelText("Spots"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("Max players"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("Budget per person"), { target: { value: "free" } });
+    fireEvent.click(invite());
     await waitFor(() =>
-      expect(draft()).toMatchObject({ title: "Half done", category: "beach", selfPaced: true, cap: 12 }),
+      expect(draft()).toMatchObject({
+        title: "Half done",
+        category: "beach",
+        selfPaced: true,
+        cap: 12,
+        budget: "free",
+        visibility: "invite_only",
+      }),
     );
     first.unmount();
 
@@ -156,8 +167,39 @@ describe("CreateScreen", () => {
     expect(screen.getByRole("button", { name: "🏖️ Beach" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Self-paced, anyone can play it any day")).toHaveProperty("checked", true);
     expect(screen.getByLabelText("Date and time")).toHaveProperty("disabled", true);
-    expect(screen.getByLabelText("Spots")).toHaveProperty("value", "12");
+    expect(screen.getByLabelText("Max players")).toHaveProperty("value", "12");
+    expect(screen.getByLabelText("Budget per person")).toHaveProperty("value", "free");
+    expect(invite().getAttribute("aria-pressed")).toBe("true");
     expect(routeItems()).toHaveLength(1);
+  });
+
+  it("starts Public, Flexible and at 6 max players, with the hint on the input", async () => {
+    renderWithProviders(<CreateScreen />);
+    await screen.findByRole("button", { name: /^Tejuosho Market/ });
+    expect(publicOption().getAttribute("aria-pressed")).toBe("true");
+    expect(invite().getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByLabelText("Budget per person")).toHaveProperty("value", "flexible");
+    const cap = screen.getByLabelText("Max players");
+    expect(cap).toHaveProperty("value", "6");
+    const hint = screen.getByText("How many people can join, including you");
+    expect(cap.getAttribute("aria-describedby")).toContain(hint.id);
+    expect(
+      within(screen.getByLabelText("Budget per person"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Free", "Under ₦5,000", "₦5,000–₦15,000", "₦15,000–₦30,000", "Over ₦30,000", "Flexible"]);
+  });
+
+  it("offers dates from the next quarter hour", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 10, 14, 7, 30));
+    try {
+      renderWithProviders(<CreateScreen />);
+      await screen.findByRole("button", { name: /^Tejuosho Market/ });
+      expect(screen.getByLabelText("Date and time").getAttribute("min")).toBe("2026-10-10T14:15");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("needs a date for a scheduled quest", async () => {
@@ -177,6 +219,8 @@ describe("CreateScreen", () => {
     fireEvent.change(screen.getByLabelText("WhatsApp group link (optional)"), {
       target: { value: "https://chat.whatsapp.com/Snack123" },
     });
+    fireEvent.change(screen.getByLabelText("Budget per person"), { target: { value: "under_5k" } });
+    fireEvent.click(invite());
     fireEvent.click(publishButton());
 
     await waitFor(() => expect(holder.push).toHaveBeenCalledTimes(1));
@@ -187,13 +231,15 @@ describe("CreateScreen", () => {
       level: 3,
       cap: 6,
       scheduledAt: new Date(2099, 0, 2, 18, 30).toISOString(),
-      budgetText: "Not set",
+      budget: "under_5k",
+      visibility: "invite_only",
       durationText: "Flexible",
       description: "A 3-stop food quest across Lagos.",
       whatsappUrl: "https://chat.whatsapp.com/Snack123",
       myStatus: "joined",
     });
     expect(quest.stops.map((s) => s.stop.name)).toEqual(["Tejuosho Market", "Amala Shitta", "Jaekel House"]);
+    expect((await holder.api.getQuests()).map((q) => q.id)).not.toContain(quest.id);
     expect(draft().stopIds).toEqual([]);
     expect(draft().title).toBe("");
     expect(toast()).toContain(PUBLISHED_MESSAGE);
@@ -215,6 +261,19 @@ describe("CreateScreen", () => {
 });
 
 describe("EditQuestScreen", () => {
+  it("prefills invite only and can switch the quest to Public", async () => {
+    renderWithProviders(<EditQuestScreen id="q-squad" />);
+    await screen.findByLabelText("Quest name");
+    await waitFor(() => expect(invite().getAttribute("aria-pressed")).toBe("true"));
+    expect(screen.getByLabelText("Budget per person")).toHaveProperty("value", "15k_30k");
+    expect(screen.getByLabelText("Max players")).toHaveProperty("value", "8");
+
+    fireEvent.click(publicOption());
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(holder.replace).toHaveBeenCalledWith("/quests/q-squad"));
+    expect((await holder.api.getQuest("q-squad")).visibility).toBe("public");
+  });
+
   it("prefills the creator's quest and saves changes to the route and details", async () => {
     renderWithProviders(<EditQuestScreen id="q-mine" />);
     const name = await screen.findByLabelText("Quest name");

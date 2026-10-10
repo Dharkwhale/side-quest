@@ -3,7 +3,8 @@
 // (git-ignored), then walks the milestone 7 flows against the mock in
 // Chromium: a half-filled draft surviving a reload, publishing a 3-stop
 // quest, the quest page, Discover's date order, "Created by you", then
-// Edit and Delete.
+// Edit and Delete; plus the form defaults (Public, Flexible, a quarter-hour
+// min date) and the seeded invite-only quest staying off Discover.
 //
 // Usage: start the app (npm run build && npx next start, or npm run dev),
 // then: node scripts/create-screenshots.mjs [baseUrl]
@@ -79,6 +80,20 @@ check(
 );
 check((await page.getByText("Ready: 3 stops, level 3.").count()) === 1, "the hint says Ready: 3 stops, level 3");
 
+// Form defaults from the tester feedback.
+check(
+  (await page.getByRole("button", { name: "Public — shows on Discover" }).getAttribute("aria-pressed")) === "true",
+  "a new quest starts Public",
+);
+check((await page.getByLabel("Budget per person").inputValue()) === "flexible", "Budget per person starts Flexible");
+check((await page.getByText("How many people can join, including you").count()) === 1, "Max players has its hint");
+const min = await page.getByLabel("Date and time").getAttribute("min");
+const minDate = new Date(min);
+check(
+  [0, 15, 30, 45].includes(minDate.getMinutes()) && minDate >= new Date(Date.now() - 60_000),
+  `the date picker's min is the next quarter hour (${min})`,
+);
+
 // Publish, three days out at 18:30 local time.
 const when = new Date();
 when.setDate(when.getDate() + 3);
@@ -117,7 +132,12 @@ const expected = await page.evaluate(() => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return db.quests
-    .filter((q) => !q.hidden && (q.scheduledAt === null || new Date(q.scheduledAt) >= today))
+    .filter(
+      (q) =>
+        !q.hidden &&
+        q.visibility === "public" &&
+        (q.scheduledAt === null || new Date(q.scheduledAt) >= today),
+    )
     .sort((a, b) => {
       if (a.scheduledAt && b.scheduledAt) return Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt);
       if (a.scheduledAt) return -1;
@@ -127,6 +147,14 @@ const expected = await page.evaluate(() => {
     .map((q) => q.title);
 });
 check(JSON.stringify(shown) === JSON.stringify(expected), `Discover shows it in date order (position ${shown.indexOf(title) + 1} of ${shown.length})`);
+check(!shown.includes("Birthday beach squad"), "the invite-only seed quest stays off Discover");
+
+// …but opens by its link, tagged, with Share invite link for its creator.
+await page.goto(`${BASE}/quests/q-squad`);
+await page.getByRole("heading", { level: 1, name: "Birthday beach squad" }).waitFor();
+check((await page.getByText("Invite only").count()) === 1, "the invite-only quest opens by link with its tag");
+check((await page.getByRole("button", { name: "Share invite link" }).count()) === 1, "its creator gets Share invite link");
+await page.screenshot({ path: `${OUT}quest-invite-only.png`, fullPage: true });
 
 // First under "Created by you", with its progress.
 await page.goto(`${BASE}/mine`);

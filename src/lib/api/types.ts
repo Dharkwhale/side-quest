@@ -106,6 +106,30 @@ export interface QuestStop {
   tip: string | null;
 }
 
+/**
+ * Invite-only quests never list on Discover or stop details, but open and
+ * join normally by their link. Not in the PRD data model yet; the backend
+ * schema needs quests.visibility.
+ */
+export const QUEST_VISIBILITIES = ["public", "invite_only"] as const;
+
+export type QuestVisibility = (typeof QUEST_VISIBILITIES)[number];
+
+/**
+ * Budget per person, picked from fixed bands. Replaces the PRD's free-text
+ * budget_text; the backend schema needs quests.budget as this enum.
+ */
+export const QUEST_BUDGETS = [
+  "free",
+  "under_5k",
+  "5k_15k",
+  "15k_30k",
+  "over_30k",
+  "flexible",
+] as const;
+
+export type QuestBudget = (typeof QUEST_BUDGETS)[number];
+
 export interface Quest {
   id: string;
   creatorId: string;
@@ -115,11 +139,12 @@ export interface Quest {
   level: number;
   /** null means self-paced. */
   scheduledAt: IsoDate | null;
-  /** null means no player limit. */
+  /** null means no player limit. The creator counts toward it. */
   cap: number | null;
-  budgetText: string;
+  budget: QuestBudget;
   durationText: string;
   whatsappUrl: string | null;
+  visibility: QuestVisibility;
   hidden: boolean;
   createdAt: IsoDate;
 }
@@ -287,9 +312,10 @@ export interface CreateQuestInput {
   category: Category;
   scheduledAt: IsoDate | null;
   cap: number | null;
-  budgetText: string;
+  budget: QuestBudget;
   durationText: string;
   whatsappUrl: string | null;
+  visibility: QuestVisibility;
   /** 2–6 live stops, in route order. */
   stops: QuestStopInput[];
 }

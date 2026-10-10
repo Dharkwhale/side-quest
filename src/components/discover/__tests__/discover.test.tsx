@@ -119,6 +119,8 @@ describe("QuestCard", () => {
     const quest = await seedQuest("q-food");
     render(<QuestCard quest={quest} />);
     expect(screen.getByText("3/6 players")).toBeTruthy();
+    // The short budget label; the Create select keeps the full one.
+    expect(screen.getByText("₦15k–₦30k")).toBeTruthy();
     expect(screen.getByText("Yaba → Surulere → Ikoyi → Victoria Island")).toBeTruthy();
     expect(screen.getByText("Chidera")).toBeTruthy();
     expect(screen.queryByText("✓ Joined")).toBeNull();

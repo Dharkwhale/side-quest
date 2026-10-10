@@ -26,12 +26,16 @@ export function footerAction(quest: QuestDetail): FooterAction {
   const stops = quest.stops.length;
 
   if (quest.isCreator) {
-    return {
-      kind: "invite",
-      label: "Invite friends",
-      ghost: false,
-      note: `You built this quest. ${plural(quest.playerCount, "player")} so far.`,
-    };
+    const players = `${plural(quest.playerCount, "player")} so far.`;
+    // Invite only: the link is the only way in, so say so on the button.
+    return quest.visibility === "invite_only"
+      ? {
+          kind: "invite",
+          label: "Share invite link",
+          ghost: false,
+          note: `Only people with the link can find it. ${players}`,
+        }
+      : { kind: "invite", label: "Invite friends", ghost: false, note: `You built this quest. ${players}` };
   }
 
   if (quest.myStatus === "joined") {
@@ -53,7 +57,7 @@ export function footerAction(quest: QuestDetail): FooterAction {
       label: "Leave waitlist",
       ghost: true,
       // No auto-promotion in the MVP (PRD), so don't promise a spot.
-      note: "You’re on the waitlist. Spots don’t open up automatically yet.",
+      note: "You’re on the waitlist. Places don’t open up automatically yet.",
     };
   }
 

@@ -166,6 +166,14 @@ function findQuest(db: MockDb, id: string, role: Role): Quest {
   return quest;
 }
 
+/**
+ * Whether a quest shows in public lists (Discover, stop details). Hidden and
+ * invite-only quests don't, but invite-only ones still open by id.
+ */
+function isListed(quest: Quest): boolean {
+  return !quest.hidden && quest.visibility === "public";
+}
+
 function playersOf(db: MockDb, questId: string) {
   return db.questPlayers.filter((p) => p.questId === questId);
 }
@@ -203,8 +211,9 @@ function questListItem(db: MockDb, quest: Quest, userId: string): QuestListItem 
     level: quest.level,
     scheduledAt: quest.scheduledAt,
     cap: quest.cap,
-    budgetText: quest.budgetText,
+    budget: quest.budget,
     durationText: quest.durationText,
+    visibility: quest.visibility,
     hidden: quest.hidden,
     createdAt: quest.createdAt,
     creator: creatorView(db, quest.creatorId),
@@ -396,7 +405,7 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         const { category } = parse(questsFilterSchema, filter);
         const today = startOfToday();
         return db.quests
-          .filter((q) => !q.hidden)
+          .filter(isListed)
           .filter((q) => !category || q.category === category)
           .filter((q) => q.scheduledAt === null || new Date(q.scheduledAt) >= today)
           .sort((a, b) => {
@@ -428,9 +437,10 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           level: Math.min(input.stops.length, QUEST_STOPS_MAX),
           scheduledAt: input.scheduledAt,
           cap: input.cap,
-          budgetText: input.budgetText,
+          budget: input.budget,
           durationText: input.durationText,
           whatsappUrl: input.whatsappUrl,
+          visibility: input.visibility,
           hidden: false,
           createdAt: now,
         };
@@ -582,7 +592,7 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         return {
           ...stopView(db, stop),
           quests: db.quests
-            .filter((q) => questIds.has(q.id) && !q.hidden)
+            .filter((q) => questIds.has(q.id) && isListed(q))
             .map((q) => ({ id: q.id, title: q.title, category: q.category })),
         };
       }),

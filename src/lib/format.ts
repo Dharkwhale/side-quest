@@ -1,5 +1,7 @@
 // Display formatting shared by player screens, in the prototype's wording.
 
+import type { QuestBudget } from "@/lib/api/types";
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -22,6 +24,34 @@ export function formatQuestDay(iso: string): string {
 /** One star per level, capped at five with a "+" beyond. */
 export function levelStars(level: number): string {
   return "★".repeat(Math.min(level, 5)) + (level > 5 ? "+" : "");
+}
+
+const BUDGET_LABELS: Record<QuestBudget, string> = {
+  free: "Free",
+  under_5k: "Under ₦5,000",
+  "5k_15k": "₦5,000–₦15,000",
+  "15k_30k": "₦15,000–₦30,000",
+  over_30k: "Over ₦30,000",
+  flexible: "Flexible",
+};
+
+const BUDGET_SHORT_LABELS: Record<QuestBudget, string> = {
+  free: "Free",
+  under_5k: "Under ₦5k",
+  "5k_15k": "₦5k–₦15k",
+  "15k_30k": "₦15k–₦30k",
+  over_30k: "Over ₦30k",
+  flexible: "Flexible",
+};
+
+/** A budget band in full, for the Create select: "₦5,000–₦15,000". */
+export function budgetLabel(budget: QuestBudget): string {
+  return BUDGET_LABELS[budget];
+}
+
+/** A budget band in short, for card pills and the quest page: "₦5k–₦15k". */
+export function budgetShortLabel(budget: QuestBudget): string {
+  return BUDGET_SHORT_LABELS[budget];
 }
 
 /** Thousands separators: 1280 → "1,280". */

@@ -52,7 +52,7 @@ describe("getMe", () => {
       hasVisited: true,
     });
     const me = await api.getMe();
-    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine"]);
+    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine", "q-squad"]);
     expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
     // Newest first, ahead of the two seeded ones.
     expect(me.suggestions.map((s) => s.name)).toEqual([
@@ -72,7 +72,12 @@ describe("created quests", () => {
       vi.setSystemTime(new Date(2026, 9, 9, 10, 0));
       await api.createQuest(questInput({ title: "Newer" }));
       const { createdQuests } = await api.getMe();
-      expect(createdQuests.map((q) => q.title)).toEqual(["Newer", "Older", "Mainland snack crawl"]);
+      expect(createdQuests.map((q) => q.title)).toEqual([
+        "Newer",
+        "Older",
+        "Mainland snack crawl",
+        "Birthday beach squad",
+      ]);
     } finally {
       vi.useRealTimers();
     }

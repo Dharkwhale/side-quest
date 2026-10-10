@@ -15,7 +15,7 @@ describe("seed", () => {
     // 27 quest stops plus Bogobiri House, from your approved suggestion.
     expect(db.stops).toHaveLength(28);
     expect(new Set(db.stops.map((s) => s.name)).size).toBe(28);
-    expect(db.quests).toHaveLength(9);
+    expect(db.quests).toHaveLength(10);
     expect(db.suggestions).toHaveLength(7);
     expect(db.suggestions.filter((s) => s.status === "pending")).toHaveLength(4);
   });
@@ -69,6 +69,7 @@ describe("seed", () => {
       "q-date": 4,
       "q-random": 11,
       "q-mine": 1,
+      "q-squad": 1,
     });
     for (const quest of db.quests) {
       expect(
@@ -122,13 +123,41 @@ describe("seed", () => {
     expect(db.stops.filter((s) => !s.isPartner).every((s) => s.partnerPerk === null)).toBe(true);
   });
 
-  it("gives You one self-paced quest of 3 stops that nobody else has joined", () => {
+  it("gives You a self-paced public quest and a scheduled invite-only one, nobody else on either", () => {
     const mine = db.quests.filter((q) => q.creatorId === "u-you");
-    expect(mine.map((q) => q.id)).toEqual(["q-mine"]);
+    expect(mine.map((q) => [q.id, q.visibility])).toEqual([
+      ["q-mine", "public"],
+      ["q-squad", "invite_only"],
+    ]);
     expect(mine[0]).toMatchObject({ scheduledAt: null, cap: null, whatsappUrl: null });
-    expect(db.questStops.filter((qs) => qs.questId === "q-mine")).toHaveLength(3);
-    expect(db.questPlayers.filter((p) => p.questId === "q-mine").map((p) => p.userId)).toEqual([
-      "u-you",
+    expect(mine[1]).toMatchObject({ cap: 8, whatsappUrl: null });
+    expect(mine[1].scheduledAt).not.toBeNull();
+    for (const quest of mine) {
+      expect(db.questStops.filter((qs) => qs.questId === quest.id)).toHaveLength(3);
+      expect(db.questPlayers.filter((p) => p.questId === quest.id).map((p) => p.userId)).toEqual([
+        "u-you",
+      ]);
+    }
+  });
+
+  it("maps each quest's old budget text to the closest budget band", () => {
+    expect(Object.fromEntries(db.quests.map((q) => [q.id, q.budget]))).toEqual({
+      "q-food": "15k_30k",
+      "q-art": "5k_15k",
+      "q-beach": "15k_30k",
+      "q-adv": "15k_30k",
+      "q-photo": "5k_15k",
+      "q-budget": "under_5k",
+      "q-date": "over_30k",
+      "q-random": "5k_15k",
+      "q-mine": "5k_15k",
+      "q-squad": "15k_30k",
+    });
+  });
+
+  it("makes every other quest public", () => {
+    expect(db.quests.filter((q) => q.visibility === "invite_only").map((q) => q.id)).toEqual([
+      "q-squad",
     ]);
   });
 
@@ -150,16 +179,18 @@ describe("mock db", () => {
 
   it("reseeds when the stored JSON is corrupt", () => {
     localStorage.setItem(MOCK_DB_KEY, "{not json");
-    expect(loadDb().quests).toHaveLength(9);
+    expect(loadDb().quests).toHaveLength(10);
   });
 
   it("drops old copies, so a changed seed reaches every browser", () => {
     localStorage.setItem("sq-mockdb-v1", "{}");
     localStorage.setItem("sq-mockdb-v2", "{}");
+    localStorage.setItem("sq-mockdb-v3", "{}");
     loadDb();
     expect(localStorage.getItem("sq-mockdb-v1")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v2")).toBeNull();
-    expect(MOCK_DB_KEY).toBe("sq-mockdb-v3");
+    expect(localStorage.getItem("sq-mockdb-v3")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v4");
   });
 
   it("saves after a mutation and discards a failed one", () => {

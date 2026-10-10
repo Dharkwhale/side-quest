@@ -26,6 +26,12 @@ async function section(title: string) {
   return within(heading.closest("section")!);
 }
 
+/** The card for one quest, by its title. */
+async function card(title: string) {
+  const heading = await screen.findByRole("heading", { level: 2, name: title });
+  return within(heading.closest("article")!);
+}
+
 const at = (stopId: string) => ({ stopId, lat: 6.5, lng: 3.37, accuracy: 10 });
 const MINE_STOPS = ["stop-tejuosho-market", "stop-amala-shitta", "stop-jaekel-house"];
 
@@ -48,7 +54,10 @@ describe("MyQuestsScreen", () => {
 
     const created = await section("Created by you");
     expect(created.getByRole("heading", { name: "Mainland snack crawl" })).toBeTruthy();
-    expect(created.getByText("0/3 stops")).toBeTruthy();
+    expect(created.getByRole("heading", { name: "Birthday beach squad" })).toBeTruthy();
+    expect((await card("Mainland snack crawl")).getByText("0/3 stops")).toBeTruthy();
+    expect((await card("Mainland snack crawl")).queryByText("Invite only")).toBeNull();
+    expect((await card("Birthday beach squad")).getByText("Invite only")).toBeTruthy();
 
     const joined = await section("Joined");
     expect(joined.getByText("Nothing joined yet")).toBeTruthy();
@@ -66,9 +75,10 @@ describe("MyQuestsScreen", () => {
   it("shows Completed once every stop is verified", async () => {
     for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
     renderMine();
-    const created = await section("Created by you");
-    expect(created.getByText("✓ Completed")).toBeTruthy();
-    expect(created.queryByText(/stops$/)).toBeNull();
+    await section("Created by you");
+    const mine = await card("Mainland snack crawl");
+    expect(mine.getByText("✓ Completed")).toBeTruthy();
+    expect(mine.queryByText(/stops$/)).toBeNull();
   });
 
   it("lists joined quests with their progress", async () => {

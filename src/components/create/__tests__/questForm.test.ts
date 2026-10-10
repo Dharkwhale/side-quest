@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createQuestSchema } from "@/lib/api/schemas";
-import type { QuestDetail, QuestStopView } from "@/lib/api/types";
+import { QUEST_BUDGETS, type QuestDetail, type QuestStopView } from "@/lib/api/types";
 import { EMPTY_DRAFT } from "@/lib/stores/createDraft";
 import {
   DEFAULT_EST_TIME,
@@ -11,6 +11,7 @@ import {
   questFormSchema,
   routeInput,
   toDraft,
+  nextQuarterHour,
   toLocalInput,
   toQuestInput,
   type QuestFormValues,
@@ -26,9 +27,10 @@ const VALID: QuestFormValues = {
   scheduledAt: "2026-10-12T18:30",
   selfPaced: false,
   cap: "6",
-  budget: "",
+  budget: "flexible",
   duration: "",
   whatsappUrl: "",
+  visibility: "public",
 };
 
 function errors(values: Partial<QuestFormValues>, keep?: string) {
@@ -59,17 +61,21 @@ describe("questFormSchema", () => {
 
   it("keeps spots between 2 and 30", () => {
     for (const cap of ["", "1", "31", "2.5", "abc"]) {
-      expect(errors({ cap })).toEqual({ cap: "Spots must be 2 to 30" });
+      expect(errors({ cap })).toEqual({ cap: "Max players must be 2 to 30" });
     }
     expect(errors({ cap: "2" })).toEqual({});
     expect(errors({ cap: "30" })).toEqual({});
   });
 
-  it("limits the name, plan, budget and duration", () => {
+  it("takes only the budget bands", () => {
+    for (const budget of QUEST_BUDGETS) expect(errors({ budget })).toEqual({});
+    expect(Object.keys(errors({ budget: "₦5k–₦10k" as never }))).toEqual(["budget"]);
+  });
+
+  it("limits the name, plan and duration", () => {
     expect(errors({ title: "   " }).title).toBe("Give your quest a name");
     expect(errors({ title: "x".repeat(41) }).title).toBe("At most 40 characters");
     expect(errors({ description: "x".repeat(161) }).description).toBe("At most 160 characters");
-    expect(errors({ budget: "x".repeat(31) }).budget).toBe("At most 30 characters");
     expect(errors({ duration: "x".repeat(31) }).duration).toBe("At most 30 characters");
   });
 
@@ -125,14 +131,15 @@ describe("toQuestInput", () => {
       description: "A 3-stop food quest across Lagos.",
       scheduledAt: new Date(2026, 9, 12, 18, 30).toISOString(),
       cap: 6,
-      budgetText: "Not set",
+      budget: "flexible",
       durationText: "Flexible",
       whatsappUrl: null,
+      visibility: "public",
     });
     expect(createQuestSchema.safeParse(input).success).toBe(true);
   });
 
-  it("drops the date and spots when self-paced", () => {
+  it("drops the date and max players when self-paced", () => {
     const input = toQuestInput({ ...VALID, selfPaced: true }, stops);
     expect(input.scheduledAt).toBeNull();
     expect(input.cap).toBeNull();
@@ -140,8 +147,10 @@ describe("toQuestInput", () => {
 });
 
 describe("draft and quest conversions", () => {
-  it("starts an empty draft at 6 spots and round-trips it", () => {
+  it("starts an empty draft public at 6 players and round-trips it", () => {
     const values = fromDraft(EMPTY_DRAFT);
+    expect(values.visibility).toBe("public");
+    expect(toDraft({ ...values, visibility: "invite_only" }).visibility).toBe("invite_only");
     expect(values.cap).toBe("6");
     expect(toDraft({ ...values, cap: "" }).cap).toBeNull();
     expect(toDraft({ ...values, cap: "12" }).cap).toBe(12);
@@ -154,9 +163,10 @@ describe("draft and quest conversions", () => {
       category: "date",
       scheduledAt: new Date(2026, 9, 12, 18, 30).toISOString(),
       cap: null,
-      budgetText: "₦5k",
+      budget: "under_5k",
       durationText: "3 hrs",
       whatsappUrl: null,
+      visibility: "invite_only",
       stops: [],
     } as unknown as QuestDetail;
     expect(fromQuest(quest)).toEqual({
@@ -166,9 +176,10 @@ describe("draft and quest conversions", () => {
       scheduledAt: "2026-10-12T18:30",
       selfPaced: false,
       cap: "6",
-      budget: "₦5k",
+      budget: "under_5k",
       duration: "3 hrs",
       whatsappUrl: "",
+      visibility: "invite_only",
     });
     expect(fromQuest({ ...quest, scheduledAt: null }).selfPaced).toBe(true);
   });
@@ -180,12 +191,22 @@ describe("draft and quest conversions", () => {
       category: "date",
       scheduledAt: null,
       cap: null,
-      budgetText: "Not set",
+      budget: "flexible",
       durationText: "Flexible",
       whatsappUrl: null,
       stops: [{}, {}],
     } as unknown as QuestDetail;
-    expect(fromQuest(quest)).toMatchObject({ description: "", budget: "", duration: "" });
+    expect(fromQuest(quest)).toMatchObject({ description: "", budget: "flexible", duration: "" });
+  });
+
+  it("rounds up to the next quarter hour for the picker's min", () => {
+    const at = (h: number, m: number, sec = 0, day = 10) =>
+      toLocalInput(nextQuarterHour(new Date(2026, 9, day, h, m, sec)));
+    expect(at(10, 1)).toBe("2026-10-10T10:15");
+    expect(at(10, 15)).toBe("2026-10-10T10:15");
+    expect(at(10, 15, 30)).toBe("2026-10-10T10:30");
+    expect(at(10, 46)).toBe("2026-10-10T11:00");
+    expect(at(23, 50)).toBe("2026-10-11T00:00");
   });
 
   it("formats datetime-local values with zero padding", () => {
