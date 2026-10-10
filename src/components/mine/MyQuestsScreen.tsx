@@ -17,10 +17,10 @@ export function MyQuestsScreen() {
 
   if (me.isPending) {
     return (
-      <>
+      <section>
         <h2 className={SECTION_TITLE}>Created by you</h2>
         <QuestCardSkeletons count={2} />
-      </>
+      </section>
     );
   }
 
