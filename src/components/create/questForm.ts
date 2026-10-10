@@ -27,12 +27,12 @@ import {
 import type { CreateDraftFields, DraftDetails } from "@/lib/stores/createDraft";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 
-/** Spots a new quest starts with. */
+/** Max players a new quest starts with, the creator included. */
 export const DEFAULT_CAP = 6;
 /** Time per stop for a new route, as in the prototype's publish(). */
 export const DEFAULT_EST_TIME = "~1 hr";
 
-/** What the inputs hold. Spots is the number input's raw text. */
+/** What the inputs hold. cap (Max players) is the number input's raw text. */
 export interface QuestFormValues {
   title: string;
   description: string;
@@ -54,6 +54,14 @@ export function toLocalInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
     date.getHours(),
   )}:${pad(date.getMinutes())}`;
+}
+
+const QUARTER_HOUR_MS = 15 * 60_000;
+
+/** The next quarter hour at or after a time: 10:01 → 10:15, 10:15:00 → 10:15. */
+export function nextQuarterHour(date: Date): Date {
+  // Every real time zone offset is a whole number of quarter hours.
+  return new Date(Math.ceil(date.getTime() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
 }
 
 export interface QuestFormOptions {
@@ -120,7 +128,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
         ctx.addIssue({
           code: "custom",
           path: ["cap"],
-          message: `Spots must be ${QUEST_CAP_MIN} to ${QUEST_CAP_MAX}`,
+          message: `Max players must be ${QUEST_CAP_MIN} to ${QUEST_CAP_MAX}`,
         });
       }
     }) satisfies z.ZodType<QuestFormValues, QuestFormValues>;

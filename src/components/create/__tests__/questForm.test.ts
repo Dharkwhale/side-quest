@@ -11,6 +11,7 @@ import {
   questFormSchema,
   routeInput,
   toDraft,
+  nextQuarterHour,
   toLocalInput,
   toQuestInput,
   type QuestFormValues,
@@ -60,7 +61,7 @@ describe("questFormSchema", () => {
 
   it("keeps spots between 2 and 30", () => {
     for (const cap of ["", "1", "31", "2.5", "abc"]) {
-      expect(errors({ cap })).toEqual({ cap: "Spots must be 2 to 30" });
+      expect(errors({ cap })).toEqual({ cap: "Max players must be 2 to 30" });
     }
     expect(errors({ cap: "2" })).toEqual({});
     expect(errors({ cap: "30" })).toEqual({});
@@ -196,6 +197,16 @@ describe("draft and quest conversions", () => {
       stops: [{}, {}],
     } as unknown as QuestDetail;
     expect(fromQuest(quest)).toMatchObject({ description: "", budget: "flexible", duration: "" });
+  });
+
+  it("rounds up to the next quarter hour for the picker's min", () => {
+    const at = (h: number, m: number, sec = 0, day = 10) =>
+      toLocalInput(nextQuarterHour(new Date(2026, 9, day, h, m, sec)));
+    expect(at(10, 1)).toBe("2026-10-10T10:15");
+    expect(at(10, 15)).toBe("2026-10-10T10:15");
+    expect(at(10, 15, 30)).toBe("2026-10-10T10:30");
+    expect(at(10, 46)).toBe("2026-10-10T11:00");
+    expect(at(23, 50)).toBe("2026-10-11T00:00");
   });
 
   it("formats datetime-local values with zero padding", () => {

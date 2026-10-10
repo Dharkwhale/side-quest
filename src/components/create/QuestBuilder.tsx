@@ -20,12 +20,13 @@ import {
   QUEST_SHORT_TEXT_MAX,
   QUEST_TITLE_MAX,
 } from "@/lib/api/schemas";
-import { QUEST_BUDGETS, type StopView } from "@/lib/api/types";
+import { QUEST_BUDGETS, type QuestVisibility, type StopView } from "@/lib/api/types";
 import { budgetLabel } from "@/lib/format";
 import { useStops } from "@/lib/queries/stops";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 import {
   canPublish,
+  nextQuarterHour,
   publishHint,
   questFormSchema,
   toLocalInput,
@@ -35,6 +36,11 @@ import {
 import { RouteCard } from "./RouteCard";
 import { StopPicker } from "./StopPicker";
 import { CARD, CARD_TITLE } from "./styles";
+
+const VISIBILITY_OPTIONS: [QuestVisibility, string][] = [
+  ["public", "Public — shows on Discover"],
+  ["invite_only", "Invite only — only people with the link"],
+];
 
 export interface QuestBuilderProps {
   /** The route, in order. The parent owns it (the draft store, or Edit's state). */
@@ -71,8 +77,9 @@ export function QuestBuilder({
   const id = useId();
   const stops = useStops();
   const [suggestOpen, setSuggestOpen] = useState(false);
-  // The earliest time the picker offers; fixed when the form opens.
-  const [minTime] = useState(() => toLocalInput(new Date()));
+  // The earliest time the picker offers, so past days grey out; fixed when
+  // the form opens. The schema's past-time check covers browsers without it.
+  const [minTime] = useState(() => toLocalInput(nextQuarterHour(new Date())));
 
   const {
     control,
@@ -200,82 +207,104 @@ export function QuestBuilder({
           />
         </div>
 
-        {/* Spots stays narrow so a picked date and time isn't clipped at 390 px. */}
-        <div className="grid grid-cols-[1fr_calc(var(--spacing)*22)] gap-2.5">
-          <div>
-            <label className={FIELD_LABEL}>
-              Date and time
-              <input
-                type="datetime-local"
-                {...register("scheduledAt")}
-                min={minTime}
-                disabled={selfPaced}
-                aria-invalid={!!errors.scheduledAt}
-                aria-describedby={described("scheduledAt")}
-                className={FIELD_INPUT}
-              />
-            </label>
-            {fieldError("scheduledAt")}
-          </div>
-          <div>
-            <label className={FIELD_LABEL}>
-              Spots
-              <input
-                type="number"
-                inputMode="numeric"
-                {...register("cap")}
-                min={QUEST_CAP_MIN}
-                max={QUEST_CAP_MAX}
-                disabled={selfPaced}
-                aria-invalid={!!errors.cap}
-                aria-describedby={described("cap")}
-                className={FIELD_INPUT}
-              />
-            </label>
-            {fieldError("cap")}
-          </div>
+        <div role="group" aria-labelledby={`${id}-visibility`} className={FIELD_LABEL}>
+          <span id={`${id}-visibility`}>Who can see it</span>
+          <Controller
+            control={control}
+            name="visibility"
+            render={({ field }) => (
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {VISIBILITY_OPTIONS.map(([value, label]) => (
+                  <Chip
+                    key={value}
+                    size="small"
+                    category={category}
+                    pressed={field.value === value}
+                    onClick={() => field.onChange(value)}
+                    className="max-w-full text-left"
+                  >
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            )}
+          />
         </div>
+
+        <label className={FIELD_LABEL}>
+          Date and time
+          <input
+            type="datetime-local"
+            {...register("scheduledAt")}
+            min={minTime}
+            disabled={selfPaced}
+            aria-invalid={!!errors.scheduledAt}
+            aria-describedby={described("scheduledAt")}
+            className={FIELD_INPUT}
+          />
+        </label>
+        {fieldError("scheduledAt")}
 
         <label className={`${FIELD_CHECK} mb-3.5`}>
           <input type="checkbox" {...register("selfPaced")} className={FIELD_CHECKBOX} />
           Self-paced, anyone can play it any day
         </label>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label className={FIELD_LABEL}>
-              Budget per person
-              <select
-                {...register("budget")}
-                aria-invalid={!!errors.budget}
-                aria-describedby={described("budget")}
-                className={FIELD_INPUT}
-              >
-                {QUEST_BUDGETS.map((budget) => (
-                  <option key={budget} value={budget}>
-                    {budgetLabel(budget)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {fieldError("budget")}
+        {/* The input stays narrow; the hint sits beside it. */}
+        <label htmlFor={`${id}-cap`} className={`${FIELD_LABEL} mb-0`}>
+          Max players
+        </label>
+        <div className="mb-3 flex items-center gap-2.5">
+          <div className="w-22 flex-none">
+            <input
+              id={`${id}-cap`}
+              type="number"
+              inputMode="numeric"
+              {...register("cap")}
+              min={QUEST_CAP_MIN}
+              max={QUEST_CAP_MAX}
+              disabled={selfPaced}
+              aria-invalid={!!errors.cap}
+              aria-describedby={[`${id}-cap-hint`, described("cap")].filter(Boolean).join(" ")}
+              className={FIELD_INPUT}
+            />
           </div>
-          <div>
-            <label className={FIELD_LABEL}>
-              Duration
-              <input
-                {...register("duration")}
-                maxLength={QUEST_SHORT_TEXT_MAX}
-                placeholder="4 hrs"
-                autoComplete="off"
-                aria-invalid={!!errors.duration}
-                aria-describedby={described("duration")}
-                className={FIELD_INPUT}
-              />
-            </label>
-            {fieldError("duration")}
-          </div>
+          <p id={`${id}-cap-hint`} className="mt-1 text-candy-sm leading-tight font-semibold text-muted">
+            How many people can join, including you
+          </p>
         </div>
+        {fieldError("cap")}
+
+        <label className={FIELD_LABEL}>
+          Budget per person
+          <select
+            {...register("budget")}
+            aria-invalid={!!errors.budget}
+            aria-describedby={described("budget")}
+            className={FIELD_INPUT}
+          >
+            {QUEST_BUDGETS.map((budget) => (
+              <option key={budget} value={budget}>
+                {budgetLabel(budget)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {fieldError("budget")}
+
+        <label className={FIELD_LABEL}>
+          Duration
+          <input
+            {...register("duration")}
+            maxLength={QUEST_SHORT_TEXT_MAX}
+            placeholder="4 hrs"
+            autoComplete="off"
+            aria-invalid={!!errors.duration}
+            aria-describedby={described("duration")}
+            className={FIELD_INPUT}
+          />
+        </label>
+        {fieldError("duration")}
 
         <label className={FIELD_LABEL}>
           WhatsApp group link (optional)
