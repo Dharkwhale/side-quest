@@ -3,6 +3,90 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 7: Create quest and My quests (`feat/create`)
+
+**Landed**
+- `src/components/create/`:
+  - `questForm.ts`, which is pure and tested:
+    - `questFormSchema({ now, keepScheduledAt })`
+    - `toQuestInput`, `routeInput`, `fromQuest`, `fromDraft`, `toDraft`
+    - `canPublish` and `publishHint`, using the prototype's copy
+    - `toLocalInput`
+  - `QuestBuilder`: the three cards (Your route, Pick stops, Quest
+    details). It owns a React Hook Form and takes the route as controlled
+    props. Pick stops opens the M6 `SuggestSheet`. A saved stop that's gone
+    from the map leaves the route.
+  - `RouteCard` holds the MiniMap and the ordered list with ↑ / ×.
+    `StopPicker` has search, region groups, a 2-column tile grid with
+    `aria-pressed`, number badges, disabling at 6, and loading, error,
+    empty and no-match states.
+  - `CreateScreen` shows a skeleton until mounted, because the draft lives
+    in localStorage. After that every form change writes the draft
+    (`setFields`, new in `createDraft.ts`). Publish clears the draft, fires
+    confetti, toasts "Quest published" and opens the quest.
+  - `EditQuestScreen` covers loading, not-found, error, locked (not the
+    creator, or someone has joined) and the form. It saves, or deletes
+    behind a confirmation sheet, then lands on /mine.
+- `QuestHero` shows an "✏️ Edit" link when `canEdit`.
+- `/mine` is `src/components/mine/MyQuestsScreen`. It has "Created by you"
+  and "Joined" with the prototype's empty states, loading and error with
+  Retry. `QuestCard` takes `showProgress`: a "2/4 stops" pill, or
+  "✓ Completed".
+- `useCreateQuest` puts the new quest first in the cached `me`.
+  `useDeleteQuest` removes the quest from cached lists and `me` at once.
+- `src/components/candy/field.ts`: the `.field` / `.check` classes, now
+  shared by SuggestSheet and the builder.
+- New tokens: `text-candy-region`, `text-candy-mini`,
+  `rounded-candy-tile`, and the `tile-picked` utility.
+- New constants in `schemas.ts`: `QUEST_DESCRIPTION_MAX`,
+  `QUEST_SHORT_TEXT_MAX`.
+- `scripts/create-screenshots.mjs [baseUrl]` compares the prototype and the
+  app for Create and Mine at 390 px, light and dark. It runs 20 flow
+  checks:
+  - the draft survives a reload
+  - a 3-stop publish opens the quest
+  - Discover's order matches the feed rule
+  - the new quest is first in Created by you
+  - Edit and Delete work
+  - another player's quest is locked
+
+  All 20 pass on `next start`.
+- 252 tests in total (39 new).
+
+**Decisions** (the owner approved the plan)
+- **Edit can change the route as well as the details.** Kept stops keep
+  their `estTimeText` and quest-specific tip. Their tip is sent only when it
+  differs from the stop's own tip. New stops get "~1 hr".
+- **Self-paced quests have no cap.** A scheduled quest needs a date and
+  time plus 2–30 spots. The prototype's "Date to be set" can't be stored by
+  the API (`scheduledAt: null` means self-paced).
+- **"Not in the past" is checked against now** in the form. The adapter
+  still allows anything from the start of today. On Edit, a time that has
+  already passed but wasn't changed still saves.
+- Blank plan, budget and duration get the prototype's `publish()` defaults
+  ("A N-stop … quest across Lagos.", "Not set", "Flexible"), so cards
+  never show empty pills. Edit shows these defaults as blank again, so the
+  plan line follows a changed route.
+- Progress pills count **verified** check-ins only (the M5 rule).
+- The toast says "Quest published", as in the milestone. The prototype adds
+  "It's live in Discover".
+- The WhatsApp field isn't in the prototype. It's an optional `.field`
+  under Budget and Duration, validated with `WHATSAPP_URL_PATTERN`.
+- **Deviation from the prototype:** the Spots column is 88 px instead of
+  half the width, because a picked date and time was clipped at 390 px.
+- Tiles within a region follow the area order, as on the quest map. The
+  prototype lists them in insertion order.
+- New folders `components/create/` and `components/mine/`, added to the
+  CLAUDE.md folder map.
+
+**Known gaps**
+- Edit is gated on the client only (`canEdit`). The adapter enforces the
+  rule as well (FORBIDDEN / CONFLICT), and the phase-2 server must too.
+- Delete has no undo.
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 8.
+
 ## Milestone 6: Quest map and Suggest a stop (`feat/quest-map`)
 
 **Landed**
