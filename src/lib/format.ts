@@ -35,9 +35,23 @@ const BUDGET_LABELS: Record<QuestBudget, string> = {
   flexible: "Flexible",
 };
 
-/** A quest's budget per person as players read it: "₦5,000–₦15,000". */
+const BUDGET_SHORT_LABELS: Record<QuestBudget, string> = {
+  free: "Free",
+  under_5k: "Under ₦5k",
+  "5k_15k": "₦5k–₦15k",
+  "15k_30k": "₦15k–₦30k",
+  over_30k: "Over ₦30k",
+  flexible: "Flexible",
+};
+
+/** A budget band in full, for the Create select: "₦5,000–₦15,000". */
 export function budgetLabel(budget: QuestBudget): string {
   return BUDGET_LABELS[budget];
+}
+
+/** A budget band in short, for card pills and the quest page: "₦5k–₦15k". */
+export function budgetShortLabel(budget: QuestBudget): string {
+  return BUDGET_SHORT_LABELS[budget];
 }
 
 /** Thousands separators: 1280 → "1,280". */

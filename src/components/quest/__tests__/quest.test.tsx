@@ -139,7 +139,7 @@ describe("QuestDetailScreen", () => {
     expect(screen.getByText(/@chidera_eats$/)).toBeTruthy();
     expect(screen.getByText("4 places")).toBeTruthy();
     expect(screen.getByText("3 of 6 players")).toBeTruthy();
-    expect(screen.getByText("₦15,000–₦30,000")).toBeTruthy();
+    expect(screen.getByText("₦15k–₦30k")).toBeTruthy();
     expect(screen.queryByText("Invite only")).toBeNull();
     expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByText(/stops checked in/)).toBeNull();

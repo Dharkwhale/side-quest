@@ -20,8 +20,10 @@ remembering, and what's next.
   - `/admin/quests` has a read-only Visibility column.
 - **Budget.** `budgetText` is now `budget`, using `QUEST_BUDGETS`: `free`,
   `under_5k`, `5k_15k`, `15k_30k`, `over_30k` and `flexible` (the default).
-  `budgetLabel()` in `format.ts` turns each one into display text. The
-  "Budget per person" field is a select.
+  The "Budget per person" select shows the full labels from
+  `budgetLabel()` ("₦5,000–₦15,000"). Cards and the quest page's Budget
+  box show the short ones from `budgetShortLabel()` ("₦5k–₦15k"). Both
+  live in `format.ts`.
 - **Max players** replaces "Spots", with the hint "How many people can join,
   including you". The quest page reads "3 of 6 players".
 - **Date picker:** `min` is now `nextQuarterHour(now)`, so past days grey
@@ -50,8 +52,6 @@ remembering, and what's next.
 - Invite-only only works if the link is hard to guess. Mock ids are
   sequential (`q-12`). Phase 2 needs unguessable quest ids or an invite
   token.
-- On the quest page, the Budget stat wraps "₦15,000–₦30,000" onto two
-  lines at 390 px.
 - There's no quest search yet. Once there is, it has to use `isListed`
   too.
 

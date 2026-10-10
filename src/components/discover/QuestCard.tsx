@@ -2,7 +2,7 @@ import { CandyLink } from "@/components/candy/CandyButton";
 import { MiniMap } from "@/components/candy/MiniMap";
 import { categoryVars } from "@/components/candy/vars";
 import type { QuestListItem } from "@/lib/api/types";
-import { budgetLabel, formatQuestDate, levelStars } from "@/lib/format";
+import { budgetShortLabel, formatQuestDate, levelStars } from "@/lib/format";
 import { CATEGORIES } from "@/lib/tokens";
 
 export interface QuestCardProps {
@@ -61,7 +61,7 @@ export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
       <p className="mb-2.5 text-candy-sm leading-[1.3] font-semibold text-muted">{areaRoute(quest)}</p>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
-        <span className={`${PILL} bg-chip`}>{budgetLabel(quest.budget)}</span>
+        <span className={`${PILL} bg-chip`}>{budgetShortLabel(quest.budget)}</span>
         <span className={`${PILL} bg-chip`}>{quest.durationText}</span>
         <span className={`${PILL} ${full ? "bg-chip" : "bg-[var(--c)] text-white"}`}>{players}</span>
         {quest.visibility === "invite_only" && (
