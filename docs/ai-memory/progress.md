@@ -3,6 +3,100 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 8: Admin area (`feat/admin`)
+
+**Landed**
+- **Role gating.** `src/lib/auth/role.ts` holds `MOCK_ROLE_COOKIE` and
+  `resolveRole(cookie, devTools = devToolsEnabled)`. While dev tools are off,
+  everyone is a player. Every place that reads the role goes through it:
+  - the adapter's `currentRole()`, which also sets `getMe().user.role` and
+    so drives the header link
+  - `proxy.ts`
+  - `requireAdmin`
+- **Two-layer protection.**
+  - `src/proxy.ts` (`matcher: ["/admin/:path*"]`) sends non-admins to
+    `/discover` with a 307.
+  - `src/lib/auth/requireAdmin.ts` (`await cookies()`, then `redirect`) runs
+    in `app/admin/layout.tsx`.
+  - Both carry `// TODO: replace with the real session role check.`
+- **Admin shell** (`components/admin/AdminShell`):
+  - 1024 px and up: a 240 px plum sidebar with a pending-count badge on
+    Review queue and "← Back to app" at the bottom.
+  - Below that: a plum top bar with the page title and a ☰ drawer. The
+    drawer closes on Esc, a scrim tap, ×, link clicks and any route change,
+    and returns focus to ☰.
+  - Content sits on `admin-bg`, max 1100 px wide.
+- **Admin tokens** in `globals.css`:
+  - `--color-admin-*` utilities, plus warn, subtle, on-primary and scrim
+    colours
+  - `rounded-admin(-sm)` (12 / 8 px)
+  - `w-admin-sidebar`, `max-w-admin-content`, `w-admin-drawer`
+  - `.admin-theme` (light only, in `@layer base`) and a flat plum focus
+    ring
+  - The palette variables sit on `:root`, so drawers portaled to `<body>`
+    can read them. `body:has(.admin-theme)` drops the sky gradient.
+- `ToastProvider` takes `tone="admin"`, a flat toast with no candy shadow.
+  The admin layout nests one, so admin screens call the same `useToast()`.
+- `src/lib/a11y/useFocusTrap.ts` was extracted from `Sheet`, with no change
+  in behaviour. `Sheet`, `AdminDrawer` and the admin menu all use it.
+- **`StopEditor`** in an `AdminDrawer` (full-screen on phones, 440 px on
+  the right from lg up) handles approve, edit and new.
+  - `stopForm.ts` is pure and tested. `parseMapsLink` reads `@lat,lng` and
+    `?q=` / `&q=` / `query=` (URL-decoded and range-checked).
+  - Coordinates are typed as text and required. The icon picker uses
+    `aria-pressed`. A partner needs a perk.
+- **The four admin screens:**
+  - `/admin`: the review queue, with approve, reject and four reasons
+  - `/admin/stops`: search, Edit, Archive/Restore, a Partner toggle with an
+    inline perk form, and New stop
+  - `/admin/quests`: a Hide toggle
+  - `/admin/check-ins`: Approve
+
+  Each has loading, error with Retry, empty and success states. Tables
+  scroll sideways inside their card on phones.
+- `PlayerHeader` shows "🛠 Admin" on its own line, for admins only.
+- `scripts/admin-screenshots.mjs [baseUrl]` takes admin screenshots at 390
+  and 1280 px and runs 17 flow checks. All pass on `next start`.
+- 318 tests in total (61 new), including the devtools-off cases for the
+  adapter, proxy, `requireAdmin` and the header.
+
+**Decisions** (owner-approved in the plan)
+- **Approve keeps the suggestion's area and category.** The PRD approve body
+  is lat, lng, icon, name and tip only, so they show read-only. Fix them
+  after approval through Stops → Edit.
+- **Contract change:** `AdminSuggestionView.duplicateOf` gains `areaName`,
+  for "already a stop in <area>". **The phase-2 server must send it.**
+- `CHECK_IN_XP` moved to `schemas.ts`, so screens can show it. The adapter
+  re-exports it.
+- `approveCheckIn` already did verify, +20 XP and `completeIfDone` (since
+  M2). M8 only added tests: a non-final approval doesn't complete the
+  quest, and the creator gets +30 QP when another player finishes.
+- Vitest sets `NEXT_PUBLIC_DEV_TOOLS=true`, so tests run like a dev build.
+  Tests for the off case `vi.mock("@/lib/devtools")`.
+- Admin cards are `relative`. Without it, `sr-only` table headers escaped
+  the scrolling card and widened the page on phones.
+- The prototype's admin stats tiles were left out; the milestone didn't
+  ask for them.
+
+**Gaps closed**
+- The M2 gap "sq-mock-role works in any build". With dev tools off, a build
+  ignores the cookie: a 307 to /discover on every /admin route, checked
+  with curl on a `NEXT_PUBLIC_DEV_TOOLS=false` build.
+
+**Known gaps**
+- **An empty `NEXT_PUBLIC_DEV_TOOLS=` does not override `.env.local`**
+  (Next treats it as unset). To test "off" locally, set it to `false` or
+  remove it from `.env.local`. Vercel has no `.env.local`, so unset means
+  off there.
+- Stop edits don't record who made them: `Stop` has no `reviewed_by`.
+  Suggestions do record it.
+- The admin's role check is still the mock cookie. Phase 2 must check the
+  session role in `proxy.ts`, in `requireAdmin` and on every admin API
+  route.
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 9.
+
 ## Milestone 7: Create quest and My quests (`feat/create`)
 
 **Landed**

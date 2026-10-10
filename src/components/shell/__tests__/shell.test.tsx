@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
+import { setRole } from "@/lib/api/mock/__tests__/helpers";
 import { resetMockDb } from "@/lib/api/mock/db";
 import { BottomNav } from "../BottomNav";
 import { PlayerHeader } from "../PlayerHeader";
@@ -33,6 +34,20 @@ describe("PlayerHeader", () => {
     expect(screen.getByText("1,280 / 1,500 XP")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("71");
     expect(screen.getByText("⭐ 340 QP")).toBeTruthy();
+  });
+
+  it("links admins to /admin", async () => {
+    setRole("admin");
+    renderWithQuery(<PlayerHeader />);
+    const link = await screen.findByRole("link", { name: /Admin/ });
+    expect(link.getAttribute("href")).toBe("/admin");
+  });
+
+  it("never shows players the Admin link", async () => {
+    setRole("player");
+    renderWithQuery(<PlayerHeader />);
+    await screen.findByText("Explorer, level 3");
+    expect(screen.queryByRole("link", { name: /Admin/ })).toBeNull();
   });
 });
 

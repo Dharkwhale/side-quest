@@ -135,7 +135,10 @@ describe("getSuggestions", () => {
     setRole("admin");
     const queue = await api.getSuggestions();
     expect(queue).toHaveLength(4);
-    expect(queue.find((s) => s.id === "s-fpl")?.duplicateOf?.name).toBe("Freedom Park");
+    expect(queue.find((s) => s.id === "s-fpl")?.duplicateOf).toMatchObject({
+      name: "Freedom Park",
+      areaName: "Lagos Island",
+    });
     expect(queue.find((s) => s.id === "s-jazzhole")?.duplicateOf).toBeNull();
   });
 });

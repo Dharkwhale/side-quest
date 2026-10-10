@@ -25,6 +25,8 @@ export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
 export const QUEST_CAP_MIN = 2;
 export const QUEST_CAP_MAX = 30;
+/** XP for one verified check-in (PRD points table). */
+export const CHECK_IN_XP = 20;
 /** QP paid to the suggester when their stop is approved (PRD points table). */
 export const SUGGESTION_QP = 50;
 /** Pending suggestions a player may have at once. */
@@ -33,6 +35,13 @@ export const SUGGESTION_NAME_MIN = 3;
 export const SUGGESTION_NAME_MAX = 40;
 export const SUGGESTION_REASON_MIN = 10;
 export const SUGGESTION_REASON_MAX = 140;
+/** Stop fields an admin edits (approve and upsert). */
+export const STOP_NAME_MIN = 2;
+export const STOP_NAME_MAX = 60;
+export const STOP_TIP_MAX = 140;
+export const PARTNER_PERK_MAX = 80;
+export const LAT_RANGE = [-90, 90] as const;
+export const LNG_RANGE = [-180, 180] as const;
 export const WHATSAPP_URL_PATTERN = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+$/;
 
 const categoryIds = Object.keys(CATEGORIES) as [Category, ...Category[]];
@@ -43,8 +52,8 @@ const isoDate = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)), "Must be a date");
 
-const latitude = z.number().min(-90).max(90);
-const longitude = z.number().min(-180).max(180);
+const latitude = z.number().min(LAT_RANGE[0]).max(LAT_RANGE[1]);
+const longitude = z.number().min(LNG_RANGE[0]).max(LNG_RANGE[1]);
 
 export const questsFilterSchema = z.object({
   category: categorySchema.optional(),
@@ -124,22 +133,22 @@ export const approveSuggestionSchema = z.object({
   lat: latitude,
   lng: longitude,
   icon: z.string().trim().min(1, "Pick an icon"),
-  name: z.string().trim().min(2).max(60).optional(),
-  tip: z.string().trim().min(1).max(140).optional(),
+  name: z.string().trim().min(STOP_NAME_MIN).max(STOP_NAME_MAX).optional(),
+  tip: z.string().trim().min(1).max(STOP_TIP_MAX).optional(),
 }) satisfies z.ZodType<ApproveSuggestionInput>;
 
 export const rejectReasonSchema = z.enum(REJECT_REASONS) satisfies z.ZodType<RejectReason>;
 
 export const upsertStopSchema = z.object({
   id: z.string().min(1).optional(),
-  name: z.string().trim().min(2).max(60),
+  name: z.string().trim().min(STOP_NAME_MIN).max(STOP_NAME_MAX),
   areaId: z.string().min(1),
   category: categorySchema,
   icon: z.string().trim().min(1),
-  tip: z.string().trim().min(1).max(140),
+  tip: z.string().trim().min(1).max(STOP_TIP_MAX),
   lat: latitude,
   lng: longitude,
   status: z.enum(["live", "archived"]),
   isPartner: z.boolean(),
-  partnerPerk: z.string().trim().max(80).nullable(),
+  partnerPerk: z.string().trim().max(PARTNER_PERK_MAX).nullable(),
 }) satisfies z.ZodType<UpsertStopInput>;

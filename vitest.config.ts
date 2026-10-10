@@ -12,5 +12,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Tests run as a dev build does, with the mock role cookie honoured.
+    // devtoolsOff tests mock @/lib/devtools to cover the production case.
+    env: { NEXT_PUBLIC_DEV_TOOLS: "true" },
   },
 });

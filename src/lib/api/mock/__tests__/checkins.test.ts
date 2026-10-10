@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "../../client";
 import { loadDb, mutateDb } from "../db";
-import { expectCode, setRole, setup } from "./helpers";
+import { expectCode, questInput, setRole, setup } from "./helpers";
 
 let api: ApiClient;
 
@@ -146,6 +146,69 @@ describe("unverified check-ins", () => {
     await api.approveCheckIn(pending.id);
     expect((await api.getQuest("q-photo")).myCompletedAt).not.toBeNull();
     expect((await api.getMe()).user.xpTotal).toBe(1280 + 4 * 20 + 200);
+  });
+
+  it("don't complete the quest while another stop is still unverified", async () => {
+    await api.joinQuest("q-photo");
+    await api.checkIn("q-photo", at(PHOTO_STOPS[0]));
+    await api.checkIn("q-photo", at(PHOTO_STOPS[1]));
+    await api.checkIn("q-photo", at(PHOTO_STOPS[2], true));
+    await api.checkIn("q-photo", at(PHOTO_STOPS[3], true));
+
+    setRole("admin");
+    const [first, second] = await api.getUnverifiedCheckIns();
+    await api.approveCheckIn(first.id);
+    let quest = await api.getQuest("q-photo");
+    expect(quest.myCompletedAt).toBeNull();
+    expect(quest.myCheckIns.filter((c) => c.verified)).toHaveLength(3);
+    expect((await api.getMe()).user.xpTotal).toBe(1280 + 3 * 20);
+
+    await api.approveCheckIn(second.id);
+    quest = await api.getQuest("q-photo");
+    expect(quest.myCompletedAt).not.toBeNull();
+    expect(quest.myCheckIns.every((c) => c.verified)).toBe(true);
+  });
+
+  it("pay the creator 30 QP when another player's last approval completes their quest", async () => {
+    const created = await api.createQuest(questInput());
+    const route = created.stops.map((s) => s.stop.id);
+    const now = new Date().toISOString();
+    mutateDb((db) => {
+      db.questPlayers.push({
+        questId: created.id,
+        userId: "u-tunde",
+        status: "joined",
+        joinedAt: now,
+        completedAt: null,
+      });
+      route.forEach((stopId, i) =>
+        db.checkIns.push({
+          id: `c-tunde-${i}`,
+          questId: created.id,
+          stopId,
+          userId: "u-tunde",
+          accuracyM: null,
+          distanceM: null,
+          verified: i === 0,
+          approvedBy: null,
+          createdAt: now,
+        }),
+      );
+    });
+    const qpBefore = (await api.getMe()).user.qpTotal;
+    const xpOf = (userId: string) =>
+      loadDb()
+        .ledger.filter((e) => e.userId === userId && e.kind === "xp")
+        .reduce((sum, e) => sum + e.amount, 0);
+    const tundeXpBefore = xpOf("u-tunde");
+
+    setRole("admin");
+    const approved = await api.approveCheckIn("c-tunde-1");
+    expect(approved.verified).toBe(true);
+    const player = loadDb().questPlayers.find((p) => p.questId === created.id && p.userId === "u-tunde");
+    expect(player?.completedAt).not.toBeNull();
+    expect(xpOf("u-tunde")).toBe(tundeXpBefore + 20 + created.level * 100);
+    expect((await api.getMe()).user.qpTotal).toBe(qpBefore + 30);
   });
 });
 
