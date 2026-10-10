@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { CandyButton, CandyLink } from "@/components/candy/CandyButton";
+import { useRunItBack } from "@/components/create/useRunItBack";
 import { QuestCard } from "@/components/discover/QuestCard";
 import { QuestCardSkeletons } from "@/components/discover/QuestCardSkeleton";
 import type { QuestListItem } from "@/lib/api/types";
@@ -17,6 +18,7 @@ export function MyQuestsScreen() {
   const me = useMe();
   // "Today" for the ended rule, fixed for the life of the screen.
   const [now] = useState(() => new Date());
+  const { runItBack, confirm } = useRunItBack();
 
   if (me.isPending) {
     return (
@@ -56,11 +58,12 @@ export function MyQuestsScreen() {
           Browse Discover and join one that fits your weekend.
         </Empty>
       </Section>
-      <Section title="Past" quests={past} past>
+      <Section title="Past" quests={past} onRunItBack={runItBack}>
         <Empty icon="🏁" title="No past quests yet" href="/discover" action="Find a quest">
           Quests you’ve finished will show up here.
         </Empty>
       </Section>
+      {confirm}
     </>
   );
 }
@@ -68,12 +71,13 @@ export function MyQuestsScreen() {
 function Section({
   title,
   quests,
-  past = false,
+  onRunItBack,
   children,
 }: {
   title: string;
   quests: QuestListItem[];
-  past?: boolean;
+  /** Past only: each card gets Run it back. */
+  onRunItBack?: (quest: QuestListItem) => void;
   /** The empty state. */
   children: ReactNode;
 }) {
@@ -81,7 +85,21 @@ function Section({
     <section>
       <h2 className={SECTION_TITLE}>{title}</h2>
       {quests.length > 0
-        ? quests.map((quest) => <QuestCard key={quest.id} quest={quest} showProgress past={past} />)
+        ? quests.map((quest) => (
+            <QuestCard
+              key={quest.id}
+              quest={quest}
+              showProgress
+              past={!!onRunItBack}
+              action={
+                onRunItBack && (
+                  <CandyButton onClick={() => onRunItBack(quest)}>
+                    <span aria-hidden="true">🔁</span> Run it back
+                  </CandyButton>
+                )
+              }
+            />
+          ))
         : children}
     </section>
   );

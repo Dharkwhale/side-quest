@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/candy/Toast";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
-import { resetMockDb } from "@/lib/api/mock/db";
+import { mutateDb, resetMockDb } from "@/lib/api/mock/db";
 import { useCreateDraft } from "@/lib/stores/createDraft";
 import { CreateScreen, PUBLISHED_MESSAGE } from "../CreateScreen";
 import { DELETED_MESSAGE, EditQuestScreen, UPDATED_MESSAGE } from "../EditQuestScreen";
+import { runItBackDraft } from "../runItBack";
 
 const holder = vi.hoisted(() => ({
   api: undefined as unknown as ApiClient,
@@ -246,6 +247,34 @@ describe("CreateScreen", () => {
 
     const me = await holder.api.getMe();
     expect(me.createdQuests[0].id).toBe(quest.id);
+  });
+
+  it("publishes a Run it back copy with its tips and origin, without the archived stop", async () => {
+    mutateDb((db) => {
+      db.stops.find((s) => s.id === "stop-amala-shitta")!.status = "archived";
+    });
+    draft().fill(runItBackDraft(await holder.api.getQuest("q-mine")));
+    renderWithProviders(<CreateScreen />);
+
+    expect(await screen.findByText("1 stop is no longer available")).toBeTruthy();
+    await waitFor(() => expect(routeItems()).toHaveLength(2));
+    expect(screen.getByLabelText("Quest name")).toHaveProperty("value", "Mainland snack crawl");
+    expect(screen.getByLabelText("Date and time")).toHaveProperty("value", "");
+    expect(screen.getByLabelText("WhatsApp group link (optional)")).toHaveProperty("value", "");
+    expect(screen.getByText("Ready: 2 stops, level 2.")).toBeTruthy();
+
+    fireEvent.click(publishButton());
+    await waitFor(() => expect(holder.push).toHaveBeenCalledTimes(1));
+    const id = vi.mocked(holder.push).mock.calls[0][0].replace("/quests/", "");
+    expect(id).not.toBe("q-mine");
+    const copy = await holder.api.getQuest(id);
+    expect(copy.basedOnQuestId).toBe("q-mine");
+    expect(copy.stops.map((s) => [s.stop.name, s.estTimeText, s.tip])).toEqual([
+      ["Tejuosho Market", "45 min", "Grab puff-puff to share while you walk the stalls."],
+      ["Jaekel House", "45 min", "Walk off the food on the old railway grounds."],
+    ]);
+    // Publishing clears the copy's extras with the rest of the draft.
+    expect(draft()).toMatchObject({ basedOnQuestId: null, routeStops: [], droppedStops: 0 });
   });
 
   it("shows the API's message when publishing fails validation", async () => {

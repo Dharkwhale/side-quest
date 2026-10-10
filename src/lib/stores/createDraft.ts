@@ -10,6 +10,7 @@ import {
   QUEST_BUDGETS,
   QUEST_VISIBILITIES,
   type QuestBudget,
+  type QuestStopInput,
   type QuestVisibility,
 } from "@/lib/api/types";
 import type { Category } from "@/lib/tokens";
@@ -31,15 +32,26 @@ export interface CreateDraftFields {
   duration: string;
   whatsappUrl: string;
   visibility: QuestVisibility;
+  /** Run it back: each copied stop's time and quest tip, used when it's in the route. */
+  routeStops: QuestStopInput[];
+  /** Run it back: the quest this draft was copied from. */
+  basedOnQuestId: string | null;
+  /** Run it back: archived stops left out of the copy, for the note on Create. */
+  droppedStops: number;
 }
 
 export type AddStopResult = "added" | "exists" | "full";
 
-/** Every field the details form edits; the route has its own actions. */
-export type DraftDetails = Omit<CreateDraftFields, "stopIds">;
+/** Every field the details form edits; the route and Run it back's fields have their own actions. */
+export type DraftDetails = Omit<
+  CreateDraftFields,
+  "stopIds" | "routeStops" | "basedOnQuestId" | "droppedStops"
+>;
 
 export interface CreateDraftState extends CreateDraftFields {
   setFields: (patch: Partial<DraftDetails>) => void;
+  /** Replaces the whole draft, e.g. with a Run it back copy. */
+  fill: (fields: CreateDraftFields) => void;
   addStop: (id: string) => AddStopResult;
   removeStop: (id: string) => void;
   /** Swaps the stop at index with the one before it. */
@@ -59,6 +71,9 @@ export const EMPTY_DRAFT: CreateDraftFields = {
   duration: "",
   whatsappUrl: "",
   visibility: "public",
+  routeStops: [],
+  basedOnQuestId: null,
+  droppedStops: 0,
 };
 
 // localStorage is user-editable, so the stored draft is parsed, not trusted.
@@ -76,6 +91,18 @@ const storedDraftSchema = z.object({
   whatsappUrl: z.string(),
   // Drafts saved before visibility existed fall back instead of being dropped.
   visibility: z.enum(QUEST_VISIBILITIES).catch("public"),
+  routeStops: z
+    .array(
+      z.object({
+        stopId: z.string().min(1),
+        estTimeText: z.string().max(20),
+        tip: z.string().max(140).nullable().optional(),
+      }),
+    )
+    .max(QUEST_STOPS_MAX)
+    .catch([]),
+  basedOnQuestId: z.string().min(1).nullable().catch(null),
+  droppedStops: z.number().int().min(0).max(QUEST_STOPS_MAX).catch(0),
 }) satisfies z.ZodType<CreateDraftFields>;
 
 /** The data part of the draft, without the actions. */
@@ -92,6 +119,7 @@ export const useCreateDraft = create<CreateDraftState>()(
     (set, get) => ({
       ...EMPTY_DRAFT,
       setFields: (patch) => set(patch),
+      fill: (fields) => set({ ...draftFields(fields) }),
       addStop: (id) => {
         const { stopIds } = get();
         if (stopIds.includes(id)) return "exists";

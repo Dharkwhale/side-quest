@@ -18,7 +18,7 @@ import {
   QUEST_BUDGETS,
   QUEST_VISIBILITIES,
   type CreateQuestInput,
-  type QuestDetail,
+  type QuestListItem,
   type QuestStopInput,
   type QuestBudget,
   type QuestStopView,
@@ -183,8 +183,19 @@ export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): 
   };
 }
 
-/** Prefill for Edit. Filled-in defaults show as blank, so they follow the new route. */
-export function fromQuest(quest: QuestDetail): QuestFormValues {
+/** The draft's route as API input: copied stops keep their time and tip; new ones get the default. */
+export function draftRouteInput(stopIds: string[], routeStops: QuestStopInput[]): QuestStopInput[] {
+  return stopIds.map(
+    (stopId) =>
+      routeStops.find((s) => s.stopId === stopId) ?? { stopId, estTimeText: DEFAULT_EST_TIME },
+  );
+}
+
+/**
+ * Prefill for Edit and Run it back. Filled-in defaults show as blank, so they
+ * follow the new route. Lists don't carry the WhatsApp link, so it's optional.
+ */
+export function fromQuest(quest: QuestListItem & { whatsappUrl?: string | null }): QuestFormValues {
   const blankIf = (value: string, fallback: string) => (value === fallback ? "" : value);
   return {
     title: quest.title,

@@ -7,7 +7,8 @@ import { useToast } from "@/components/candy/Toast";
 import { isApiError } from "@/lib/api/types";
 import { useCreateQuest } from "@/lib/queries/quests";
 import { useCreateDraft } from "@/lib/stores/createDraft";
-import { fromDraft, routeInput, toDraft, toQuestInput, type QuestFormValues } from "./questForm";
+import { draftRouteInput, fromDraft, toDraft, toQuestInput, type QuestFormValues } from "./questForm";
+import { droppedStopsNote } from "./runItBack";
 import { BuilderSkeleton } from "./BuilderSkeleton";
 import { QuestBuilder } from "./QuestBuilder";
 
@@ -38,12 +39,17 @@ function CreateForm() {
   const moveStopUp = useCreateDraft((s) => s.moveStopUp);
   const setFields = useCreateDraft((s) => s.setFields);
   const reset = useCreateDraft((s) => s.reset);
+  const droppedStops = useCreateDraft((s) => s.droppedStops);
   // Read once: after that the form owns the values and writes them back.
   const [defaultValues] = useState(() => fromDraft(useCreateDraft.getState()));
 
   async function publish(values: QuestFormValues, route: string[]) {
     try {
-      const quest = await create.mutateAsync(toQuestInput(values, routeInput(route)));
+      const { routeStops, basedOnQuestId } = useCreateDraft.getState();
+      const quest = await create.mutateAsync({
+        ...toQuestInput(values, draftRouteInput(route, routeStops)),
+        basedOnQuestId,
+      });
       reset();
       confetti();
       toast(PUBLISHED_MESSAGE);
@@ -56,7 +62,16 @@ function CreateForm() {
   }
 
   return (
-    <QuestBuilder
+    <>
+      {droppedStops > 0 && (
+        <p
+          role="status"
+          className="mb-3 rounded-candy-label border-3 border-white bg-card px-3.5 pt-2.5 pb-2 text-candy-md font-bold shadow-candy-edge"
+        >
+          <span aria-hidden="true">🚧</span> {droppedStopsNote(droppedStops)}
+        </p>
+      )}
+      <QuestBuilder
       stopIds={stopIds}
       onAddStop={addStop}
       onRemoveStop={removeStop}
@@ -66,6 +81,7 @@ function CreateForm() {
       submitLabel="Publish quest"
       submittingLabel="Publishing…"
       onSubmit={publish}
-    />
+      />
+    </>
   );
 }

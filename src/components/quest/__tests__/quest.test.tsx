@@ -106,6 +106,38 @@ describe("footerAction", () => {
   });
 });
 
+describe("footerAction once a quest has ended", () => {
+  const NOW = new Date(2026, 9, 10, 15, 0);
+  const yesterday = new Date(2026, 9, 9, 10, 0).toISOString();
+
+  it("offers Run it back on a quest whose date has passed, to anyone", async () => {
+    const quest = await holder.api.getQuest("q-food");
+    for (const view of [
+      { ...quest, scheduledAt: yesterday },
+      { ...quest, scheduledAt: yesterday, myStatus: "joined" as const },
+      { ...quest, scheduledAt: yesterday, isCreator: true, myStatus: "joined" as const },
+    ]) {
+      expect(footerAction(view, NOW)).toMatchObject({
+        kind: "run-it-back",
+        label: "Run it back",
+        ghost: false,
+        note: "This quest has ended. Run it back with a new date.",
+      });
+    }
+  });
+
+  it("offers Run it back once a self-paced quest is completed, and not before", async () => {
+    const quest = await holder.api.getQuest("q-photo");
+    expect(footerAction({ ...quest, myStatus: "joined" }, NOW).label).toBe("Leave quest");
+    expect(
+      footerAction({ ...quest, myStatus: "joined", myCompletedAt: yesterday }, NOW),
+    ).toMatchObject({
+      kind: "run-it-back",
+      note: "You finished this quest. Run it again with a new date.",
+    });
+  });
+});
+
 describe("footerAction for an invite-only quest", () => {
   it("offers its creator Share invite link", async () => {
     const quest = await holder.api.getQuest("q-squad");
