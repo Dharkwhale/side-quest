@@ -7,6 +7,8 @@ import { CATEGORIES } from "@/lib/tokens";
 
 export interface QuestCardProps {
   quest: QuestListItem;
+  /** My quests: check-in progress, or Completed once every stop is done. */
+  showProgress?: boolean;
 }
 
 const PILL = "rounded-full px-2.5 pt-0.75 pb-px text-candy-sm font-bold";
@@ -17,11 +19,13 @@ function areaRoute(quest: QuestListItem): string {
 }
 
 /** A Discover feed card, as in the prototype's card(). */
-export function QuestCard({ quest }: QuestCardProps) {
+export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
   const category = CATEGORIES[quest.category];
   const full = quest.cap !== null && quest.playerCount >= quest.cap;
   const players =
     quest.cap !== null ? `${quest.playerCount}/${quest.cap} players` : `${quest.playerCount} played`;
+  // Only verified check-ins count, as on the quest page.
+  const checkedIn = quest.myCheckIns.filter((c) => c.verified).length;
 
   return (
     <article
@@ -65,6 +69,16 @@ export function QuestCard({ quest }: QuestCardProps) {
         ) : (
           quest.myStatus === "joined" && <span className={`${PILL} bg-chip`}>✓ Joined</span>
         )}
+        {showProgress &&
+          (quest.myCompletedAt ? (
+            <span className={`${PILL} bg-status-ok text-status-ok-ink`}>✓ Completed</span>
+          ) : (
+            quest.myStatus === "joined" && (
+              <span className={`${PILL} bg-chip`}>
+                {checkedIn}/{quest.stops.length} stops
+              </span>
+            )
+          ))}
       </div>
 
       <div className="flex items-center justify-between gap-2.5">
