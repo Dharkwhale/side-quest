@@ -1,19 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CandyButton, CandyLink } from "@/components/candy/CandyButton";
 import { QuestCard } from "@/components/discover/QuestCard";
 import { QuestCardSkeletons } from "@/components/discover/QuestCardSkeleton";
 import type { QuestListItem } from "@/lib/api/types";
+import { splitMyQuests } from "@/lib/history";
 import { useMe } from "@/lib/queries/me";
 
 const NOTICE =
   "mb-4.5 rounded-candy-card border-3 border-white bg-card px-5 py-7 text-center shadow-candy-empty";
 const SECTION_TITLE = "mt-5 mb-2.5 text-candy-h2 font-extrabold";
 
-/** My quests: what you've built and what you've joined, as in mineView(). */
+/** My quests: what you've built, what you've joined and what's past, as in mineView(). */
 export function MyQuestsScreen() {
   const me = useMe();
+  // "Today" for the ended rule, fixed for the life of the screen.
+  const [now] = useState(() => new Date());
 
   if (me.isPending) {
     return (
@@ -39,16 +42,23 @@ export function MyQuestsScreen() {
     );
   }
 
+  const { created, joined, past } = splitMyQuests(me.data, now);
+
   return (
     <>
-      <Section title="Created by you" quests={me.data.createdQuests}>
+      <Section title="Created by you" quests={created}>
         <Empty icon="✏️" title="No quests built yet" href="/create" action="Create a quest">
           String stops from the quest map into your own route.
         </Empty>
       </Section>
-      <Section title="Joined" quests={me.data.joinedQuests}>
+      <Section title="Joined" quests={joined}>
         <Empty icon="🎒" title="Nothing joined yet" href="/discover" action="Browse quests">
           Browse Discover and join one that fits your weekend.
+        </Empty>
+      </Section>
+      <Section title="Past" quests={past} past>
+        <Empty icon="🏁" title="No past quests yet" href="/discover" action="Find a quest">
+          Quests you’ve finished will show up here.
         </Empty>
       </Section>
     </>
@@ -58,10 +68,12 @@ export function MyQuestsScreen() {
 function Section({
   title,
   quests,
+  past = false,
   children,
 }: {
   title: string;
   quests: QuestListItem[];
+  past?: boolean;
   /** The empty state. */
   children: ReactNode;
 }) {
@@ -69,7 +81,7 @@ function Section({
     <section>
       <h2 className={SECTION_TITLE}>{title}</h2>
       {quests.length > 0
-        ? quests.map((quest) => <QuestCard key={quest.id} quest={quest} showProgress />)
+        ? quests.map((quest) => <QuestCard key={quest.id} quest={quest} showProgress past={past} />)
         : children}
     </section>
   );

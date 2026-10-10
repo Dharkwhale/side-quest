@@ -1,14 +1,19 @@
+import type { ReactNode } from "react";
 import { CandyLink } from "@/components/candy/CandyButton";
 import { MiniMap } from "@/components/candy/MiniMap";
 import { categoryVars } from "@/components/candy/vars";
 import type { QuestListItem } from "@/lib/api/types";
-import { budgetShortLabel, formatQuestDate, levelStars } from "@/lib/format";
+import { budgetShortLabel, formatQuestDate, formatQuestDay, levelStars } from "@/lib/format";
 import { CATEGORIES } from "@/lib/tokens";
 
 export interface QuestCardProps {
   quest: QuestListItem;
   /** My quests: check-in progress, or Completed once every stop is done. */
   showProgress?: boolean;
+  /** My quests' Past section: Completed or Not completed, and a slot for Run it back. */
+  past?: boolean;
+  /** Shown before View quest on a past card. */
+  action?: ReactNode;
 }
 
 const PILL = "rounded-full px-2.5 pt-0.75 pb-px text-candy-sm font-bold";
@@ -18,8 +23,15 @@ function areaRoute(quest: QuestListItem): string {
   return [...new Set(quest.stops.map((s) => s.stop.areaName))].join(" → ");
 }
 
+function dateLine(quest: QuestListItem): string {
+  if (quest.scheduledAt) return formatQuestDate(quest.scheduledAt);
+  return quest.myCompletedAt
+    ? `Self-paced, finished ${formatQuestDay(quest.myCompletedAt)}`
+    : "Self-paced, any day";
+}
+
 /** A Discover feed card, as in the prototype's card(). */
-export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
+export function QuestCard({ quest, showProgress = false, past = false, action }: QuestCardProps) {
   const category = CATEGORIES[quest.category];
   const full = quest.cap !== null && quest.playerCount >= quest.cap;
   const players =
@@ -74,7 +86,14 @@ export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
         ) : (
           quest.myStatus === "joined" && <span className={`${PILL} bg-chip`}>✓ Joined</span>
         )}
-        {showProgress &&
+        {past ? (
+          quest.myCompletedAt ? (
+            <span className={`${PILL} bg-status-ok text-status-ok-ink`}>✓ Completed</span>
+          ) : (
+            <span className={`${PILL} bg-chip`}>Not completed</span>
+          )
+        ) : (
+          showProgress &&
           (quest.myCompletedAt ? (
             <span className={`${PILL} bg-status-ok text-status-ok-ink`}>✓ Completed</span>
           ) : (
@@ -83,19 +102,34 @@ export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
                 {checkedIn}/{quest.stops.length} stops
               </span>
             )
-          ))}
+          ))
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-2.5">
         <div className="text-candy-sm leading-[1.2] font-semibold text-muted">
-          {quest.scheduledAt ? formatQuestDate(quest.scheduledAt) : "Self-paced, any day"}
+          {dateLine(quest)}
           <br />
           by <b className="text-ink">{quest.isCreator ? "You" : quest.creator.name}</b>
         </div>
-        <CandyLink href={`/quests/${quest.id}`} aria-label={`View quest: ${quest.title}`}>
-          View quest
-        </CandyLink>
+        {!past && (
+          <CandyLink href={`/quests/${quest.id}`} aria-label={`View quest: ${quest.title}`}>
+            View quest
+          </CandyLink>
+        )}
       </div>
+      {past && (
+        <div className="mt-2.5 flex flex-wrap justify-end gap-2">
+          {action}
+          <CandyLink
+            href={`/quests/${quest.id}`}
+            variant="ghost"
+            aria-label={`View quest: ${quest.title}`}
+          >
+            View quest
+          </CandyLink>
+        </div>
+      )}
     </article>
   );
 }

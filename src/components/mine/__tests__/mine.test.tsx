@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
-import { clearMockQuests, resetMockDb } from "@/lib/api/mock/db";
+import { clearMockQuests, mutateDb, resetMockDb } from "@/lib/api/mock/db";
 import { MyQuestsScreen } from "../MyQuestsScreen";
 
 const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
@@ -75,10 +75,28 @@ describe("MyQuestsScreen", () => {
   it("shows Completed once every stop is verified", async () => {
     for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
     renderMine();
-    await section("Created by you");
+    // Finishing a self-paced quest ends it, so it moves to Past.
+    const past = await section("Past");
+    expect(past.getByRole("heading", { name: "Mainland snack crawl" })).toBeTruthy();
+    expect((await section("Created by you")).queryByRole("heading", { name: "Mainland snack crawl" })).toBeNull();
     const mine = await card("Mainland snack crawl");
     expect(mine.getByText("✓ Completed")).toBeTruthy();
+    expect(mine.getByText(/^Self-paced, finished /)).toBeTruthy();
     expect(mine.queryByText(/stops$/)).toBeNull();
+  });
+
+  it("moves a quest whose date has passed to Past as Not completed", async () => {
+    await holder.api.joinQuest("q-food");
+    mutateDb((db) => {
+      db.quests.find((q) => q.id === "q-food")!.scheduledAt = new Date(
+        Date.now() - 2 * 86_400_000,
+      ).toISOString();
+    });
+    renderMine();
+    const past = await section("Past");
+    expect(past.getByRole("heading", { name: "The Lagos food run" })).toBeTruthy();
+    expect((await card("The Lagos food run")).getByText("Not completed")).toBeTruthy();
+    expect((await section("Joined")).getByText("Nothing joined yet")).toBeTruthy();
   });
 
   it("lists joined quests with their progress", async () => {
@@ -90,13 +108,14 @@ describe("MyQuestsScreen", () => {
     expect(joined.getByText(`0/${quest.stops.length} stops`)).toBeTruthy();
   });
 
-  it("shows both empty states with no quests", async () => {
+  it("shows every empty state with no quests", async () => {
     clearMockQuests();
     renderMine();
     const created = await section("Created by you");
     expect(created.getByText("No quests built yet")).toBeTruthy();
     expect(created.getByRole("link", { name: "Create a quest" }).getAttribute("href")).toBe("/create");
     expect((await section("Joined")).getByText("Nothing joined yet")).toBeTruthy();
+    expect((await section("Past")).getByText("Quests you’ve finished will show up here.")).toBeTruthy();
   });
 
   it("offers Retry when loading fails", async () => {
