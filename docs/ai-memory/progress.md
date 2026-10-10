@@ -3,6 +3,97 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 6: Quest map and Suggest a stop (`feat/quest-map`)
+
+**Landed**
+- `src/lib/stores/createDraft.ts`: `useCreateDraft`, a Zustand store
+  persisted under `sq-create-draft` (version 1). It holds `stopIds` (max 6),
+  `title`, `description`, `category`, `scheduledAt` (a datetime-local
+  string), `selfPaced`, `cap`, `budget`, `duration` and `whatsappUrl`.
+  - `addStop` returns `"added" | "exists" | "full"`. The other actions are
+    `removeStop`, `moveStopUp` and `reset`.
+  - Milestone 7 builds Create on it.
+- `/map`: the page renders the title, then `src/components/map/`:
+  - `QuestMapScreen`: the subtitle with the stop count and "You discovered
+    N", the promo card, a gold "Suggest a stop" button, Your suggestions,
+    the WorldMap (with loading, error, empty and success states), and the
+    floating + button.
+  - `MySuggestions`: Waiting for review, "Approved, +50 QP" (green), or Not
+    added with the reason (red).
+  - `PlaceSheet` and its `stopCredit()`: "added by {APP_NAME}", "discovered
+    by @handle" or "discovered by you". Then the tip, the partner perk, the
+    quests using the stop as links (loading, error, empty), and "Use in a
+    new quest" or "Already in your route, open Create".
+  - `SuggestSheet`: React Hook Form with `createSuggestionSchema` (the same
+    schema the adapter uses). It has a live 0/140 counter, and maps
+    DUPLICATE and LIMIT_REACHED onto the form.
+- `areaName(id)` in `tokens.ts`. `SUGGESTION_QP` and
+  `MAX_PENDING_SUGGESTIONS` moved to `schemas.ts`; the adapter re-exports
+  them.
+- New tokens:
+  - colours: `--field`, `--field-ink`, `--err`, `--status-ok` and
+    `--status-no` (each with an `-ink`)
+  - type: `text-candy-promo`, `text-candy-fab`, `text-candy-sugg`
+  - radii: `rounded-candy-promo`, `rounded-candy-status`
+  - `shadow-candy-fab`
+- `scripts/map-screenshots.mjs [baseUrl]`: prototype vs app at 390 px,
+  light and dark, plus 12 flow checks (17 after the seed update):
+  - 27 nodes, 4 banners and the subtitle count
+  - the + button clears the nav
+  - "Use in a new quest" opens /create, and the draft survives a reload
+  - the duplicate's inline error
+  - a valid suggestion shows as Waiting and survives a reload
+
+  All pass on `next start`.
+- 209 tests in total (26 new); 213 after the seed update.
+
+**Decisions** (owner-approved in the plan)
+- **DUPLICATE messages are the UI copy.** They read "<name> is already on
+  the map" and "<name> is already in the review queue". The form shows
+  `error.message` under the name. **The phase-2 server must send the same
+  messages.**
+- LIMIT_REACHED shows a fixed form-level line: "You have 5 suggestions
+  waiting. Try again after they're reviewed." Any other error says
+  "Couldn't send your suggestion. Try again."
+- **Suggestion names are 3–40 characters** in the shared schema (it was
+  2–60).
+- The area select starts on "Choose an area" and must be picked. The
+  prototype pre-selects Ikorodu, which would send wrong data.
+- **The draft is parsed with Zod on rehydrate.** localStorage is
+  user-editable, so a bad blob gives the empty draft, and repeated stop ids
+  are dropped.
+- `getMe().suggestions` is newest first, so a new suggestion leads the
+  card.
+- "Use in a new quest" on a full route toasts "Your route already has 6
+  stops" and still opens Create, as in the prototype.
+- The suggest form's fields and checkbox stay light in dark mode
+  (`color-scheme: light`), as the prototype's do.
+- New folder `components/map/`, added to the CLAUDE.md folder map.
+
+**Seed update (owner request, same branch)**
+- **The mock db key is now `sq-mockdb-v3`.** `loadDb` deletes v1 and v2.
+- You have two reviewed suggestions:
+  - **Bogobiri House** (Ikoyi, art) was approved. It's a new live stop in
+    no quest, with `discoveredBy` set to you, so the map reads "You
+    discovered 1" and "found by you". Your 340 QP is now 290 starting plus
+    a +50 `suggestion` ledger row.
+  - **Tafawa Balewa Sq** was rejected as "Already a stop".
+- **New Afrika Shrine is credited to @tunde**, through an approved
+  `s-shrine` suggestion and a +50 QP row for him, so every `discoveredBy`
+  has an approval and a ledger entry behind it.
+- Seeded reviews have `reviewedBy: null`, because the seed has no admin
+  account.
+- Totals: 9 quests, **28 stops**, and 7 suggestions (4 pending). 213 tests;
+  the map script now runs 17 checks.
+
+**Known gaps**
+- `/create` is still the placeholder, so "Use in a new quest" lands on it.
+- The Dev pill overlaps the map's bottom-left corner (dev-only, as on
+  Discover).
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 7 (Create).
+
 ## Milestone 5: Quest detail and check-in (`feat/quest-detail`)
 
 **Landed**

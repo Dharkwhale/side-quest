@@ -5,6 +5,7 @@
 // testable whenever the app is opened.
 
 import { REGIONS, areaId, type Category } from "@/lib/tokens";
+import { SUGGESTION_QP } from "../schemas";
 import type {
   Area,
   PointsEntry,
@@ -12,6 +13,7 @@ import type {
   QuestPlayer,
   QuestStop,
   Region,
+  RejectReason,
   Stop,
   StopSuggestion,
 } from "../types";
@@ -309,6 +311,20 @@ const SUGGESTIONS: SeedSuggestion[] = [
   { key: "mamaput", name: "Mama put by my house", area: "Yaba", category: "food", reason: "Best rice.", userId: "u-chuks", hasVisited: false },
 ];
 
+type ReviewedSuggestion = SeedSuggestion & { daysAgo: number } & (
+    | { status: "approved"; icon: string; /** An existing seed stop; omit to create one. */ stopName?: string }
+    | { status: "rejected"; rejectReason: RejectReason }
+  );
+
+/** Suggestions already reviewed, so the quest map shows every status on seed data. */
+const REVIEWED_SUGGESTIONS: ReviewedSuggestion[] = [
+  // Tunde found the Shrine, so its sheet reads "discovered by @tunde".
+  { key: "shrine", name: "New Afrika Shrine", area: "Agidingbi", category: "random", reason: "Live Afrobeat into the night.", userId: "u-tunde", hasVisited: true, daysAgo: 6, status: "approved", icon: "🥁", stopName: "New Afrika Shrine" },
+  // Yours: approved (a new stop, "You discovered 1") and rejected.
+  { key: "bogobiri", name: "Bogobiri House", area: "Ikoyi", category: "art", reason: "Live music, art on every wall and a garden bar out back.", userId: CURRENT_USER_ID, hasVisited: true, daysAgo: 5, status: "approved", icon: "🎶" },
+  { key: "tbs", name: "Tafawa Balewa Sq", area: "Lagos Island", category: "photo", reason: "The horse statues at the gate make a great photo.", userId: CURRENT_USER_ID, hasVisited: true, daysAgo: 3, status: "rejected", rejectReason: "Already a stop" },
+];
+
 export function stopIdFor(name: string): string {
   return `stop-${areaId(name)}`;
 }
@@ -446,11 +462,68 @@ export function buildSeed(now: Date = new Date()): MockDb {
     reviewedAt: null,
   }));
 
-  // The prototype header's balance, as audited ledger rows.
+  // The prototype header's balance, as audited ledger rows. Your 340 QP
+  // includes the 50 for Bogobiri House, added below.
   const ledger: PointsEntry[] = [
     { id: "p-seed-xp", userId: CURRENT_USER_ID, kind: "xp", amount: 1280, reason: "Starting balance", refType: "seed", refId: null, createdAt: created },
-    { id: "p-seed-qp", userId: CURRENT_USER_ID, kind: "qp", amount: 340, reason: "Starting balance", refType: "seed", refId: null, createdAt: created },
+    { id: "p-seed-qp", userId: CURRENT_USER_ID, kind: "qp", amount: 340 - SUGGESTION_QP, reason: "Starting balance", refType: "seed", refId: null, createdAt: created },
   ];
+
+  // Reviewed suggestions, written as an approval or rejection would. The
+  // seed has no admin account, so reviewedBy stays null.
+  for (const seed of REVIEWED_SUGGESTIONS) {
+    const id = `s-${seed.key}`;
+    const reviewedAt = hoursAgo(now, 24 * seed.daysAgo);
+    let stopId: string | null = null;
+    if (seed.status === "approved") {
+      stopId = stopIdFor(seed.stopName ?? seed.name);
+      const existing = stops.get(stopId);
+      if (existing) {
+        existing.discoveredBy = seed.userId;
+      } else {
+        const [lat, lng] = AREA_CENTRES[seed.area]; // TODO: verify coordinates
+        stops.set(stopId, {
+          id: stopId,
+          name: seed.name,
+          areaId: areaId(seed.area),
+          category: seed.category,
+          icon: seed.icon,
+          tip: seed.reason,
+          lat,
+          lng,
+          status: "live",
+          discoveredBy: seed.userId,
+          isPartner: false,
+          partnerPerk: null,
+          createdAt: reviewedAt,
+        });
+      }
+      ledger.push({
+        id: `p-${seed.key}`,
+        userId: seed.userId,
+        kind: "qp",
+        amount: SUGGESTION_QP,
+        reason: `${seed.name} was added to the map`,
+        refType: "suggestion",
+        refId: id,
+        createdAt: reviewedAt,
+      });
+    }
+    suggestions.push({
+      id,
+      userId: seed.userId,
+      name: seed.name,
+      areaId: areaId(seed.area),
+      category: seed.category,
+      reason: seed.reason,
+      hasVisited: seed.hasVisited,
+      status: seed.status,
+      rejectReason: seed.status === "rejected" ? seed.rejectReason : null,
+      stopId,
+      reviewedBy: null,
+      reviewedAt,
+    });
+  }
 
   return {
     version: 1,

@@ -60,6 +60,8 @@ src/
 │   │                    QuestCard, QuestCardSkeleton
 │   ├── quest/           quest page: QuestDetailScreen, QuestHero,
 │   │                    QuestFooter, StopSheet, TrophySheet
+│   ├── map/             quest map: QuestMapScreen, MySuggestions,
+│   │                    PlaceSheet, SuggestSheet
 │   ├── admin/           admin-only UI
 │   └── dev/             dev-only UI
 ├── lib/

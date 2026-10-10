@@ -99,6 +99,15 @@ export function areaId(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/** The display name for an area id, or "" for an unknown id. */
+export function areaName(id: string): string {
+  for (const region of REGIONS) {
+    const name = region.areas.find((a) => areaId(a) === id);
+    if (name) return name;
+  }
+  return "";
+}
+
 /** Icons an admin can pick for a stop. */
 export const STOP_ICONS = [
   "📍", "🍲", "🍢", "🛒", "🎨", "🏛️", "🌳", "🏖️",

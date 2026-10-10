@@ -22,6 +22,12 @@ export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
 export const QUEST_CAP_MIN = 2;
 export const QUEST_CAP_MAX = 30;
+/** QP paid to the suggester when their stop is approved (PRD points table). */
+export const SUGGESTION_QP = 50;
+/** Pending suggestions a player may have at once. */
+export const MAX_PENDING_SUGGESTIONS = 5;
+export const SUGGESTION_NAME_MIN = 3;
+export const SUGGESTION_NAME_MAX = 40;
 export const SUGGESTION_REASON_MIN = 10;
 export const SUGGESTION_REASON_MAX = 140;
 export const WHATSAPP_URL_PATTERN = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+$/;
@@ -96,8 +102,12 @@ export const checkInSchema = z
   ) satisfies z.ZodType<CheckInInput>;
 
 export const createSuggestionSchema = z.object({
-  name: z.string().trim().min(2).max(60),
-  areaId: z.string().min(1),
+  name: z
+    .string()
+    .trim()
+    .min(SUGGESTION_NAME_MIN, "Enter the place name")
+    .max(SUGGESTION_NAME_MAX, `At most ${SUGGESTION_NAME_MAX} characters`),
+  areaId: z.string().min(1, "Pick an area"),
   category: categorySchema,
   reason: z
     .string()
