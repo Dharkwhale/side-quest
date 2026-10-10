@@ -65,13 +65,17 @@ src/
 │   ├── create/          Create and Edit: CreateScreen, EditQuestScreen,
 │   │                    QuestBuilder, RouteCard, StopPicker, questForm
 │   ├── mine/            My quests: MyQuestsScreen
-│   ├── admin/           admin-only UI
+│   ├── admin/           admin-only UI: AdminShell, AdminDrawer, StopEditor,
+│   │                    ReviewQueue, StopsScreen, QuestsScreen, CheckInsScreen
 │   └── dev/             dev-only UI
 ├── lib/
 │   ├── api/             types.ts, client.ts, mock/, http/ (later)
 │   ├── queries/         TanStack Query hooks, one file per resource
 │   ├── stores/          Zustand stores
 │   ├── geo/             useCheckIn (GPS check-in)
+│   ├── auth/            role.ts (resolveRole, the one role rule) and
+│   │                    requireAdmin (server layout check)
+│   ├── a11y/            useFocusTrap for sheets, drawers and menus
 │   ├── share.ts         share sheet with copy-link fallback
 │   ├── tokens.ts        category colours and design tokens
 │   └── devtools.ts      devToolsEnabled flag
