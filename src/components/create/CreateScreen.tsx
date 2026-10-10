@@ -7,9 +7,9 @@ import { useToast } from "@/components/candy/Toast";
 import { isApiError } from "@/lib/api/types";
 import { useCreateQuest } from "@/lib/queries/quests";
 import { useCreateDraft } from "@/lib/stores/createDraft";
-import { QuestBuilder } from "./QuestBuilder";
 import { fromDraft, routeInput, toDraft, toQuestInput, type QuestFormValues } from "./questForm";
-import { CARD } from "./styles";
+import { BuilderSkeleton } from "./BuilderSkeleton";
+import { QuestBuilder } from "./QuestBuilder";
 
 export const PUBLISHED_MESSAGE = "Quest published";
 
@@ -25,7 +25,7 @@ export function CreateScreen() {
     () => true,
     () => false,
   );
-  return mounted ? <CreateForm /> : <CreateSkeleton />;
+  return mounted ? <CreateForm /> : <BuilderSkeleton label="Loading your draft" />;
 }
 
 function CreateForm() {
@@ -67,22 +67,5 @@ function CreateForm() {
       submittingLabel="Publishing…"
       onSubmit={publish}
     />
-  );
-}
-
-function CreateSkeleton() {
-  return (
-    <div aria-busy="true">
-      <p role="status" className="sr-only">
-        Loading your draft
-      </p>
-      {["h-28", "h-72", "h-96"].map((height) => (
-        <div
-          key={height}
-          aria-hidden="true"
-          className={`${CARD} ${height} motion-safe:animate-pulse`}
-        />
-      ))}
-    </div>
   );
 }
