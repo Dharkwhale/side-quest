@@ -1,4 +1,4 @@
-export { CandyButton, type CandyButtonProps } from "./CandyButton";
+export { CandyButton, CandyLink, type CandyButtonProps, type CandyLinkProps } from "./CandyButton";
 export { CandyNode, type CandyNodeProps, type CandyNodeVariant } from "./CandyNode";
 export { CandyRoad, type CandyRoadProps } from "./CandyRoad";
 export { Chip, type ChipProps } from "./Chip";

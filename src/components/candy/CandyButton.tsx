@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties } from "react";
+import Link, { type LinkProps } from "next/link";
 import type { Category } from "@/lib/tokens";
 import { categoryVars } from "./vars";
 
-export interface CandyButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface CandyStyleProps {
   /** primary: category colour (purple by default). ghost: pale chip colour. gold: QP / suggest actions. */
   variant?: "primary" | "ghost" | "gold";
   /** small for inline actions, normal, or big (full width, for footers and forms). */
@@ -11,8 +12,18 @@ export interface CandyButtonProps extends ButtonHTMLAttributes<HTMLButtonElement
   category?: Category;
 }
 
+export interface CandyButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    CandyStyleProps {}
+
+export interface CandyLinkProps
+  extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">,
+    CandyStyleProps {
+  href: LinkProps["href"];
+}
+
 const BASE =
-  "rounded-full border-none font-extrabold transition-transform duration-75 active:translate-y-0.75 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0";
+  "inline-block rounded-full border-none text-center font-extrabold no-underline transition-transform duration-75 active:translate-y-0.75 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0";
 
 const VARIANT = {
   primary: "bg-[var(--c,var(--purple))] text-white shadow-candy-btn text-shadow-candy-btn",
@@ -26,27 +37,51 @@ const SIZE = {
   big: "w-full px-5 pt-3.5 pb-2.75 text-candy-xl",
 } as const;
 
+function candyStyle({ variant = "primary", size = "normal", category }: CandyStyleProps) {
+  const vars: CSSProperties =
+    variant === "gold"
+      ? ({ "--d": "var(--gold-d)" } as CSSProperties)
+      : variant === "primary" && category
+        ? categoryVars(category)
+        : {};
+  return { className: `${BASE} ${VARIANT[variant]} ${SIZE[size]}`, vars };
+}
+
 /** The pill-shaped candy button that presses down 3 px on tap. */
 export function CandyButton({
-  variant = "primary",
-  size = "normal",
+  variant,
+  size,
   category,
   className = "",
   style,
   type = "button",
   ...rest
 }: CandyButtonProps) {
-  const vars =
-    variant === "gold"
-      ? { "--d": "var(--gold-d)" }
-      : variant === "primary" && category
-        ? categoryVars(category)
-        : {};
+  const candy = candyStyle({ variant, size, category });
   return (
     <button
       type={type}
-      className={`${BASE} ${VARIANT[variant]} ${SIZE[size]} ${className}`}
-      style={{ ...vars, ...style }}
+      className={`${candy.className} ${className}`}
+      style={{ ...candy.vars, ...style }}
+      {...rest}
+    />
+  );
+}
+
+/** A link that looks like a CandyButton, for actions that navigate. */
+export function CandyLink({
+  variant,
+  size,
+  category,
+  className = "",
+  style,
+  ...rest
+}: CandyLinkProps) {
+  const candy = candyStyle({ variant, size, category });
+  return (
+    <Link
+      className={`${candy.className} ${className}`}
+      style={{ ...candy.vars, ...style }}
       {...rest}
     />
   );
