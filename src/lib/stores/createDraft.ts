@@ -1,0 +1,108 @@
+// The Create quest draft, persisted so a refresh doesn't lose it (PRD:
+// Create quest). The quest map's "Use in a new quest" adds stops here;
+// the Create screen reads and edits the rest.
+
+import { z } from "zod";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { categorySchema, QUEST_STOPS_MAX } from "@/lib/api/schemas";
+import type { Category } from "@/lib/tokens";
+
+export const CREATE_DRAFT_KEY = "sq-create-draft";
+
+export interface CreateDraftFields {
+  /** Route order; at most QUEST_STOPS_MAX, no repeats. */
+  stopIds: string[];
+  title: string;
+  description: string;
+  category: Category;
+  /** A datetime-local value; "" while unset. Ignored when selfPaced. */
+  scheduledAt: string;
+  selfPaced: boolean;
+  /** null means no player limit. */
+  cap: number | null;
+  budget: string;
+  duration: string;
+  whatsappUrl: string;
+}
+
+export type AddStopResult = "added" | "exists" | "full";
+
+export interface CreateDraftState extends CreateDraftFields {
+  addStop: (id: string) => AddStopResult;
+  removeStop: (id: string) => void;
+  /** Swaps the stop at index with the one before it. */
+  moveStopUp: (index: number) => void;
+  reset: () => void;
+}
+
+export const EMPTY_DRAFT: CreateDraftFields = {
+  stopIds: [],
+  title: "",
+  description: "",
+  category: "food",
+  scheduledAt: "",
+  selfPaced: false,
+  cap: null,
+  budget: "",
+  duration: "",
+  whatsappUrl: "",
+};
+
+// localStorage is user-editable, so the stored draft is parsed, not trusted.
+const storedDraftSchema = z.object({
+  stopIds: z.array(z.string().min(1)).max(QUEST_STOPS_MAX),
+  title: z.string(),
+  description: z.string(),
+  category: categorySchema,
+  scheduledAt: z.string(),
+  selfPaced: z.boolean(),
+  cap: z.number().int().nullable(),
+  budget: z.string(),
+  duration: z.string(),
+  whatsappUrl: z.string(),
+}) satisfies z.ZodType<CreateDraftFields>;
+
+/** The data part of the draft, without the actions. */
+export function draftFields(state: CreateDraftFields): CreateDraftFields {
+  const fields = {} as Record<keyof CreateDraftFields, unknown>;
+  for (const key of Object.keys(EMPTY_DRAFT) as (keyof CreateDraftFields)[]) {
+    fields[key] = state[key];
+  }
+  return fields as CreateDraftFields;
+}
+
+export const useCreateDraft = create<CreateDraftState>()(
+  persist(
+    (set, get) => ({
+      ...EMPTY_DRAFT,
+      addStop: (id) => {
+        const { stopIds } = get();
+        if (stopIds.includes(id)) return "exists";
+        if (stopIds.length >= QUEST_STOPS_MAX) return "full";
+        set({ stopIds: [...stopIds, id] });
+        return "added";
+      },
+      removeStop: (id) => set({ stopIds: get().stopIds.filter((s) => s !== id) }),
+      moveStopUp: (index) => {
+        const stopIds = [...get().stopIds];
+        if (index <= 0 || index >= stopIds.length) return;
+        [stopIds[index - 1], stopIds[index]] = [stopIds[index], stopIds[index - 1]];
+        set({ stopIds });
+      },
+      reset: () => set({ ...EMPTY_DRAFT }),
+    }),
+    {
+      name: CREATE_DRAFT_KEY,
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state): CreateDraftFields => draftFields(state),
+      merge: (persisted, current) => {
+        const parsed = storedDraftSchema.safeParse(persisted);
+        if (!parsed.success) return current;
+        // Repeats would break the route; keep the first of each.
+        return { ...current, ...parsed.data, stopIds: [...new Set(parsed.data.stopIds)] };
+      },
+    },
+  ),
+);
