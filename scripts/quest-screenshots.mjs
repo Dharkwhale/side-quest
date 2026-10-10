@@ -134,7 +134,7 @@ check(true, "completion survives a reload");
 await page.goto(`${BASE}/quests/q-date`);
 await footer("Join waitlist").click();
 await footer("Leave waitlist").waitFor();
-check(await page.getByText("4 of 4 spots taken").isVisible(), "Date night is full and offers the waitlist");
+check(await page.getByText("4 of 4 players").isVisible(), "Date night is full and offers the waitlist");
 
 await page.goto(`${BASE}/quests/q-food`);
 await stop(1).click();
