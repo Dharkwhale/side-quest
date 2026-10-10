@@ -69,6 +69,11 @@ export function currentRole(): Role {
   return cookie?.slice(MOCK_ROLE_COOKIE.length + 1) === "admin" ? "admin" : "player";
 }
 
+/** Sets the dev-only role cookie for a year. Callers reload afterwards. */
+export function setMockRole(role: Role): void {
+  document.cookie = `${MOCK_ROLE_COOKIE}=${role}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+}
+
 // The level curve is shared with the header's XP bar.
 export { levelForXp };
 
