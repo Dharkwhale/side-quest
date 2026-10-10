@@ -4,7 +4,8 @@ import { MOCK_ROLE_COOKIE } from "@/lib/api/mock/adapter";
 import { DevMenu } from "../DevMenu";
 
 const reset = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api/mock/db", () => ({ resetMockDb: reset }));
+const clear = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/mock/db", () => ({ resetMockDb: reset, clearMockQuests: clear }));
 
 beforeEach(() => {
   // jsdom can't reload; it reports "not implemented" on the console.
@@ -16,6 +17,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   reset.mockClear();
+  clear.mockClear();
 });
 
 const toggle = () => screen.getByRole("button", { name: "🛠 Dev" });
@@ -43,5 +45,13 @@ describe("DevMenu", () => {
     fireEvent.click(toggle());
     fireEvent.click(screen.getByRole("button", { name: "♻️ Reset mock data" }));
     expect(reset).toHaveBeenCalledOnce();
+  });
+
+  it("clears all quests", () => {
+    render(<DevMenu />);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole("button", { name: "🧹 Clear all quests" }));
+    expect(clear).toHaveBeenCalledOnce();
+    expect(reset).not.toHaveBeenCalled();
   });
 });

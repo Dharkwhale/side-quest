@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { currentRole, setMockRole } from "@/lib/api/mock/adapter";
-import { resetMockDb } from "@/lib/api/mock/db";
+import { clearMockQuests, resetMockDb } from "@/lib/api/mock/db";
 import type { Role } from "@/lib/api/types";
 
 const ROLES: Role[] = ["player", "admin"];
@@ -11,8 +11,8 @@ const OPTION =
   "tap-target rounded-full px-3 pt-1 pb-0.5 text-candy-sm font-bold aria-pressed:bg-purple aria-pressed:text-white bg-chip text-ink";
 
 /**
- * Dev-only floating menu: switch the mock role cookie or reset the mock
- * data. Both reload so every screen starts from the new state. The root
+ * Dev-only floating menu: switch the mock role cookie, clear every quest
+ * (to see empty states) or reset the mock data. Each reloads so every screen starts from the new state. The root
  * layout renders it only when devToolsEnabled is true.
  */
 export function DevMenu() {
@@ -49,6 +49,11 @@ export function DevMenu() {
     window.location.reload();
   }
 
+  function clearQuests() {
+    clearMockQuests();
+    window.location.reload();
+  }
+
   // Read only once open, so the server render never depends on the cookie.
   const role = open ? currentRole() : null;
 
@@ -76,9 +81,14 @@ export function DevMenu() {
               </button>
             ))}
           </div>
-          <button type="button" className={`${OPTION} w-full`} onClick={reset}>
-            ♻️ Reset mock data
-          </button>
+          <div className="flex flex-col gap-2">
+            <button type="button" className={`${OPTION} w-full`} onClick={clearQuests}>
+              🧹 Clear all quests
+            </button>
+            <button type="button" className={`${OPTION} w-full`} onClick={reset}>
+              ♻️ Reset mock data
+            </button>
+          </div>
         </div>
       )}
       <button
