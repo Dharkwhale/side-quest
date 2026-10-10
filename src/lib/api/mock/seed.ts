@@ -451,6 +451,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
       durationText: seed.durationText,
       whatsappUrl: seed.whatsapp ? DEMO_WHATSAPP_URL : null,
       visibility: seed.visibility ?? "public",
+      basedOnQuestId: null,
       hidden: false,
       createdAt,
     });

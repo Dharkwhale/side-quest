@@ -145,6 +145,8 @@ export interface Quest {
   durationText: string;
   whatsappUrl: string | null;
   visibility: QuestVisibility;
+  /** The quest this one was copied from with Run it back; null for an original. */
+  basedOnQuestId: string | null;
   hidden: boolean;
   createdAt: IsoDate;
 }
@@ -316,12 +318,14 @@ export interface CreateQuestInput {
   durationText: string;
   whatsappUrl: string | null;
   visibility: QuestVisibility;
+  /** Set when the draft came from Run it back. */
+  basedOnQuestId?: string | null;
   /** 2–6 live stops, in route order. */
   stops: QuestStopInput[];
 }
 
-/** PATCH /api/quests/:id. */
-export type UpdateQuestInput = Partial<CreateQuestInput>;
+/** PATCH /api/quests/:id. A quest's origin never changes after publish. */
+export type UpdateQuestInput = Partial<Omit<CreateQuestInput, "basedOnQuestId">>;
 
 /** POST /api/quests/:id/join. */
 export interface JoinQuestInput {

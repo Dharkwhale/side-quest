@@ -91,7 +91,10 @@ const questFields = {
     ),
 };
 
-export const createQuestSchema = z.object(questFields) satisfies z.ZodType<CreateQuestInput>;
+export const createQuestSchema = z.object({
+  ...questFields,
+  basedOnQuestId: z.string().min(1).nullable().optional(),
+}) satisfies z.ZodType<CreateQuestInput>;
 
 export const updateQuestSchema = z
   .object(questFields)
