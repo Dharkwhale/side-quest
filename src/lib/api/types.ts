@@ -106,6 +106,15 @@ export interface QuestStop {
   tip: string | null;
 }
 
+/**
+ * Invite-only quests never list on Discover or stop details, but open and
+ * join normally by their link. Not in the PRD data model yet; the backend
+ * schema needs quests.visibility.
+ */
+export const QUEST_VISIBILITIES = ["public", "invite_only"] as const;
+
+export type QuestVisibility = (typeof QUEST_VISIBILITIES)[number];
+
 export interface Quest {
   id: string;
   creatorId: string;
@@ -115,11 +124,12 @@ export interface Quest {
   level: number;
   /** null means self-paced. */
   scheduledAt: IsoDate | null;
-  /** null means no player limit. */
+  /** null means no player limit. The creator counts toward it. */
   cap: number | null;
   budgetText: string;
   durationText: string;
   whatsappUrl: string | null;
+  visibility: QuestVisibility;
   hidden: boolean;
   createdAt: IsoDate;
 }
@@ -290,6 +300,7 @@ export interface CreateQuestInput {
   budgetText: string;
   durationText: string;
   whatsappUrl: string | null;
+  visibility: QuestVisibility;
   /** 2–6 live stops, in route order. */
   stops: QuestStopInput[];
 }

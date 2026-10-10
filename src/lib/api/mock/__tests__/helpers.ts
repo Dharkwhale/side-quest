@@ -28,6 +28,7 @@ export function questInput(overrides: Partial<CreateQuestInput> = {}): CreateQue
     budgetText: "₦5k",
     durationText: "3 hrs",
     whatsappUrl: null,
+    visibility: "public",
     stops: [
       { stopId: "stop-tejuosho-market", estTimeText: "1 hr" },
       { stopId: "stop-amala-shitta", estTimeText: "1 hr" },

@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 import {
+  QUEST_VISIBILITIES,
   REJECT_REASONS,
   type ApproveSuggestionInput,
   type CheckInInput,
@@ -78,6 +79,7 @@ const questFields = {
     .trim()
     .regex(WHATSAPP_URL_PATTERN, "Use a chat.whatsapp.com invite link")
     .nullable(),
+  visibility: z.enum(QUEST_VISIBILITIES),
   stops: z
     .array(questStopSchema)
     .min(QUEST_STOPS_MIN, `Pick at least ${QUEST_STOPS_MIN} stops`)

@@ -12,6 +12,7 @@ import type {
   Quest,
   QuestPlayer,
   QuestStop,
+  QuestVisibility,
   Region,
   RejectReason,
   Stop,
@@ -96,6 +97,8 @@ type SeedQuest = {
   /** [days from today, hour, minute], or null for self-paced. */
   when: [days: number, hour: number, minute: number] | null;
   whatsapp: boolean;
+  /** Public unless set. */
+  visibility?: QuestVisibility;
   stops: SeedStop[];
 };
 
@@ -286,6 +289,28 @@ const QUESTS: SeedQuest[] = [
       { name: "Jaekel House", area: "Ebute Metta", icon: "🏚️", time: "45 min", tip: "Walk off the food on the old railway grounds." },
     ],
   },
+  // Invite only, by You, with nobody else on it yet: it stays off Discover,
+  // shows Share invite link, and Edit can still switch it to Public.
+  {
+    key: "squad",
+    category: "beach",
+    title: "Birthday beach squad",
+    level: 3,
+    creatorId: CURRENT_USER_ID,
+    description: "Friends only. Boat across, swim at Tarkwa, then sunset at Landmark.",
+    durationText: "6 hrs",
+    budgetText: "₦15k–₦25k",
+    joined: 1,
+    cap: 8,
+    when: [4, 9, 0],
+    whatsapp: false,
+    visibility: "invite_only",
+    stops: [
+      { name: "Five Cowries Terminal", area: "Ikoyi", icon: "⛴️", time: "30 min", tip: "Meet at the jetty by 9. Cake comes with us." },
+      { name: "Tarkwa Bay", area: "Lagos Harbour", icon: "🏝️", time: "3 hrs", tip: "Swim, eat, sing badly." },
+      { name: "Landmark Beach", area: "Oniru", icon: "🌅", time: "2 hrs", tip: "Back on land for sunset." },
+    ],
+  },
 ];
 
 /** Partner stops and their perks, so the perk box shows on seed data. */
@@ -414,6 +439,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
       budgetText: seed.budgetText,
       durationText: seed.durationText,
       whatsappUrl: seed.whatsapp ? DEMO_WHATSAPP_URL : null,
+      visibility: seed.visibility ?? "public",
       hidden: false,
       createdAt,
     });

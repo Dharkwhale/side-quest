@@ -14,11 +14,13 @@ import {
   WHATSAPP_URL_PATTERN,
   categorySchema,
 } from "@/lib/api/schemas";
-import type {
-  CreateQuestInput,
-  QuestDetail,
-  QuestStopInput,
-  QuestStopView,
+import {
+  QUEST_VISIBILITIES,
+  type CreateQuestInput,
+  type QuestDetail,
+  type QuestStopInput,
+  type QuestStopView,
+  type QuestVisibility,
 } from "@/lib/api/types";
 import type { CreateDraftFields, DraftDetails } from "@/lib/stores/createDraft";
 import { CATEGORIES, type Category } from "@/lib/tokens";
@@ -40,6 +42,7 @@ export interface QuestFormValues {
   budget: string;
   duration: string;
   whatsappUrl: string;
+  visibility: QuestVisibility;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -88,6 +91,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
           (url) => url === "" || WHATSAPP_URL_PATTERN.test(url),
           "Use a WhatsApp group invite link: https://chat.whatsapp.com/…",
         ),
+      visibility: z.enum(QUEST_VISIBILITIES),
     })
     .superRefine((values, ctx) => {
       if (values.selfPaced) return;
@@ -165,6 +169,7 @@ export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): 
     budgetText: values.budget.trim() || DEFAULT_BUDGET,
     durationText: values.duration.trim() || DEFAULT_DURATION,
     whatsappUrl: values.whatsappUrl.trim() || null,
+    visibility: values.visibility,
     stops,
   };
 }
@@ -182,6 +187,7 @@ export function fromQuest(quest: QuestDetail): QuestFormValues {
     budget: blankIf(quest.budgetText, DEFAULT_BUDGET),
     duration: blankIf(quest.durationText, DEFAULT_DURATION),
     whatsappUrl: quest.whatsappUrl ?? "",
+    visibility: quest.visibility,
   };
 }
 
@@ -197,6 +203,7 @@ export function fromDraft(draft: CreateDraftFields): QuestFormValues {
     budget: draft.budget,
     duration: draft.duration,
     whatsappUrl: draft.whatsappUrl,
+    visibility: draft.visibility,
   };
 }
 
@@ -213,5 +220,6 @@ export function toDraft(values: QuestFormValues): DraftDetails {
     budget: values.budget,
     duration: values.duration,
     whatsappUrl: values.whatsappUrl,
+    visibility: values.visibility,
   };
 }

@@ -29,6 +29,7 @@ const VALID: QuestFormValues = {
   budget: "",
   duration: "",
   whatsappUrl: "",
+  visibility: "public",
 };
 
 function errors(values: Partial<QuestFormValues>, keep?: string) {
@@ -128,11 +129,12 @@ describe("toQuestInput", () => {
       budgetText: "Not set",
       durationText: "Flexible",
       whatsappUrl: null,
+      visibility: "public",
     });
     expect(createQuestSchema.safeParse(input).success).toBe(true);
   });
 
-  it("drops the date and spots when self-paced", () => {
+  it("drops the date and max players when self-paced", () => {
     const input = toQuestInput({ ...VALID, selfPaced: true }, stops);
     expect(input.scheduledAt).toBeNull();
     expect(input.cap).toBeNull();
@@ -140,8 +142,10 @@ describe("toQuestInput", () => {
 });
 
 describe("draft and quest conversions", () => {
-  it("starts an empty draft at 6 spots and round-trips it", () => {
+  it("starts an empty draft public at 6 players and round-trips it", () => {
     const values = fromDraft(EMPTY_DRAFT);
+    expect(values.visibility).toBe("public");
+    expect(toDraft({ ...values, visibility: "invite_only" }).visibility).toBe("invite_only");
     expect(values.cap).toBe("6");
     expect(toDraft({ ...values, cap: "" }).cap).toBeNull();
     expect(toDraft({ ...values, cap: "12" }).cap).toBe(12);
@@ -157,6 +161,7 @@ describe("draft and quest conversions", () => {
       budgetText: "₦5k",
       durationText: "3 hrs",
       whatsappUrl: null,
+      visibility: "invite_only",
       stops: [],
     } as unknown as QuestDetail;
     expect(fromQuest(quest)).toEqual({
@@ -169,6 +174,7 @@ describe("draft and quest conversions", () => {
       budget: "₦5k",
       duration: "3 hrs",
       whatsappUrl: "",
+      visibility: "invite_only",
     });
     expect(fromQuest({ ...quest, scheduledAt: null }).selfPaced).toBe(true);
   });

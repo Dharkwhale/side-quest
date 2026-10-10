@@ -6,6 +6,7 @@ import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { categorySchema, QUEST_STOPS_MAX } from "@/lib/api/schemas";
+import { QUEST_VISIBILITIES, type QuestVisibility } from "@/lib/api/types";
 import type { Category } from "@/lib/tokens";
 
 export const CREATE_DRAFT_KEY = "sq-create-draft";
@@ -24,6 +25,7 @@ export interface CreateDraftFields {
   budget: string;
   duration: string;
   whatsappUrl: string;
+  visibility: QuestVisibility;
 }
 
 export type AddStopResult = "added" | "exists" | "full";
@@ -51,6 +53,7 @@ export const EMPTY_DRAFT: CreateDraftFields = {
   budget: "",
   duration: "",
   whatsappUrl: "",
+  visibility: "public",
 };
 
 // localStorage is user-editable, so the stored draft is parsed, not trusted.
@@ -65,6 +68,8 @@ const storedDraftSchema = z.object({
   budget: z.string(),
   duration: z.string(),
   whatsappUrl: z.string(),
+  // Drafts saved before this field existed fall back instead of being dropped.
+  visibility: z.enum(QUEST_VISIBILITIES).catch("public"),
 }) satisfies z.ZodType<CreateDraftFields>;
 
 /** The data part of the draft, without the actions. */

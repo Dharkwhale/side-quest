@@ -152,3 +152,58 @@ describe("getQuests", () => {
     expect(ids).not.toContain("q-beach");
   });
 });
+
+describe("invite-only quests", () => {
+  /** Makes Tolu's art day invite-only, so You can try it as an outsider. */
+  function inviteOnly(id = "q-art") {
+    mutateDb((db) => {
+      db.quests.find((q) => q.id === id)!.visibility = "invite_only";
+    });
+  }
+
+  it("never list on Discover, with or without a category filter", async () => {
+    inviteOnly();
+    expect((await api.getQuests()).map((q) => q.id)).not.toContain("q-art");
+    expect(await api.getQuests({ category: "art" })).toEqual([]);
+    // The seeded one by You stays off too.
+    expect((await api.getQuests()).map((q) => q.id)).not.toContain("q-squad");
+  });
+
+  it("never list on a stop's quests", async () => {
+    inviteOnly();
+    const stop = await api.getStop("stop-nike-art-gallery");
+    expect(stop.quests.map((q) => q.id)).not.toContain("q-art");
+  });
+
+  it("open by id and join normally", async () => {
+    inviteOnly();
+    const quest = await api.getQuest("q-art");
+    expect(quest).toMatchObject({ id: "q-art", visibility: "invite_only", myStatus: "none" });
+    const joined = await api.joinQuest("q-art");
+    expect(joined).toMatchObject({ myStatus: "joined", playerCount: 10 });
+  });
+
+  it("stay in My quests for their creator", async () => {
+    const me = await api.getMe();
+    expect(me.createdQuests.map((q) => [q.id, q.visibility])).toContainEqual([
+      "q-squad",
+      "invite_only",
+    ]);
+  });
+
+  it("are created from the body, and Edit can make them public", async () => {
+    const quest = await api.createQuest(questInput({ visibility: "invite_only" }));
+    expect(quest.visibility).toBe("invite_only");
+    expect((await api.getQuests()).map((q) => q.id)).not.toContain(quest.id);
+
+    await api.updateQuest(quest.id, { visibility: "public" });
+    expect((await api.getQuests()).map((q) => q.id)).toContain(quest.id);
+  });
+
+  it("rejects an unknown visibility", async () => {
+    await expectCode(
+      api.createQuest(questInput({ visibility: "secret" as never })),
+      "VALIDATION",
+    );
+  });
+});

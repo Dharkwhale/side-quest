@@ -69,6 +69,14 @@ describe("useCreateDraft", () => {
     expect(draft().category).toBe("beach");
   });
 
+  it("loads a draft saved before visibility existed as public", async () => {
+    const older: Partial<typeof EMPTY_DRAFT> = { ...EMPTY_DRAFT, title: "Old draft" };
+    delete older.visibility;
+    await rehydrateFrom(JSON.stringify({ state: older, version: 1 }));
+    expect(draft().title).toBe("Old draft");
+    expect(draft().visibility).toBe("public");
+  });
+
   it("ignores a stored draft that doesn't parse", async () => {
     draft().addStop("kept");
     for (const bad of [
