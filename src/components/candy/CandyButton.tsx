@@ -22,6 +22,12 @@ export interface CandyLinkProps
   href: LinkProps["href"];
 }
 
+export interface CandyAnchorProps
+  extends AnchorHTMLAttributes<HTMLAnchorElement>,
+    CandyStyleProps {
+  href: string;
+}
+
 const BASE =
   "inline-block rounded-full border-none text-center font-extrabold no-underline transition-transform duration-75 active:translate-y-0.75 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0";
 
@@ -83,6 +89,28 @@ export function CandyLink({
       className={`${candy.className} ${className}`}
       style={{ ...candy.vars, ...style }}
       {...rest}
+    />
+  );
+}
+
+/** An external link (new tab) that looks like a CandyButton. */
+export function CandyAnchor({
+  variant,
+  size,
+  category,
+  className = "",
+  style,
+  ...rest
+}: CandyAnchorProps) {
+  const candy = candyStyle({ variant, size, category });
+  return (
+    <a
+      className={`${candy.className} ${className}`}
+      style={{ ...candy.vars, ...style }}
+      {...rest}
+      // Last, so callers can't drop noopener.
+      target="_blank"
+      rel="noopener noreferrer"
     />
   );
 }

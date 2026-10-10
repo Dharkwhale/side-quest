@@ -48,7 +48,7 @@ const titles = () => page.locator("article h2").allTextContents();
 
 await page.goto(`${BASE}/discover`);
 await page.getByText("Golden hour walk").waitFor();
-check((await titles()).length === 8, "8 seed quests on /discover");
+check((await titles()).length === 9, "9 seed quests on /discover");
 
 await page.getByRole("button", { name: "🏖️ Beach" }).click();
 await page.waitForURL("**/discover?category=beach");

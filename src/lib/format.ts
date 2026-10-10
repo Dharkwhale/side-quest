@@ -13,6 +13,12 @@ export function formatQuestDate(iso: string): string {
   return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}, ${hour12}:${minutes}${meridiem}`;
 }
 
+/** "Sat 10 Oct": the day only, for "Check-in opens on …". */
+export function formatQuestDay(iso: string): string {
+  const date = new Date(iso);
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
+
 /** One star per level, capped at five with a "+" beyond. */
 export function levelStars(level: number): string {
   return "★".repeat(Math.min(level, 5)) + (level > 5 ? "+" : "");

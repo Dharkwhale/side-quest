@@ -3,6 +3,107 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 5: Quest detail and check-in (`feat/quest-detail`)
+
+**Landed**
+- `src/app/(fullscreen)/layout.tsx`: a flat `--sky2` backdrop (fixed) with
+  a 440 px column, no header and no nav. `/quests/[id]` is a server page
+  that only awaits `params` and renders `QuestDetailScreen`.
+- `src/components/quest/`:
+  - `QuestDetailScreen`: loading skeleton, not-found (with a Discover
+    link), error with Retry, success. It owns the open sheet.
+  - `QuestHero`: back button, category pill, badge, title, stats, date bar,
+    faces, and "N/M stops checked in" plus the WhatsApp link once joined.
+  - `QuestFooter`, with a pure `footerAction(quest)` that picks the label
+    and note.
+  - `StopSheet`: tip, partner perk, Directions, and the check-in states.
+  - `TrophySheet`: an info mode, and a complete mode with the XP.
+- `src/lib/geo/useCheckIn.ts`: a state machine (`idle`, `locating`,
+  `saving`, `success`, `denied`, `failed` with timeout/unavailable,
+  `error`). It exposes `start`, `retry`, `anyway` and `reset`; `reset`
+  drops a GPS fix that lands after the sheet closes.
+- `src/lib/share.ts` `shareLink()`: `navigator.share`, then the clipboard,
+  then a "Couldn't copy" toast. A cancelled share does nothing.
+- `CandyAnchor` (external link, new tab; `rel="noopener noreferrer"` can't
+  be overridden), `formatQuestDay`, `FACE_COLOURS`, and new tokens: stat
+  and hero type sizes, stat and hero radii, `shadow-candy-when`, perk
+  colours, and the `overlay-up` slide.
+- `useQuest` doesn't retry `ApiError`s, so a bad id shows not-found at
+  once. `useCheckIn` (the mutation) patches `myCheckIns` and
+  `myCompletedAt` into the detail cache on success.
+- `scripts/quest-screenshots.mjs [baseUrl]`: prototype vs app at 390 px,
+  light and dark, plus 15 flow checks in Chromium. The flows: fresh tab, bad
+  id, join, GPS check-in, denied → anyway, unverified holding the trophy,
+  completing, leaving, each surviving a reload. Passes on `next dev` and
+  `next start`.
+- 183 tests in total (39 new). The Playwright walk-through now has 18
+  checks, adding the waitlist, the partner perk and Invite friends.
+
+**Decisions**
+- **Unverified check-ins look different** (owner review, 10 Oct 2026; this
+  replaces the first version, where they got the green ✓). They get an
+  amber ⏳ badge: the `pending` CandyNode variant, the `--pending` token,
+  and RouteMap's `pendingStopIds`, with an aria-label ending ", waiting for
+  admin". Only verified stops get the green ✓. "N/M stops checked in"
+  counts verified stops only, then adds "· ⏳ K waiting for admin". The
+  stop sheet says "⏳ Waiting for admin to confirm your check-in". The
+  trophy waits for the server's `questCompleted`, and the footer note
+  reads "Waiting for an admin to confirm N check-ins."
+- **Seed covers every quest state** (owner request):
+  - "Date night, sorted" is full at 4 of 4, so Join waitlist shows.
+  - Tejuosho Market ("Free zobo with any meal") and Nike Art Gallery
+    ("10% off prints") are partner stops.
+  - New `q-mine`, "Mainland snack crawl", is by You: self-paced, no cap,
+    3 existing stops, nobody else joined. It's for Invite friends now, and
+    for Edit and Delete later. It isn't in `joinedQuests`, so the My
+    quests badge stays 0.
+  - The totals are now 9 quests and 27 stops (unchanged).
+- **The mock db key is now `sq-mockdb-v2`.** Bump the suffix whenever the
+  seed changes; `loadDb` deletes the old v1 copy, so phones reseed with no
+  manual reset.
+- **"Start quest" means self-paced** (`scheduledAt === null`, per the PRD),
+  not the prototype's "uncapped". A full quest shows "Join waitlist"
+  whether or not it's self-paced.
+- **Waitlisted players get a ghost "Leave waitlist".** The prototype's
+  "You get a spot if someone drops out" was dropped, because the MVP has no
+  auto-promotion (PRD). The notes now say "Spots don't open up
+  automatically yet" and, when full, "Join the waitlist to show you're
+  keen."
+- The uncapped count reads "N players joined". The prototype's "have done
+  this" is wrong for joined players.
+- Faces show each player's `avatarEmoji` on the prototype's colours, with
+  the first name as sr-only text (PRD: avatar and first name only).
+- Join and leave toast and fire confetti on tap. The hooks are optimistic
+  and roll back with an error toast. Taps while a change is saving are
+  ignored (`aria-disabled`), not greyed out.
+- The success toast shows the API's `xpAwarded`: "+20 XP", or "+420 XP"
+  on the stop that completes a level-4 quest.
+- The stop sheet shows "Check-in opens on …" to everyone while a quest
+  isn't live. Non-players on a live quest see "Join the quest to check in
+  here."
+- **The footer sits outside the sliding container.** A transformed parent
+  would unpin a `position: fixed` child during the slide. One container
+  wraps skeleton → content, so the slide plays once.
+- The hero uses `leading-[normal]`: the prototype inherits Baloo's normal
+  line height, and preflight's 1.5 made the stats and date bar a few px
+  short.
+- Back is `router.back()` when `history.length > 1`, else
+  `/discover`.
+
+**Known gaps**
+- Not-found is client-rendered, so a bad id returns HTTP 200, not 404.
+  This stays while data lives in the browser.
+- The mock verifies any real coordinates. The Haversine/200 m/100 m rule
+  is the phase-2 server's job (TODO in the adapter).
+- Geolocation needs a secure context: on plain-http LAN testing, the
+  browser denies it, which lands in the "denied" state. Test check-in on
+  the Vercel preview (HTTPS).
+- If you reload while a join is still in flight (the mock's simulated
+  latency), the join is lost, exactly like an aborted request.
+- `npm audit`: unchanged from M1.
+
+**Next:** Milestone 6.
+
 ## Milestone 4: App shell and Discover (`feat/discover`)
 
 **Landed**

@@ -1,0 +1,134 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { CandyAnchor } from "@/components/candy/CandyButton";
+import type { QuestDetail } from "@/lib/api/types";
+import { formatQuestDate, levelStars } from "@/lib/format";
+import { CATEGORIES, FACE_COLOURS } from "@/lib/tokens";
+
+export interface QuestHeroProps {
+  quest: QuestDetail;
+}
+
+/** Most player faces shown before the count takes over. */
+const MAX_FACES = 5;
+
+function spotsText(quest: QuestDetail): string {
+  const n = quest.playerCount;
+  if (quest.cap !== null) return `${n} of ${quest.cap} spots taken`;
+  return `${n} player${n === 1 ? "" : "s"} joined`;
+}
+
+/** Back button, category pill and everything above the route, as in the prototype's openQuest(). */
+export function QuestHero({ quest }: QuestHeroProps) {
+  const router = useRouter();
+  const category = CATEGORIES[quest.category];
+  const joined = quest.myStatus === "joined";
+  const faces = quest.players.slice(0, MAX_FACES);
+  // Only verified check-ins count as done; unverified ones wait for an admin.
+  const doneCount = quest.myCheckIns.filter((c) => c.verified).length;
+  const waitingCount = quest.myCheckIns.length - doneCount;
+
+  function back() {
+    // Opened straight from a shared link, there's nothing to go back to.
+    if (window.history.length > 1) router.back();
+    else router.push("/discover");
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between px-4">
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={back}
+          className="grid size-11.5 place-items-center rounded-full border-3 border-white bg-card text-candy-icon-sm font-extrabold shadow-candy-edge"
+        >
+          ←
+        </button>
+        <div className="whitespace-nowrap rounded-full bg-white px-3 pt-1 pb-0.5 text-candy-md font-extrabold text-plum shadow-candy-coins">
+          <span aria-hidden="true">{category.icon}</span> {category.label}
+        </div>
+      </div>
+
+      {/* The prototype inherits the font's normal line height, not preflight's 1.5. */}
+      <div className="px-4 pt-2.5 leading-[normal]">
+        <div
+          aria-hidden="true"
+          className="grid size-16 place-items-center rounded-candy-hero bg-[var(--c)] text-candy-hero shadow-candy-tile"
+        >
+          {category.icon}
+        </div>
+        <h1 className="mt-2.5 mb-1 text-[length:clamp(28px,8.7vw,var(--text-candy-hero))] leading-none font-extrabold">
+          {quest.title}
+        </h1>
+        <div className="text-candy-sm font-bold text-muted">
+          by <b className="text-ink">{quest.isCreator ? "You" : quest.creator.name}</b>{" "}
+          {`@${quest.creator.handle}`}
+        </div>
+        <p className="mt-2 mb-3.5 max-w-[60ch] text-candy-lg leading-[1.4] font-medium">
+          {quest.description}
+        </p>
+
+        <dl className="mb-3 grid grid-cols-2 gap-2.5">
+          <Stat label="Level">
+            <span aria-hidden="true" className="tracking-[1px] text-gold text-shadow-candy-stars">
+              {levelStars(quest.level)}
+            </span>{" "}
+            {quest.level}
+          </Stat>
+          <Stat label="Stops">{quest.stops.length} places</Stat>
+          <Stat label="Time">{quest.durationText}</Stat>
+          <Stat label="Budget">{quest.budgetText}</Stat>
+        </dl>
+
+        <div className="flex items-center gap-2.5 rounded-candy-stat bg-[var(--c)] px-3.5 pt-2.5 pb-2 text-candy-lg font-extrabold text-white shadow-candy-when">
+          <span aria-hidden="true">📅</span>
+          {quest.scheduledAt ? formatQuestDate(quest.scheduledAt) : "Self-paced, play it any day"}
+        </div>
+
+        <div className="mt-3.5 mb-1 flex items-center gap-2 text-candy-md font-semibold text-muted">
+          {faces.length > 0 && (
+            <ul aria-label="Players" className="flex">
+              {faces.map((player, i) => (
+                <li
+                  key={i}
+                  className="-ml-2.5 grid size-7.5 place-items-center rounded-full border-2 border-white text-candy-xs first:ml-0"
+                  style={{ background: FACE_COLOURS[i] }}
+                >
+                  <span aria-hidden="true">{player.avatarEmoji}</span>
+                  <span className="sr-only">{player.firstName}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <span>{spotsText(quest)}</span>
+        </div>
+
+        {joined && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5">
+            <p className="text-candy-md font-extrabold">
+              {doneCount}/{quest.stops.length} stops checked in
+              {waitingCount > 0 && ` · ⏳ ${waitingCount} waiting for admin`}
+            </p>
+            {quest.whatsappUrl && (
+              <CandyAnchor href={quest.whatsappUrl} variant="ghost" size="small">
+                💬 WhatsApp group
+              </CandyAnchor>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rounded-candy-stat border-3 border-white bg-card px-3 pt-2 pb-1.5 shadow-candy-edge">
+      <dt className="text-candy-xs font-bold text-muted">{label}</dt>
+      <dd className="text-candy-stat font-extrabold">{children}</dd>
+    </div>
+  );
+}

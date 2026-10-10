@@ -52,7 +52,7 @@ describe("privacy", () => {
 
   it("shows players as avatar and first name only", async () => {
     const quest = await api.getQuest("q-date");
-    expect(quest.players).toHaveLength(2);
+    expect(quest.players).toHaveLength(4);
     for (const player of quest.players) {
       expect(Object.keys(player).sort()).toEqual(["avatarEmoji", "firstName"]);
     }

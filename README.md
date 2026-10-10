@@ -61,7 +61,7 @@ data, so switching to `http` replaces one adapter without changing screens.
   body. `getApiClient()` in `src/lib/api/client.ts` returns the adapter. It
   uses mock when `NEXT_PUBLIC_API_MODE` is unset, with a console warning.
 - **Storage.** The mock database is one JSON document in `localStorage`
-  under `sq-mockdb-v1`. It's seeded on first use and saved after every
+  under `sq-mockdb-v2`. It's seeded on first use and saved after every
   write. It runs only in the browser: calling it during a server render
   throws.
 - **Rules.** The adapter enforces the PRD rules (stop limits, waitlist,
@@ -70,12 +70,18 @@ data, so switching to `http` replaces one adapter without changing screens.
   200–400 ms so loading states show.
 - **Resetting.** `resetMockDb()` from `src/lib/api/mock/db.ts` throws away
   all mock data and reseeds it. From the browser console, run
-  `localStorage.removeItem("sq-mockdb-v1")` and reload instead.
+  `localStorage.removeItem("sq-mockdb-v2")` and reload instead. The key's
+  suffix is bumped whenever the seed changes, so browsers reseed on their own.
 - **Seed dates are relative.** "The Lagos food run" is always today at
   10:00 local time, the other scheduled quests fall 2–14 days after the
   seed, and "Golden hour walk" is self-paced. That keeps quests visible and
   check-in testable whenever you open the app. Reset to move them forward
   again.
+- **Seed covers every quest state.** 9 quests, 27 stops. "Date night,
+  sorted" is full (4 of 4), so Join waitlist shows. Tejuosho Market and
+  Nike Art Gallery are partner stops with a perk. "Mainland snack crawl" is
+  yours (self-paced, 3 stops, nobody else joined), so the creator's Invite
+  friends shows.
 - **Admin role.** You're always the seeded player "You" (`@you`). The role
   comes from the `sq-mock-role` cookie, and player is the default. To try
   the admin API, run this in the console:

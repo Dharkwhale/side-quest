@@ -27,6 +27,7 @@
   --label-mine: #fff3c4;
   --done: #3bbf5a;
   --done-d: #23873c;
+  --pending: #ffb020;
   --road-shadow: rgb(59 31 92 / 0.18);
   --drop: rgb(59 31 92 / 0.35);
   --drop-partner: rgb(59 31 92 / 0.3);
@@ -35,6 +36,8 @@
   --xp-top: #8ef07a;
   --xp-bottom: #3bbf5a;
   --xp-track: rgb(255 255 255 / 0.6);
+  --perk: #fff3c4;
+  --perk-ink: #7a5200;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,9 +90,12 @@
   --color-label-mine: var(--label-mine);
   --color-done: var(--done);
   --color-done-d: var(--done-d);
+  --color-pending: var(--pending);
   --color-scrim: var(--scrim);
   --color-badge: var(--badge);
   --color-xp-track: var(--xp-track);
+  --color-perk: var(--perk);
+  --color-perk-ink: var(--perk-ink);
   --font-sans: var(--font-baloo);
 
   /* Candy type scale (prototype sizes). */
@@ -109,10 +115,14 @@
   --text-candy-cloud-sm: 34px;
   --text-candy-empty: 56px;
   --text-candy-title: 40px;
+  --text-candy-stat: 19px;
+  --text-candy-hero: 34px;
 
   /* Candy radii. */
   --radius-candy-label: 14px;
   --radius-candy-banner: 16px;
+  --radius-candy-stat: 18px;
+  --radius-candy-hero: 20px;
   --radius-candy-tab: 16px;
   --radius-candy-nav: 24px;
   --radius-candy-card: 26px;
@@ -134,6 +144,7 @@
   --shadow-candy-toast: 0 5px 0 var(--plum-shadow);
   --shadow-candy-avatar: 0 4px 0 var(--gold-d);
   --shadow-candy-coins: 0 3px 0 var(--card-edge);
+  --shadow-candy-when: inset 0 -4px 0 var(--d);
   --shadow-candy-card: 0 7px 0 var(--card-edge), 0 12px 24px rgb(59 31 92 / 0.12);
   --shadow-candy-empty: 0 7px 0 var(--card-edge);
   --shadow-candy-nav: 0 6px 0 var(--card-edge), 0 10px 30px rgb(59 31 92 / 0.2);
@@ -149,6 +160,7 @@
   --animate-bob: bob 1.6s ease-in-out infinite;
   --animate-pop: pop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
   --animate-sheet-up: sheet-up 0.25s ease-out;
+  --animate-overlay-up: overlay-up 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 
   @keyframes bob {
     50% {
@@ -167,6 +179,12 @@
     from {
       transform: translateY(40px);
       opacity: 0;
+    }
+  }
+  /* The quest page sliding up over the feed. */
+  @keyframes overlay-up {
+    from {
+      transform: translateY(100%);
     }
   }
 }

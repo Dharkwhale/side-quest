@@ -231,7 +231,8 @@ const QUESTS: SeedQuest[] = [
       "Bowling, beach drinks and a night walk across the bridge. Made for two couples, works for one.",
     durationText: "5 hrs",
     budgetText: "₦25k–₦45k",
-    joined: 2,
+    // Full on purpose, so Join waitlist can be tried on seed data.
+    joined: 4,
     cap: 4,
     when: [6, 16, 0],
     whatsapp: false,
@@ -262,7 +263,34 @@ const QUESTS: SeedQuest[] = [
       { name: "New Afrika Shrine", area: "Agidingbi", icon: "🥁", time: "3 hrs", tip: "Live Afrobeat into the night." },
     ],
   },
+  // Not in the prototype: a quest by "You" with nobody else on it, so the
+  // creator's footer (Invite friends) and later Edit and Delete are testable.
+  {
+    key: "mine",
+    category: "food",
+    title: "Mainland snack crawl",
+    level: 1,
+    creatorId: CURRENT_USER_ID,
+    description: "A short, cheap loop through Yaba and Surulere. Snacks first, photos after.",
+    durationText: "3 hrs",
+    budgetText: "₦4k–₦8k",
+    joined: 1,
+    cap: null,
+    when: null,
+    whatsapp: false,
+    stops: [
+      { name: "Tejuosho Market", area: "Yaba", icon: "🛒", time: "45 min", tip: "Grab puff-puff to share while you walk the stalls." },
+      { name: "Amala Shitta", area: "Surulere", icon: "🍲", time: "1 hr", tip: "One wrap of amala each, then move on." },
+      { name: "Jaekel House", area: "Ebute Metta", icon: "🏚️", time: "45 min", tip: "Walk off the food on the old railway grounds." },
+    ],
+  },
 ];
+
+/** Partner stops and their perks, so the perk box shows on seed data. */
+const PARTNER_PERKS: Record<string, string> = {
+  "Tejuosho Market": "Free zobo with any meal",
+  "Nike Art Gallery": "10% off prints",
+};
 
 type SeedSuggestion = {
   key: string;
@@ -343,8 +371,8 @@ export function buildSeed(now: Date = new Date()): MockDb {
         lng,
         status: "live",
         discoveredBy: null,
-        isPartner: false,
-        partnerPerk: null,
+        isPartner: seedStop.name in PARTNER_PERKS,
+        partnerPerk: PARTNER_PERKS[seedStop.name] ?? null,
         createdAt: created,
       });
     }

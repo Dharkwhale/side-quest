@@ -127,6 +127,7 @@ export function CandyPlayground() {
           <CandyNode variant="start" label="Start" />
           <CandyNode category="food" icon="🛒" number={1} label="Stop" onClick={() => toast("Stop node")} />
           <CandyNode variant="done" category="food" icon="🍲" label="Done stop" onClick={() => toast("Done node")} />
+          <CandyNode variant="pending" category="food" icon="🍢" label="Pending stop" onClick={() => toast("Pending node")} />
           <CandyNode variant="trophy" icon="🏆" label="Trophy" onClick={() => toast("Trophy node")} />
           <CandyNode variant="partner" size="sm" category="art" icon="🖼️" label="Partner stop" onClick={() => toast("Partner node")} />
           <CandyNode size="sm" category="art" icon="🎶" isNew label="New stop" onClick={() => toast("New node")} pop />
