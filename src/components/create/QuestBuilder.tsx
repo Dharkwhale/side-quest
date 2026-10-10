@@ -20,7 +20,8 @@ import {
   QUEST_SHORT_TEXT_MAX,
   QUEST_TITLE_MAX,
 } from "@/lib/api/schemas";
-import type { StopView } from "@/lib/api/types";
+import { QUEST_BUDGETS, type StopView } from "@/lib/api/types";
+import { budgetLabel } from "@/lib/format";
 import { useStops } from "@/lib/queries/stops";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 import {
@@ -243,16 +244,19 @@ export function QuestBuilder({
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className={FIELD_LABEL}>
-              Budget
-              <input
+              Budget per person
+              <select
                 {...register("budget")}
-                maxLength={QUEST_SHORT_TEXT_MAX}
-                placeholder="₦5k–₦10k"
-                autoComplete="off"
                 aria-invalid={!!errors.budget}
                 aria-describedby={described("budget")}
                 className={FIELD_INPUT}
-              />
+              >
+                {QUEST_BUDGETS.map((budget) => (
+                  <option key={budget} value={budget}>
+                    {budgetLabel(budget)}
+                  </option>
+                ))}
+              </select>
             </label>
             {fieldError("budget")}
           </div>

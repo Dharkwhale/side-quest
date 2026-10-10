@@ -187,7 +187,7 @@ describe("CreateScreen", () => {
       level: 3,
       cap: 6,
       scheduledAt: new Date(2099, 0, 2, 18, 30).toISOString(),
-      budgetText: "Not set",
+      budget: "flexible",
       durationText: "Flexible",
       description: "A 3-stop food quest across Lagos.",
       whatsappUrl: "https://chat.whatsapp.com/Snack123",

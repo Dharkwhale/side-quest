@@ -6,7 +6,12 @@ import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { categorySchema, QUEST_STOPS_MAX } from "@/lib/api/schemas";
-import { QUEST_VISIBILITIES, type QuestVisibility } from "@/lib/api/types";
+import {
+  QUEST_BUDGETS,
+  QUEST_VISIBILITIES,
+  type QuestBudget,
+  type QuestVisibility,
+} from "@/lib/api/types";
 import type { Category } from "@/lib/tokens";
 
 export const CREATE_DRAFT_KEY = "sq-create-draft";
@@ -22,7 +27,7 @@ export interface CreateDraftFields {
   selfPaced: boolean;
   /** null means no player limit. */
   cap: number | null;
-  budget: string;
+  budget: QuestBudget;
   duration: string;
   whatsappUrl: string;
   visibility: QuestVisibility;
@@ -50,7 +55,7 @@ export const EMPTY_DRAFT: CreateDraftFields = {
   scheduledAt: "",
   selfPaced: false,
   cap: null,
-  budget: "",
+  budget: "flexible",
   duration: "",
   whatsappUrl: "",
   visibility: "public",
@@ -65,10 +70,11 @@ const storedDraftSchema = z.object({
   scheduledAt: z.string(),
   selfPaced: z.boolean(),
   cap: z.number().int().nullable(),
-  budget: z.string(),
+  // Drafts from before the budget bands held free text; that falls back too.
+  budget: z.enum(QUEST_BUDGETS).catch("flexible"),
   duration: z.string(),
   whatsappUrl: z.string(),
-  // Drafts saved before this field existed fall back instead of being dropped.
+  // Drafts saved before visibility existed fall back instead of being dropped.
   visibility: z.enum(QUEST_VISIBILITIES).catch("public"),
 }) satisfies z.ZodType<CreateDraftFields>;
 

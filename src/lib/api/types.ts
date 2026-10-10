@@ -115,6 +115,21 @@ export const QUEST_VISIBILITIES = ["public", "invite_only"] as const;
 
 export type QuestVisibility = (typeof QUEST_VISIBILITIES)[number];
 
+/**
+ * Budget per person, picked from fixed bands. Replaces the PRD's free-text
+ * budget_text; the backend schema needs quests.budget as this enum.
+ */
+export const QUEST_BUDGETS = [
+  "free",
+  "under_5k",
+  "5k_15k",
+  "15k_30k",
+  "over_30k",
+  "flexible",
+] as const;
+
+export type QuestBudget = (typeof QUEST_BUDGETS)[number];
+
 export interface Quest {
   id: string;
   creatorId: string;
@@ -126,7 +141,7 @@ export interface Quest {
   scheduledAt: IsoDate | null;
   /** null means no player limit. The creator counts toward it. */
   cap: number | null;
-  budgetText: string;
+  budget: QuestBudget;
   durationText: string;
   whatsappUrl: string | null;
   visibility: QuestVisibility;
@@ -297,7 +312,7 @@ export interface CreateQuestInput {
   category: Category;
   scheduledAt: IsoDate | null;
   cap: number | null;
-  budgetText: string;
+  budget: QuestBudget;
   durationText: string;
   whatsappUrl: string | null;
   visibility: QuestVisibility;

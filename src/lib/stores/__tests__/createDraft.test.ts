@@ -77,6 +77,14 @@ describe("useCreateDraft", () => {
     expect(draft().visibility).toBe("public");
   });
 
+  it("turns a free-text budget from an older draft into Flexible", async () => {
+    await rehydrateFrom(
+      JSON.stringify({ state: { ...EMPTY_DRAFT, title: "Kept", budget: "₦5k–₦10k" }, version: 1 }),
+    );
+    expect(draft().title).toBe("Kept");
+    expect(draft().budget).toBe("flexible");
+  });
+
   it("ignores a stored draft that doesn't parse", async () => {
     draft().addStop("kept");
     for (const bad of [

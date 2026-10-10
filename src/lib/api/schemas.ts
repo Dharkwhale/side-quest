@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { CATEGORIES, type Category } from "@/lib/tokens";
 import {
+  QUEST_BUDGETS,
   QUEST_VISIBILITIES,
   REJECT_REASONS,
   type ApproveSuggestionInput,
@@ -20,7 +21,7 @@ import {
 
 export const QUEST_TITLE_MAX = 40;
 export const QUEST_DESCRIPTION_MAX = 160;
-/** Budget and duration are short free text, e.g. "₦5k–₦10k" or "4 hrs". */
+/** Duration is short free text, e.g. "4 hrs". */
 export const QUEST_SHORT_TEXT_MAX = 30;
 export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
@@ -72,7 +73,7 @@ const questFields = {
   category: categorySchema,
   scheduledAt: isoDate.nullable(),
   cap: z.number().int().min(QUEST_CAP_MIN).max(QUEST_CAP_MAX).nullable(),
-  budgetText: z.string().trim().max(QUEST_SHORT_TEXT_MAX),
+  budget: z.enum(QUEST_BUDGETS),
   durationText: z.string().trim().max(QUEST_SHORT_TEXT_MAX),
   whatsappUrl: z
     .string()

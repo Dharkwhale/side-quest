@@ -15,10 +15,12 @@ import {
   categorySchema,
 } from "@/lib/api/schemas";
 import {
+  QUEST_BUDGETS,
   QUEST_VISIBILITIES,
   type CreateQuestInput,
   type QuestDetail,
   type QuestStopInput,
+  type QuestBudget,
   type QuestStopView,
   type QuestVisibility,
 } from "@/lib/api/types";
@@ -39,7 +41,7 @@ export interface QuestFormValues {
   scheduledAt: string;
   selfPaced: boolean;
   cap: string;
-  budget: string;
+  budget: QuestBudget;
   duration: string;
   whatsappUrl: string;
   visibility: QuestVisibility;
@@ -79,7 +81,7 @@ export function questFormSchema({ now = () => new Date(), keepScheduledAt }: Que
       scheduledAt: z.string(),
       selfPaced: z.boolean(),
       cap: z.string(),
-      budget: z.string().trim().max(QUEST_SHORT_TEXT_MAX, `At most ${QUEST_SHORT_TEXT_MAX} characters`),
+      budget: z.enum(QUEST_BUDGETS),
       duration: z
         .string()
         .trim()
@@ -152,7 +154,6 @@ export function routeInput(stopIds: string[], existing: QuestStopView[] = []): Q
   });
 }
 
-const DEFAULT_BUDGET = "Not set";
 const DEFAULT_DURATION = "Flexible";
 const defaultPlan = (stopCount: number, category: Category) =>
   `A ${stopCount}-stop ${CATEGORIES[category].label.toLowerCase()} quest across Lagos.`;
@@ -166,7 +167,7 @@ export function toQuestInput(values: QuestFormValues, stops: QuestStopInput[]): 
     category: values.category,
     scheduledAt: values.selfPaced ? null : new Date(values.scheduledAt).toISOString(),
     cap: values.selfPaced ? null : Number(values.cap),
-    budgetText: values.budget.trim() || DEFAULT_BUDGET,
+    budget: values.budget,
     durationText: values.duration.trim() || DEFAULT_DURATION,
     whatsappUrl: values.whatsappUrl.trim() || null,
     visibility: values.visibility,
@@ -184,7 +185,7 @@ export function fromQuest(quest: QuestDetail): QuestFormValues {
     scheduledAt: quest.scheduledAt ? toLocalInput(new Date(quest.scheduledAt)) : "",
     selfPaced: quest.scheduledAt === null,
     cap: String(quest.cap ?? DEFAULT_CAP),
-    budget: blankIf(quest.budgetText, DEFAULT_BUDGET),
+    budget: quest.budget,
     duration: blankIf(quest.durationText, DEFAULT_DURATION),
     whatsappUrl: quest.whatsappUrl ?? "",
     visibility: quest.visibility,

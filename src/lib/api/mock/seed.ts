@@ -11,6 +11,7 @@ import type {
   PointsEntry,
   Quest,
   QuestPlayer,
+  QuestBudget,
   QuestStop,
   QuestVisibility,
   Region,
@@ -90,7 +91,7 @@ type SeedQuest = {
   creatorId: string;
   description: string;
   durationText: string;
-  budgetText: string;
+  budget: QuestBudget;
   /** Players with status joined, creator included. */
   joined: number;
   cap: number | null;
@@ -112,7 +113,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "Four stops, four parts of the city, one very full stomach. We eat our way from the mainland to the island.",
     durationText: "5–6 hrs",
-    budgetText: "₦12k–₦20k",
+    // Was "₦12k–₦20k".
+    budget: "15k_30k",
     joined: 3,
     cap: 6,
     when: [0, 10, 0],
@@ -133,7 +135,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "A slow day through galleries, history and a live stage play. Wear comfortable shoes.",
     durationText: "6 hrs",
-    budgetText: "₦6k–₦15k",
+    // Was "₦6k–₦15k".
+    budget: "5k_15k",
     joined: 9,
     cap: 12,
     when: [2, 11, 0],
@@ -154,7 +157,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "Boat out of Ikoyi, swim at Tarkwa, walk to the lighthouse and come back for sunset.",
     durationText: "7–8 hrs",
-    budgetText: "₦15k–₦30k",
+    // Was "₦15k–₦30k".
+    budget: "15k_30k",
     joined: 5,
     cap: 8,
     when: [7, 8, 30],
@@ -175,7 +179,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "The canopy walkway, forest trails and go-karts. The hardest quest on the board this month.",
     durationText: "6–7 hrs",
-    budgetText: "₦10k–₦25k",
+    // Was "₦10k–₦25k".
+    budget: "15k_30k",
     joined: 4,
     cap: 10,
     when: [14, 9, 0],
@@ -195,7 +200,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "Old Lagos textures by afternoon, skyline by evening. Any camera works, phones included.",
     durationText: "4 hrs",
-    budgetText: "₦3k–₦8k",
+    // Was "₦3k–₦8k".
+    budget: "5k_15k",
     joined: 14,
     cap: null,
     when: null,
@@ -215,7 +221,8 @@ const QUESTS: SeedQuest[] = [
     creatorId: "u-seyi",
     description: "A full afternoon on Lagos Island without breaking ₦5k.",
     durationText: "4 hrs",
-    budgetText: "₦3k–₦5k",
+    // Was "₦3k–₦5k".
+    budget: "under_5k",
     joined: 6,
     cap: 15,
     when: [3, 12, 0],
@@ -235,7 +242,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "Bowling, beach drinks and a night walk across the bridge. Made for two couples, works for one.",
     durationText: "5 hrs",
-    budgetText: "₦25k–₦45k",
+    // Was "₦25k–₦45k".
+    budget: "over_30k",
     // Full on purpose, so Join waitlist can be tried on seed data.
     joined: 4,
     cap: 4,
@@ -256,7 +264,8 @@ const QUESTS: SeedQuest[] = [
     description:
       "We meet at Oshodi and take whichever danfo shows up first toward Ikeja. It ends at the Shrine for Felabration week.",
     durationText: "6 hrs",
-    budgetText: "₦5k–₦15k",
+    // Was "₦5k–₦15k".
+    budget: "5k_15k",
     joined: 11,
     cap: 20,
     when: [5, 17, 0],
@@ -278,7 +287,8 @@ const QUESTS: SeedQuest[] = [
     creatorId: CURRENT_USER_ID,
     description: "A short, cheap loop through Yaba and Surulere. Snacks first, photos after.",
     durationText: "3 hrs",
-    budgetText: "₦4k–₦8k",
+    // Was "₦4k–₦8k".
+    budget: "5k_15k",
     joined: 1,
     cap: null,
     when: null,
@@ -299,7 +309,8 @@ const QUESTS: SeedQuest[] = [
     creatorId: CURRENT_USER_ID,
     description: "Friends only. Boat across, swim at Tarkwa, then sunset at Landmark.",
     durationText: "6 hrs",
-    budgetText: "₦15k–₦25k",
+    // Was "₦15k–₦25k".
+    budget: "15k_30k",
     joined: 1,
     cap: 8,
     when: [4, 9, 0],
@@ -436,7 +447,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
       level: seed.level,
       scheduledAt: seed.when ? localTime(now, ...seed.when) : null,
       cap: seed.cap,
-      budgetText: seed.budgetText,
+      budget: seed.budget,
       durationText: seed.durationText,
       whatsappUrl: seed.whatsapp ? DEMO_WHATSAPP_URL : null,
       visibility: seed.visibility ?? "public",

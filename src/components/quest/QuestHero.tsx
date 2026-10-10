@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CandyAnchor, CandyLink } from "@/components/candy/CandyButton";
 import type { QuestDetail } from "@/lib/api/types";
-import { formatQuestDate, levelStars } from "@/lib/format";
+import { budgetLabel, formatQuestDate, levelStars } from "@/lib/format";
 import { CATEGORIES, FACE_COLOURS } from "@/lib/tokens";
 
 export interface QuestHeroProps {
@@ -92,7 +92,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
           </Stat>
           <Stat label="Stops">{quest.stops.length} places</Stat>
           <Stat label="Time">{quest.durationText}</Stat>
-          <Stat label="Budget">{quest.budgetText}</Stat>
+          <Stat label="Budget">{budgetLabel(quest.budget)}</Stat>
         </dl>
 
         <div className="flex items-center gap-2.5 rounded-candy-stat bg-[var(--c)] px-3.5 pt-2.5 pb-2 text-candy-lg font-extrabold text-white shadow-candy-when">

@@ -140,6 +140,21 @@ describe("seed", () => {
     }
   });
 
+  it("maps each quest's old budget text to the closest budget band", () => {
+    expect(Object.fromEntries(db.quests.map((q) => [q.id, q.budget]))).toEqual({
+      "q-food": "15k_30k",
+      "q-art": "5k_15k",
+      "q-beach": "15k_30k",
+      "q-adv": "15k_30k",
+      "q-photo": "5k_15k",
+      "q-budget": "under_5k",
+      "q-date": "over_30k",
+      "q-random": "5k_15k",
+      "q-mine": "5k_15k",
+      "q-squad": "15k_30k",
+    });
+  });
+
   it("makes every other quest public", () => {
     expect(db.quests.filter((q) => q.visibility === "invite_only").map((q) => q.id)).toEqual([
       "q-squad",

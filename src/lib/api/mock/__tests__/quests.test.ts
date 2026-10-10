@@ -84,6 +84,15 @@ describe("createQuest", () => {
   });
 });
 
+describe("quest budget", () => {
+  it("stores a budget band and rejects anything else", async () => {
+    const quest = await api.createQuest(questInput({ budget: "over_30k" }));
+    expect(quest.budget).toBe("over_30k");
+    await expectCode(api.createQuest(questInput({ budget: "₦5k" as never })), "VALIDATION");
+    await expectCode(api.updateQuest(quest.id, { budget: "cheap" as never }), "VALIDATION");
+  });
+});
+
 describe("creator edit and delete", () => {
   it("lets the creator edit and delete while nobody else has joined", async () => {
     const quest = await api.createQuest(questInput());
