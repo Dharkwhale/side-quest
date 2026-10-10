@@ -12,11 +12,49 @@ describe("seed", () => {
   it("converts the prototype data", () => {
     expect(db.regions.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
     expect(db.areas).toHaveLength(25);
-    expect(db.stops).toHaveLength(27);
-    expect(new Set(db.stops.map((s) => s.name)).size).toBe(27);
+    // 27 quest stops plus Bogobiri House, from your approved suggestion.
+    expect(db.stops).toHaveLength(28);
+    expect(new Set(db.stops.map((s) => s.name)).size).toBe(28);
     expect(db.quests).toHaveLength(9);
-    expect(db.suggestions).toHaveLength(4);
-    expect(db.suggestions.every((s) => s.status === "pending")).toBe(true);
+    expect(db.suggestions).toHaveLength(7);
+    expect(db.suggestions.filter((s) => s.status === "pending")).toHaveLength(4);
+  });
+
+  it("gives You an approved and a rejected suggestion, and Tunde a discovered stop", () => {
+    const mine = db.suggestions.filter((s) => s.userId === "u-you");
+    expect(mine.map((s) => [s.name, s.status, s.rejectReason])).toEqual([
+      ["Bogobiri House", "approved", null],
+      ["Tafawa Balewa Sq", "rejected", "Already a stop"],
+    ]);
+
+    const bogobiri = db.stops.find((s) => s.id === mine[0].stopId);
+    expect(bogobiri).toMatchObject({ name: "Bogobiri House", status: "live", discoveredBy: "u-you" });
+    expect(db.questStops.some((qs) => qs.stopId === bogobiri!.id)).toBe(false);
+
+    const shrine = db.stops.find((s) => s.name === "New Afrika Shrine");
+    expect(shrine?.discoveredBy).toBe("u-tunde");
+    expect(
+      db.suggestions.find((s) => s.userId === "u-tunde" && s.status === "approved")?.stopId,
+    ).toBe(shrine?.id);
+    expect(db.stops.filter((s) => s.discoveredBy).map((s) => s.name).sort()).toEqual([
+      "Bogobiri House",
+      "New Afrika Shrine",
+    ]);
+  });
+
+  it("pays each approval as a 50 QP ledger row, keeping your 340 QP", () => {
+    const qp = (userId: string) =>
+      db.ledger
+        .filter((e) => e.userId === userId && e.kind === "qp")
+        .reduce((sum, e) => sum + e.amount, 0);
+    expect(qp("u-you")).toBe(340);
+    expect(qp("u-tunde")).toBe(50);
+    expect(
+      db.ledger.filter((e) => e.refType === "suggestion").map((e) => [e.userId, e.refId]),
+    ).toEqual([
+      ["u-tunde", "s-shrine"],
+      ["u-you", "s-bogobiri"],
+    ]);
   });
 
   it("matches the prototype player counts, creator included, with Date night full", () => {
@@ -115,11 +153,13 @@ describe("mock db", () => {
     expect(loadDb().quests).toHaveLength(9);
   });
 
-  it("drops the old v1 copy, so a changed seed reaches every browser", () => {
+  it("drops old copies, so a changed seed reaches every browser", () => {
     localStorage.setItem("sq-mockdb-v1", "{}");
+    localStorage.setItem("sq-mockdb-v2", "{}");
     loadDb();
     expect(localStorage.getItem("sq-mockdb-v1")).toBeNull();
-    expect(MOCK_DB_KEY).toBe("sq-mockdb-v2");
+    expect(localStorage.getItem("sq-mockdb-v2")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v3");
   });
 
   it("saves after a mutation and discards a failed one", () => {

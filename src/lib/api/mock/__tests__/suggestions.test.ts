@@ -97,8 +97,10 @@ describe("approveSuggestion", () => {
       reviewedBy: "u-you",
     });
     expect(
-      db.ledger.filter((e) => e.userId === "u-tunde" && e.kind === "qp").map((e) => e.amount),
-    ).toEqual([50]);
+      db.ledger
+        .filter((e) => e.userId === "u-tunde" && e.refId === "s-jazzhole")
+        .map((e) => [e.kind, e.amount]),
+    ).toEqual([["qp", 50]]);
   });
 
   it("credits the current player through getMe", async () => {

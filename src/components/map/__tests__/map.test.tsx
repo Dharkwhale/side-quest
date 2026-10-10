@@ -10,6 +10,7 @@ import { useCreateDraft } from "@/lib/stores/createDraft";
 import { APP_NAME, REGIONS } from "@/lib/tokens";
 import { stopCredit } from "../PlaceSheet";
 import { QuestMapScreen } from "../QuestMapScreen";
+import { MySuggestions } from "../MySuggestions";
 import { LIMIT_MESSAGE, SENT_MESSAGE } from "../SuggestSheet";
 
 const holder = vi.hoisted(() => ({
@@ -62,14 +63,6 @@ function fillSuggestion(form: HTMLElement, values: Partial<CreateSuggestionInput
   fireEvent.click(f.getByRole("button", { name: "Send for review" }));
 }
 
-/** Approves a pending suggestion as an admin, then switches back to player. */
-async function approve(name: string) {
-  setMockRole("admin");
-  const s = (await holder.api.getSuggestions()).find((x) => x.name === name)!;
-  await holder.api.approveSuggestion(s.id, { lat: 6.5, lng: 3.37, icon: "🎶" });
-  setMockRole("player");
-}
-
 beforeEach(() => {
   localStorage.clear();
   resetMockDb();
@@ -93,14 +86,14 @@ describe("stopCredit", () => {
 });
 
 describe("QuestMapScreen", () => {
-  it("shows a loading map, then all 27 stops under their region banners in order", async () => {
+  it("shows a loading map, then all 28 stops under their region banners in order", async () => {
     renderMap();
     expect(toast()).toContain("Loading the map");
     await screen.findByRole("button", { name: /^Freedom Park,/ });
 
     const stops = await holder.api.getStops();
-    expect(stops).toHaveLength(27);
-    expect(screen.getByText(/^27 stops across Lagos/)).toBeTruthy();
+    expect(stops).toHaveLength(28);
+    expect(screen.getByText(/^28 stops across Lagos.* You discovered 1\.$/)).toBeTruthy();
 
     // Stops appear grouped by region, in region order, then area order.
     const expected = REGIONS.flatMap((region) => {
@@ -144,38 +137,30 @@ describe("QuestMapScreen", () => {
     expect(await screen.findByText("No stops yet")).toBeTruthy();
   });
 
-  it("hides Your suggestions until I have one, and counts my discoveries", async () => {
-    await holder.api.createSuggestion({
-      name: "Kalakuta Museum",
-      areaId: "ikeja",
-      category: "art",
-      reason: "Fela's house, now a museum.",
-      hasVisited: true,
-    });
-    await approve("Kalakuta Museum");
-    renderMap();
-    await screen.findByText(/^28 stops across Lagos.* You discovered 1\.$/);
-    const card = screen.getByRole("region", { name: "Your suggestions" });
-    expect(card.textContent).toContain("Kalakuta Museum");
-    expect(card.textContent).toContain("Ikeja");
-    expect(card.textContent).toContain("Approved, +50 QP");
-  });
-
-  it("shows a rejected suggestion with its reason", async () => {
-    const mine = await holder.api.createSuggestion({
-      name: "My uncle's house",
-      areaId: "yaba",
-      category: "random",
-      reason: "Great jollof every Sunday.",
-      hasVisited: true,
-    });
-    setMockRole("admin");
-    await holder.api.rejectSuggestion(mine.id, "Not a public place");
-    setMockRole("player");
+  it("lists my seed suggestions newest first, with their status", async () => {
     renderMap();
     const card = await screen.findByRole("region", { name: "Your suggestions" });
-    expect(card.textContent).toContain("Not added");
-    expect(card.textContent).toContain("Not a public place");
+    const rows = within(card).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Tafawa Balewa Sq");
+    expect(rows[0]).toContain("Lagos Island");
+    expect(rows[0]).toContain("Not added");
+    expect(rows[0]).toContain("Already a stop");
+    expect(rows[1]).toContain("Bogobiri House");
+    expect(rows[1]).toContain("Ikoyi");
+    expect(rows[1]).toContain("Approved, +50 QP");
+  });
+
+  it("hides Your suggestions when I have none", () => {
+    const { container } = render(<MySuggestions suggestions={[]} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("labels my discovery on the map as found by you", async () => {
+    renderMap();
+    await screen.findByRole("button", { name: /^Bogobiri House,/ });
+    expect(screen.getByText("Ikoyi, found by you")).toBeTruthy();
+    expect(screen.getByText("Agidingbi, found by tunde")).toBeTruthy();
   });
 
   it("opens the suggest form from the floating + button", async () => {
@@ -198,10 +183,16 @@ describe("PlaceSheet", () => {
   });
 
   it("credits the player who suggested the stop", async () => {
-    await approve("Jazzhole");
     renderMap();
-    const sheet = await openStop("Jazzhole");
-    expect(sheet.textContent).toContain("discovered by @tunde");
+    const sheet = await openStop("New Afrika Shrine");
+    expect(sheet.textContent).toContain("Agidingbi, discovered by @tunde");
+    expect(await within(sheet).findByRole("link", { name: "Danfo roulette" })).toBeTruthy();
+  });
+
+  it("credits you for your own discovery", async () => {
+    renderMap();
+    const sheet = await openStop("Bogobiri House");
+    expect(sheet.textContent).toContain("Ikoyi, discovered by you");
     expect(await within(sheet).findByText("Not in any quest yet. Be the first to use it.")).toBeTruthy();
   });
 

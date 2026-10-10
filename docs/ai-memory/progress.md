@@ -37,7 +37,7 @@ remembering, and what's next.
   - radii: `rounded-candy-promo`, `rounded-candy-status`
   - `shadow-candy-fab`
 - `scripts/map-screenshots.mjs [baseUrl]`: prototype vs app at 390 px,
-  light and dark, plus 12 flow checks:
+  light and dark, plus 12 flow checks (17 after the seed update):
   - 27 nodes, 4 banners and the subtitle count
   - the + button clears the nav
   - "Use in a new quest" opens /create, and the draft survives a reload
@@ -45,7 +45,7 @@ remembering, and what's next.
   - a valid suggestion shows as Waiting and survives a reload
 
   All pass on `next start`.
-- 209 tests in total (26 new).
+- 209 tests in total (26 new); 213 after the seed update.
 
 **Decisions** (owner-approved in the plan)
 - **DUPLICATE messages are the UI copy.** They read "<name> is already on
@@ -70,10 +70,23 @@ remembering, and what's next.
   (`color-scheme: light`), as the prototype's do.
 - New folder `components/map/`, added to the CLAUDE.md folder map.
 
+**Seed update (owner request, same branch)**
+- **The mock db key is now `sq-mockdb-v3`.** `loadDb` deletes v1 and v2.
+- You have two reviewed suggestions:
+  - **Bogobiri House** (Ikoyi, art) was approved. It's a new live stop in
+    no quest, with `discoveredBy` set to you, so the map reads "You
+    discovered 1" and "found by you". Your 340 QP is now 290 starting plus
+    a +50 `suggestion` ledger row.
+  - **Tafawa Balewa Sq** was rejected as "Already a stop".
+- **New Afrika Shrine is credited to @tunde**, through an approved
+  `s-shrine` suggestion and a +50 QP row for him, so every `discoveredBy`
+  has an approval and a ledger entry behind it.
+- Seeded reviews have `reviewedBy: null`, because the seed has no admin
+  account.
+- Totals: 9 quests, **28 stops**, and 7 suggestions (4 pending). 213 tests;
+  the map script now runs 17 checks.
+
 **Known gaps**
-- No seed stop has a discoverer, so "found by" and "You discovered N" only
-  show after an admin approves a suggestion. Approval UI comes with the
-  admin milestone. The tests approve through the adapter.
 - `/create` is still the placeholder, so "Use in a new quest" lands on it.
 - The Dev pill overlaps the map's bottom-left corner (dev-only, as on
   Discover).

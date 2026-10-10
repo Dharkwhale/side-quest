@@ -54,7 +54,12 @@ describe("getMe", () => {
     const me = await api.getMe();
     expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine"]);
     expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
-    expect(me.suggestions.map((s) => s.name)).toEqual(["Kalakuta Café"]);
+    // Newest first, ahead of the two seeded ones.
+    expect(me.suggestions.map((s) => s.name)).toEqual([
+      "Kalakuta Café",
+      "Tafawa Balewa Sq",
+      "Bogobiri House",
+    ]);
   });
 });
 

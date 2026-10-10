@@ -1,8 +1,9 @@
 // Screenshots the prototype's places view and the app's /map at 390 px,
 // light and dark, into docs/ai-memory/screenshots/ (git-ignored), then
 // walks the quest map flows against the mock in Chromium: every stop under
-// its banner, the + button clear of the nav, the stop sheet into Create,
-// a duplicate suggestion, and a valid one surviving a reload.
+// its banner, the seeded suggestion and discovery states, the + button
+// clear of the nav, the stop sheet into Create, a duplicate suggestion,
+// and a valid one surviving a reload.
 //
 // Usage: start the app (npm run build && npx next start, or npm run dev),
 // then: node scripts/map-screenshots.mjs [baseUrl]
@@ -57,15 +58,36 @@ const dialog = () => page.getByRole("dialog");
 await page.goto(`${BASE}/map`);
 await page.getByRole("button", { name: /^Freedom Park,/ }).waitFor();
 const nodes = await page.locator("button.candy-node").count();
-check(nodes === 27, `27 stop nodes on the map (got ${nodes})`);
+check(nodes === 28, `28 stop nodes on the map (got ${nodes})`);
 for (const region of ["Mainland", "Lagos Island", "Ikoyi, VI and the harbour", "Lekki and beyond"]) {
   const banner = page.locator("div", { hasText: new RegExp(`^\\S+ ${region}\\d+ stops?$`) });
   check((await banner.count()) === 1, `banner: ${region}`);
 }
 check(
-  (await page.getByText(/^27 stops across Lagos/).count()) === 1,
-  "subtitle counts 27 stops",
+  (await page.getByText(/^28 stops across Lagos.* You discovered 1\.$/).count()) === 1,
+  "subtitle counts 28 stops and You discovered 1",
 );
+
+// Seeded suggestion states.
+const mine = page.getByRole("region", { name: "Your suggestions" });
+check(
+  (await mine.getByRole("listitem").filter({ hasText: "Tafawa Balewa Sq" }).filter({ hasText: "Already a stop" }).count()) === 1,
+  "Your suggestions: Tafawa Balewa Sq, Not added, Already a stop",
+);
+check(
+  (await mine.getByRole("listitem").filter({ hasText: "Bogobiri House" }).filter({ hasText: "Approved, +50 QP" }).count()) === 1,
+  "Your suggestions: Bogobiri House, Approved, +50 QP",
+);
+check((await page.getByText("Ikoyi, found by you").count()) === 1, "Bogobiri House reads found by you on the map");
+await page.getByRole("button", { name: /^Bogobiri House,/ }).click();
+await dialog().getByText("Not in any quest yet. Be the first to use it.").waitFor();
+check((await dialog().getByText("Ikoyi, discovered by you").count()) === 1, "Bogobiri House sheet: discovered by you");
+await page.screenshot({ path: `${OUT}map-mine.png` });
+await page.keyboard.press("Escape");
+await page.getByRole("button", { name: /^New Afrika Shrine,/ }).click();
+await dialog().getByRole("link", { name: "Danfo roulette" }).waitFor();
+check((await dialog().getByText("Agidingbi, discovered by @tunde").count()) === 1, "New Afrika Shrine sheet: discovered by @tunde");
+await page.keyboard.press("Escape");
 
 // The + button sits above the nav.
 const fab = await page.getByRole("button", { name: "Suggest a stop" }).last().boundingBox();
