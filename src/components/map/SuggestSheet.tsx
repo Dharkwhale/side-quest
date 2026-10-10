@@ -34,7 +34,7 @@ export const SENT_MESSAGE = `Suggestion sent. You get ${SUGGESTION_QP} QP if it'
 
 const LABEL = "mb-3 block text-candy-md font-bold";
 const INPUT =
-  "mt-1 block w-full rounded-candy-label border-3 border-card-edge bg-field px-3 pt-2 pb-1.5 text-candy-lg font-semibold text-field-ink aria-invalid:border-err";
+  "mt-1 block w-full rounded-candy-label border-3 border-card-edge bg-field px-3 pt-2 pb-1.5 text-candy-lg font-semibold text-field-ink [color-scheme:light] aria-invalid:border-err";
 const ERROR = "mt-1 text-candy-md font-extrabold text-err";
 
 /** Suggest a stop, as in the prototype's openSuggest(). */
@@ -191,7 +191,7 @@ function SuggestForm({ onClose }: { onClose: () => void }) {
         <input
           type="checkbox"
           {...register("hasVisited")}
-          className="size-5.5 flex-none accent-purple"
+          className="size-5.5 flex-none accent-purple [color-scheme:light]"
         />
         I’ve been here in person
       </label>

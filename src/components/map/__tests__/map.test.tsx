@@ -103,12 +103,13 @@ describe("QuestMapScreen", () => {
     expect(screen.getByText(/^27 stops across Lagos/)).toBeTruthy();
 
     // Stops appear grouped by region, in region order, then area order.
-    const expected = REGIONS.flatMap((region) =>
-      stops
+    const expected = REGIONS.flatMap((region) => {
+      const areas: readonly string[] = region.areas;
+      return stops
         .filter((s) => s.regionId === region.id)
-        .sort((a, b) => region.areas.indexOf(a.areaName) - region.areas.indexOf(b.areaName))
-        .map(stopLabel),
-    );
+        .sort((a, b) => areas.indexOf(a.areaName) - areas.indexOf(b.areaName))
+        .map(stopLabel);
+    });
     const labels = new Set(expected);
     const rendered = screen
       .getAllByRole("button")
