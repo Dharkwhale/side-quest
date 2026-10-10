@@ -64,6 +64,11 @@ export function QuestCard({ quest, showProgress = false }: QuestCardProps) {
         <span className={`${PILL} bg-chip`}>{budgetLabel(quest.budget)}</span>
         <span className={`${PILL} bg-chip`}>{quest.durationText}</span>
         <span className={`${PILL} ${full ? "bg-chip" : "bg-[var(--c)] text-white"}`}>{players}</span>
+        {quest.visibility === "invite_only" && (
+          <span className={`${PILL} bg-chip`}>
+            <span aria-hidden="true">🔒</span> Invite only
+          </span>
+        )}
         {quest.isCreator ? (
           <span className={`${PILL} bg-gold text-plum`}>★ Your quest</span>
         ) : (

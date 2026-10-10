@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
@@ -36,6 +36,7 @@ describe("QuestsScreen", () => {
     const row = toggle.closest("tr") as HTMLElement;
     expect(row.textContent).toContain(`@${quest.creator.handle}`);
     expect(row.textContent).toContain(String(quest.playerCount));
+    expect(row.textContent).toContain("Public");
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(toggle);
@@ -43,6 +44,14 @@ describe("QuestsScreen", () => {
     await waitFor(() => expect(toggle.getAttribute("aria-pressed")).toBe("true"));
     setRole("player");
     expect((await holder.api.getQuests()).some((q) => q.id === "q-photo")).toBe(false);
+  });
+
+  it("shows each quest's visibility", async () => {
+    setRole("admin");
+    renderAdmin(<QuestsScreen />);
+    expect(await screen.findByRole("columnheader", { name: "Visibility" })).toBeTruthy();
+    const row = screen.getByRole("button", { name: "Hide Birthday beach squad" }).closest("tr")!;
+    expect(within(row).getByText("Invite only")).toBeTruthy();
   });
 
   it("shows the empty and error states", async () => {

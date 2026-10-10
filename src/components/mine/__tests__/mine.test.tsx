@@ -56,6 +56,8 @@ describe("MyQuestsScreen", () => {
     expect(created.getByRole("heading", { name: "Mainland snack crawl" })).toBeTruthy();
     expect(created.getByRole("heading", { name: "Birthday beach squad" })).toBeTruthy();
     expect((await card("Mainland snack crawl")).getByText("0/3 stops")).toBeTruthy();
+    expect((await card("Mainland snack crawl")).queryByText("Invite only")).toBeNull();
+    expect((await card("Birthday beach squad")).getByText("Invite only")).toBeTruthy();
 
     const joined = await section("Joined");
     expect(joined.getByText("Nothing joined yet")).toBeTruthy();

@@ -106,6 +106,22 @@ describe("footerAction", () => {
   });
 });
 
+describe("footerAction for an invite-only quest", () => {
+  it("offers its creator Share invite link", async () => {
+    const quest = await holder.api.getQuest("q-squad");
+    expect(footerAction(quest)).toMatchObject({
+      kind: "invite",
+      label: "Share invite link",
+      note: "Only people with the link can find it. 1 player so far.",
+    });
+  });
+
+  it("offers everyone else the usual Join", async () => {
+    const quest = await holder.api.getQuest("q-squad");
+    expect(footerAction({ ...quest, isCreator: false, myStatus: "none" }).label).toBe("Join quest");
+  });
+});
+
 describe("directionsUrl", () => {
   it("points Google Maps at the stop", () => {
     expect(directionsUrl({ lat: 6.5, lng: 3.37 })).toBe(
@@ -122,7 +138,9 @@ describe("QuestDetailScreen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "The Lagos food run" })).toBeTruthy();
     expect(screen.getByText(/@chidera_eats$/)).toBeTruthy();
     expect(screen.getByText("4 places")).toBeTruthy();
-    expect(screen.getByText("3 of 6 spots taken")).toBeTruthy();
+    expect(screen.getByText("3 of 6 players")).toBeTruthy();
+    expect(screen.getByText("₦15,000–₦30,000")).toBeTruthy();
+    expect(screen.queryByText("Invite only")).toBeNull();
     expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByText(/stops checked in/)).toBeNull();
   });
@@ -180,7 +198,7 @@ describe("QuestDetailScreen", () => {
 
   it("joins the waitlist on a full quest, without confetti or the You marker", async () => {
     renderQuest("q-date");
-    expect(await screen.findByText("4 of 4 spots taken")).toBeTruthy();
+    expect(await screen.findByText("4 of 4 players")).toBeTruthy();
 
     fireEvent.click(await findButton("Join waitlist"));
 
@@ -218,6 +236,24 @@ describe("QuestDetailScreen", () => {
       );
     } finally {
       Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    }
+  });
+
+  it("tags an invite-only quest, and copies its link where there's no share sheet", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      renderQuest("q-squad");
+      expect(await screen.findByRole("heading", { level: 1, name: "Birthday beach squad" })).toBeTruthy();
+      expect(screen.getByText("Invite only")).toBeTruthy();
+
+      fireEvent.click(button("Share invite link"));
+
+      await waitFor(() => expect(toast()).toContain("Link copied"));
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/quests/q-squad`);
+    } finally {
+      Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     }
   });
 

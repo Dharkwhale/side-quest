@@ -23,7 +23,7 @@ export function QuestsScreen() {
 
   return (
     <>
-      <PageHeader title="Quests" description="Hidden quests drop out of Discover and stop details for players. Their players keep them in My quests." />
+      <PageHeader title="Quests" description="Hidden quests drop out of Discover and stop details for players. Their players keep them in My quests. Invite-only quests never list there; they open by link." />
       {isPending ? (
         <SkeletonRows label="Loading quests" rows={6} />
       ) : isError ? (
@@ -39,6 +39,7 @@ export function QuestsScreen() {
                 <th scope="col" className={adminTable.th}>Creator</th>
                 <th scope="col" className={adminTable.th}>Date</th>
                 <th scope="col" className={`${adminTable.th} text-right`}>Players</th>
+                <th scope="col" className={adminTable.th}>Visibility</th>
                 <th scope="col" className={adminTable.th}>Hidden</th>
               </tr>
             </thead>
@@ -82,6 +83,7 @@ function QuestRow({ quest }: { quest: AdminQuestView }) {
       <td className={adminTable.td}>@{quest.creator.handle}</td>
       <td className={adminTable.td}>{quest.scheduledAt ? formatQuestDate(quest.scheduledAt) : "Self-paced"}</td>
       <td className={`${adminTable.td} text-right tabular-nums`}>{quest.playerCount}</td>
+      <td className={adminTable.td}>{quest.visibility === "invite_only" ? "Invite only" : "Public"}</td>
       <td className={adminTable.td}>
         <button
           type="button"
