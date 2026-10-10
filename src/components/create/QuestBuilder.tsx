@@ -251,7 +251,8 @@ export function QuestBuilder({
         </label>
 
         {/* The input stays narrow; the hint sits beside it. */}
-        <label htmlFor={`${id}-cap`} className={`${FIELD_LABEL} mb-0`}>
+        {/* FIELD_LABEL without its margin: the input sits in the row below, not inside. */}
+        <label htmlFor={`${id}-cap`} className="block text-candy-md font-bold">
           Max players
         </label>
         <div className="mb-3 flex items-center gap-2.5">
