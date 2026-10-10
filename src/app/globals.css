@@ -38,6 +38,14 @@
   --xp-track: rgb(255 255 255 / 0.6);
   --perk: #fff3c4;
   --perk-ink: #7a5200;
+  /* Form fields stay white with plum text in both schemes, as in the prototype. */
+  --field: #ffffff;
+  --field-ink: #3b1f5c;
+  --err: #e5484d;
+  --status-ok: #d9f7d1;
+  --status-ok-ink: #1f6b2f;
+  --status-no: #ffe0e0;
+  --status-no-ink: #a12b2b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -96,6 +104,13 @@
   --color-xp-track: var(--xp-track);
   --color-perk: var(--perk);
   --color-perk-ink: var(--perk-ink);
+  --color-field: var(--field);
+  --color-field-ink: var(--field-ink);
+  --color-err: var(--err);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-ink: var(--status-ok-ink);
+  --color-status-no: var(--status-no);
+  --color-status-no-ink: var(--status-no-ink);
   --font-sans: var(--font-baloo);
 
   /* Candy type scale (prototype sizes). */
@@ -117,12 +132,17 @@
   --text-candy-title: 40px;
   --text-candy-stat: 19px;
   --text-candy-hero: 34px;
+  --text-candy-promo: 36px;
+  --text-candy-fab: 32px;
+  --text-candy-sugg: 18px;
 
   /* Candy radii. */
   --radius-candy-label: 14px;
   --radius-candy-banner: 16px;
   --radius-candy-stat: 18px;
   --radius-candy-hero: 20px;
+  --radius-candy-promo: 22px;
+  --radius-candy-status: 12px;
   --radius-candy-tab: 16px;
   --radius-candy-nav: 24px;
   --radius-candy-card: 26px;
@@ -148,6 +168,7 @@
   --shadow-candy-card: 0 7px 0 var(--card-edge), 0 12px 24px rgb(59 31 92 / 0.12);
   --shadow-candy-empty: 0 7px 0 var(--card-edge);
   --shadow-candy-nav: 0 6px 0 var(--card-edge), 0 10px 30px rgb(59 31 92 / 0.2);
+  --shadow-candy-fab: inset 0 -5px 0 var(--gold-d), 0 6px 0 rgb(59 31 92 / 0.3);
   --text-shadow-candy-btn: 0 1px 0 rgb(0 0 0 / 0.25);
   --text-shadow-candy-title: 0 2px 0 var(--purple), 0 4px 0 var(--purple-d), 0 7px 0 var(--drop);
   --text-shadow-candy-stars: 0 1px 0 var(--gold-d);

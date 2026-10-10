@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAME, CATEGORIES, DECORATIONS, REGIONS, areaId } from "./tokens";
+import { APP_NAME, CATEGORIES, DECORATIONS, REGIONS, areaId, areaName } from "./tokens";
 
 describe("tokens", () => {
   it("defines the eight PRD categories, each with decorations", () => {
@@ -15,6 +15,12 @@ describe("tokens", () => {
   it("slugs area names into ids", () => {
     expect(areaId("Ebute Metta")).toBe("ebute-metta");
     expect(areaId("Lekki-Epe Expressway")).toBe("lekki-epe-expressway");
+  });
+
+  it("names an area from its id", () => {
+    expect(areaName("ebute-metta")).toBe("Ebute Metta");
+    expect(areaName("lekki-epe-expressway")).toBe("Lekki-Epe Expressway");
+    expect(areaName("atlantis")).toBe("");
   });
 
   it("has an app name", () => {

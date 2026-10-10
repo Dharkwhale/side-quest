@@ -22,6 +22,10 @@ export const QUEST_STOPS_MIN = 2;
 export const QUEST_STOPS_MAX = 6;
 export const QUEST_CAP_MIN = 2;
 export const QUEST_CAP_MAX = 30;
+/** QP paid to the suggester when their stop is approved (PRD points table). */
+export const SUGGESTION_QP = 50;
+/** Pending suggestions a player may have at once. */
+export const MAX_PENDING_SUGGESTIONS = 5;
 export const SUGGESTION_NAME_MIN = 3;
 export const SUGGESTION_NAME_MAX = 40;
 export const SUGGESTION_REASON_MIN = 10;

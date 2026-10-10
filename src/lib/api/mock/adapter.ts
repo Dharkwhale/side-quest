@@ -14,7 +14,9 @@ import {
   rejectReasonSchema,
   updateQuestSchema,
   upsertStopSchema,
+  MAX_PENDING_SUGGESTIONS,
   QUEST_STOPS_MAX,
+  SUGGESTION_QP,
 } from "../schemas";
 import {
   ApiError,
@@ -43,12 +45,11 @@ export const MOCK_ROLE_COOKIE = "sq-mock-role";
 
 /** XP for one verified check-in. */
 export const CHECK_IN_XP = 20;
-/** QP paid to the suggester when their stop is approved. */
-export const SUGGESTION_QP = 50;
 /** QP paid to a creator per other player who completes their quest. */
 export const CREATOR_COMPLETION_QP = 30;
 export const CREATOR_COMPLETION_CAP = 10;
-export const MAX_PENDING_SUGGESTIONS = 5;
+// Screens show these too, so they live with the schemas.
+export { MAX_PENDING_SUGGESTIONS, SUGGESTION_QP };
 /** Distance the mock reports for every verified check-in. */
 const MOCK_DISTANCE_M = 42;
 
@@ -628,7 +629,8 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
             .filter((q) => q.isCreator)
             .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
           joinedQuests: quests.filter((q) => !q.isCreator && q.myStatus !== "none"),
-          suggestions: db.suggestions.filter((s) => s.userId === me),
+          // Newest first (insertion order reversed), so a fresh one leads the list.
+          suggestions: db.suggestions.filter((s) => s.userId === me).reverse(),
         };
       }),
 
