@@ -52,8 +52,9 @@ describe("getMe", () => {
       hasVisited: true,
     });
     const me = await api.getMe();
-    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine", "q-squad"]);
-    expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
+    // Past ones too: My quests sorts them into Past on the client.
+    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine", "q-squad", "q-jollof"]);
+    expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food", "q-sunset"]);
     // Newest first, ahead of the two seeded ones.
     expect(me.suggestions.map((s) => s.name)).toEqual([
       "Kalakuta Café",
@@ -77,6 +78,7 @@ describe("created quests", () => {
         "Older",
         "Mainland snack crawl",
         "Birthday beach squad",
+        "Sunday jollof tour",
       ]);
     } finally {
       vi.useRealTimers();

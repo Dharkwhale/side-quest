@@ -43,7 +43,7 @@ describe("useCreateQuest", () => {
     const { client, wrapper } = await setup();
     const { result } = renderHook(() => useCreateQuest(), { wrapper });
     const quest = await act(() => result.current.mutateAsync(questInput({ title: "Fresh" })));
-    expect(me(client).createdQuests.map((q) => q.id)).toEqual([quest.id, "q-mine", "q-squad"]);
+    expect(me(client).createdQuests.map((q) => q.id)).toEqual([quest.id, "q-mine", "q-squad", "q-jollof"]);
   });
 });
 
@@ -53,7 +53,7 @@ describe("useDeleteQuest", () => {
     expect(feed(client)).toContain("q-mine");
     const { result } = renderHook(() => useDeleteQuest(), { wrapper });
     await act(() => result.current.mutateAsync("q-mine"));
-    expect(me(client).createdQuests.map((q) => q.id)).toEqual(["q-squad"]);
+    expect(me(client).createdQuests.map((q) => q.id)).toEqual(["q-squad", "q-jollof"]);
     expect(feed(client)).not.toContain("q-mine");
   });
 });

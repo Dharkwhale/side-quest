@@ -8,6 +8,7 @@ import { REGIONS, areaId, type Category } from "@/lib/tokens";
 import { SUGGESTION_QP } from "../schemas";
 import type {
   Area,
+  CheckIn,
   PointsEntry,
   Quest,
   QuestPlayer,
@@ -81,7 +82,15 @@ const USERS: SeedUser[] = [
   { id: "u-musa", name: "Musa", handle: "musa", avatarEmoji: "🚲" },
 ];
 
-type SeedStop = { name: string; area: string; icon: string; time: string; tip: string };
+type SeedStop = {
+  name: string;
+  area: string;
+  icon: string;
+  time: string;
+  tip: string;
+  /** Archived since the quest ran, so Run it back leaves it out. */
+  archived?: true;
+};
 
 type SeedQuest = {
   key: string;
@@ -100,6 +109,11 @@ type SeedQuest = {
   whatsapp: boolean;
   /** Public unless set. */
   visibility?: QuestVisibility;
+  /**
+   * Someone else's quest that You joined (counted in `joined`), and finished
+   * this many days ago if set: verified check-ins at every stop.
+   */
+  you?: { completedDaysAgo: number | null };
   stops: SeedStop[];
 };
 
@@ -322,6 +336,49 @@ const QUESTS: SeedQuest[] = [
       { name: "Landmark Beach", area: "Oniru", icon: "🌅", time: "2 hrs", tip: "Back on land for sunset." },
     ],
   },
+  // Past quests for My quests' Past section and Run it back. Yours ran last
+  // week and nobody finished it; one of its stops has since been archived.
+  {
+    key: "jollof",
+    category: "food",
+    title: "Sunday jollof tour",
+    level: 3,
+    creatorId: CURRENT_USER_ID,
+    description: "Three plates and one gallery, Sunday style.",
+    durationText: "4 hrs",
+    budget: "5k_15k",
+    joined: 3,
+    cap: 6,
+    when: [-9, 12, 0],
+    whatsapp: false,
+    stops: [
+      { name: "Amala Shitta", area: "Surulere", icon: "🍲", time: "1 hr", tip: "Start with amala and gbegiri before the queue." },
+      { name: "Kongi's Harvest Gallery", area: "Lagos Island", icon: "🖼️", time: "45 min", tip: "A slow look at the art between plates.", archived: true },
+      { name: "Yellow Chilli", area: "Victoria Island", icon: "🍛", time: "1.5 hrs", tip: "Jollof to finish, as promised." },
+    ],
+  },
+  // Bayo's self-paced loop, which You joined and finished, so a copy shows
+  // "Based on Lekki sunset loop by @bayo". It stays on Discover for others.
+  {
+    key: "sunset",
+    category: "beach",
+    title: "Lekki sunset loop",
+    level: 3,
+    creatorId: "u-bayo",
+    description: "Three west-facing spots, best between 5 and 7pm.",
+    durationText: "4 hrs",
+    budget: "15k_30k",
+    joined: 5,
+    cap: null,
+    when: null,
+    whatsapp: false,
+    you: { completedDaysAgo: 3 },
+    stops: [
+      { name: "Landmark Beach", area: "Oniru", icon: "🌅", time: "1.5 hrs", tip: "Grab a spot facing west." },
+      { name: "The Good Beach", area: "Oniru", icon: "🍹", time: "1.5 hrs", tip: "Mocktails while the sky turns orange." },
+      { name: "Lekki-Ikoyi Link Bridge", area: "Lekki", icon: "🌉", time: "1 hr", tip: "Walk it as the lights come on." },
+    ],
+  },
 ];
 
 /** Partner stops and their perks, so the perk box shows on seed data. */
@@ -421,7 +478,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
         tip: seedStop.tip,
         lat,
         lng,
-        status: "live",
+        status: seedStop.archived ? "archived" : "live",
         discoveredBy: null,
         isPartner: seedStop.name in PARTNER_PERKS,
         partnerPerk: PARTNER_PERKS[seedStop.name] ?? null,
@@ -433,6 +490,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
   const quests: Quest[] = [];
   const questStops: QuestStop[] = [];
   const questPlayers: QuestPlayer[] = [];
+  const checkIns: CheckIn[] = [];
   const others = users.filter((user) => user.id !== CURRENT_USER_ID);
 
   QUESTS.forEach((seed, questIndex) => {
@@ -467,22 +525,44 @@ export function buildSeed(now: Date = new Date()): MockDb {
       });
     });
 
+    const withYou = seed.you ? [CURRENT_USER_ID] : [];
     const players = [
       seed.creatorId,
+      ...withYou,
       ...others
         .map((user) => user.id)
         .filter((id) => id !== seed.creatorId)
-        .slice(0, seed.joined - 1),
+        .slice(0, seed.joined - 1 - withYou.length),
     ];
+    const youDone = seed.you?.completedDaysAgo ?? null;
     players.forEach((userId, index) => {
+      const finished = userId === CURRENT_USER_ID && youDone !== null;
       questPlayers.push({
         questId,
         userId,
         status: "joined",
         joinedAt: index === 0 ? createdAt : hoursAgo(now, index),
-        completedAt: null,
+        completedAt: finished ? hoursAgo(now, 24 * youDone) : null,
       });
     });
+
+    // Your verified check-ins on a quest you finished. Their XP is part of
+    // the seed's starting balance, so no ledger rows are added.
+    if (youDone !== null) {
+      seed.stops.forEach((seedStop, index) => {
+        checkIns.push({
+          id: `c-seed-${seed.key}-${index + 1}`,
+          questId,
+          stopId: stopIdFor(seedStop.name),
+          userId: CURRENT_USER_ID,
+          accuracyM: 15,
+          distanceM: 42,
+          verified: true,
+          approvedBy: null,
+          createdAt: hoursAgo(now, 24 * youDone + (seed.stops.length - index)),
+        });
+      });
+    }
   });
 
   const suggestions: StopSuggestion[] = SUGGESTIONS.map((seed) => ({
@@ -574,7 +654,7 @@ export function buildSeed(now: Date = new Date()): MockDb {
     quests,
     questStops,
     questPlayers,
-    checkIns: [],
+    checkIns,
     ledger,
   };
 }

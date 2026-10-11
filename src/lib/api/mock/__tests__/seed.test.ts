@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOCK_DB_KEY, loadDb, mutateDb, resetMockDb } from "../db";
 import { buildSeed } from "../seed";
 
+const startOfDay = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
+
 const playerCount = (db: ReturnType<typeof buildSeed>, questId: string) =>
   db.questPlayers.filter((p) => p.questId === questId && p.status === "joined").length;
 
@@ -12,10 +14,13 @@ describe("seed", () => {
   it("converts the prototype data", () => {
     expect(db.regions.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
     expect(db.areas).toHaveLength(25);
-    // 27 quest stops plus Bogobiri House, from your approved suggestion.
-    expect(db.stops).toHaveLength(28);
-    expect(new Set(db.stops.map((s) => s.name)).size).toBe(28);
-    expect(db.quests).toHaveLength(10);
+    // 28 quest stops (one archived) plus Bogobiri House, from your approved suggestion.
+    expect(db.stops).toHaveLength(29);
+    expect(new Set(db.stops.map((s) => s.name)).size).toBe(29);
+    expect(db.stops.filter((s) => s.status === "archived").map((s) => s.name)).toEqual([
+      "Kongi's Harvest Gallery",
+    ]);
+    expect(db.quests).toHaveLength(12);
     expect(db.suggestions).toHaveLength(7);
     expect(db.suggestions.filter((s) => s.status === "pending")).toHaveLength(4);
   });
@@ -70,6 +75,8 @@ describe("seed", () => {
       "q-random": 11,
       "q-mine": 1,
       "q-squad": 1,
+      "q-jollof": 3,
+      "q-sunset": 5,
     });
     for (const quest of db.quests) {
       expect(
@@ -87,8 +94,12 @@ describe("seed", () => {
     expect(byId["q-mine"].scheduledAt).toBeNull();
 
     const day = 86_400_000;
+    // Sunday jollof tour ran 9 days ago, for the Past section.
+    const jollof = new Date(byId["q-jollof"].scheduledAt!);
+    expect(Math.round((startOfDay(jollof) - startOfDay(now)) / 86_400_000)).toBe(-9);
+
     for (const quest of db.quests) {
-      if (quest.scheduledAt === null || quest.id === "q-food") continue;
+      if (quest.scheduledAt === null || ["q-food", "q-jollof"].includes(quest.id)) continue;
       const days = (Date.parse(quest.scheduledAt!) - now.getTime()) / day;
       expect(days).toBeGreaterThan(1);
       expect(days).toBeLessThanOrEqual(14);
@@ -123,21 +134,47 @@ describe("seed", () => {
     expect(db.stops.filter((s) => !s.isPartner).every((s) => s.partnerPerk === null)).toBe(true);
   });
 
-  it("gives You a self-paced public quest and a scheduled invite-only one, nobody else on either", () => {
+  it("gives You an upcoming public quest, an invite-only one and a past one", () => {
     const mine = db.quests.filter((q) => q.creatorId === "u-you");
     expect(mine.map((q) => [q.id, q.visibility])).toEqual([
       ["q-mine", "public"],
       ["q-squad", "invite_only"],
+      ["q-jollof", "public"],
     ]);
     expect(mine[0]).toMatchObject({ scheduledAt: null, cap: null, whatsappUrl: null });
     expect(mine[1]).toMatchObject({ cap: 8, whatsappUrl: null });
     expect(mine[1].scheduledAt).not.toBeNull();
-    for (const quest of mine) {
+    for (const quest of mine.slice(0, 2)) {
       expect(db.questStops.filter((qs) => qs.questId === quest.id)).toHaveLength(3);
       expect(db.questPlayers.filter((p) => p.questId === quest.id).map((p) => p.userId)).toEqual([
         "u-you",
       ]);
     }
+  });
+
+  it("seeds a past quest of yours that nobody finished, with a stop since archived", () => {
+    expect(db.questStops.filter((qs) => qs.questId === "q-jollof").map((qs) => qs.stopId)).toEqual([
+      "stop-amala-shitta",
+      "stop-kongi-s-harvest-gallery",
+      "stop-yellow-chilli",
+    ]);
+    expect(db.stops.find((s) => s.id === "stop-kongi-s-harvest-gallery")?.status).toBe("archived");
+    expect(db.questPlayers.filter((p) => p.questId === "q-jollof").every((p) => p.completedAt === null)).toBe(true);
+  });
+
+  it("seeds Bayo's self-paced loop, which You joined and finished with verified check-ins", () => {
+    const sunset = db.quests.find((q) => q.id === "q-sunset")!;
+    expect(sunset).toMatchObject({ creatorId: "u-bayo", scheduledAt: null, visibility: "public" });
+    const you = db.questPlayers.find((p) => p.questId === "q-sunset" && p.userId === "u-you")!;
+    expect(you.status).toBe("joined");
+    expect(Date.parse(you.completedAt!)).toBe(now.getTime() - 3 * 86_400_000);
+    const checkIns = db.checkIns.filter((c) => c.questId === "q-sunset" && c.userId === "u-you");
+    expect(checkIns.map((c) => c.stopId)).toEqual(
+      db.questStops.filter((qs) => qs.questId === "q-sunset").map((qs) => qs.stopId),
+    );
+    expect(checkIns.every((c) => c.verified)).toBe(true);
+    // Its XP is in the starting balance: the ledger has no rows for it.
+    expect(db.ledger.some((e) => e.refId === "q-sunset" || e.refType === "check_in")).toBe(false);
   });
 
   it("maps each quest's old budget text to the closest budget band", () => {
@@ -152,6 +189,8 @@ describe("seed", () => {
       "q-random": "5k_15k",
       "q-mine": "5k_15k",
       "q-squad": "15k_30k",
+      "q-jollof": "5k_15k",
+      "q-sunset": "15k_30k",
     });
   });
 
@@ -179,18 +218,20 @@ describe("mock db", () => {
 
   it("reseeds when the stored JSON is corrupt", () => {
     localStorage.setItem(MOCK_DB_KEY, "{not json");
-    expect(loadDb().quests).toHaveLength(10);
+    expect(loadDb().quests).toHaveLength(12);
   });
 
   it("drops old copies, so a changed seed reaches every browser", () => {
     localStorage.setItem("sq-mockdb-v1", "{}");
     localStorage.setItem("sq-mockdb-v2", "{}");
     localStorage.setItem("sq-mockdb-v3", "{}");
+    localStorage.setItem("sq-mockdb-v4", "{}");
     loadDb();
     expect(localStorage.getItem("sq-mockdb-v1")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v2")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v3")).toBeNull();
-    expect(MOCK_DB_KEY).toBe("sq-mockdb-v4");
+    expect(localStorage.getItem("sq-mockdb-v4")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v5");
   });
 
   it("saves after a mutation and discards a failed one", () => {

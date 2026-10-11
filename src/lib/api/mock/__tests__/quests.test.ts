@@ -141,12 +141,14 @@ describe("getQuests", () => {
       "q-adv",
       "q-photo",
       "q-mine",
+      "q-sunset",
     ]);
   });
 
   it("filters by category", async () => {
     const quests = await api.getQuests({ category: "beach" });
-    expect(quests.map((q) => q.id)).toEqual(["q-beach"]);
+    // Not q-squad: it's invite only. q-jollof has ended, so it's off Discover too.
+    expect(quests.map((q) => q.id)).toEqual(["q-beach", "q-sunset"]);
   });
 
   it("drops hidden quests and quests scheduled before today", async () => {

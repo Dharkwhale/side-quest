@@ -45,7 +45,7 @@ describe("parseCategory", () => {
 });
 
 describe("DiscoverFeed", () => {
-  it("shows skeletons, then the 9 seed quests soonest first and self-paced last", async () => {
+  it("shows skeletons, then the 10 listed seed quests soonest first and self-paced last", async () => {
     renderWithQuery(<DiscoverFeed />);
     expect(screen.getByRole("status").textContent).toBe("Loading quests");
     await screen.findByText("The Lagos food run");
@@ -59,6 +59,7 @@ describe("DiscoverFeed", () => {
       "Into the green",
       "Golden hour walk",
       "Mainland snack crawl",
+      "Lekki sunset loop",
     ]);
     expect(chip("✨ All").getAttribute("aria-pressed")).toBe("true");
   });
@@ -67,7 +68,7 @@ describe("DiscoverFeed", () => {
     holder.search = "category=beach";
     renderWithQuery(<DiscoverFeed />);
     await screen.findByText("Island hopping");
-    expect(titles()).toEqual(["Island hopping"]);
+    expect(titles()).toEqual(["Island hopping", "Lekki sunset loop"]);
     expect(chip("🏖️ Beach").getAttribute("aria-pressed")).toBe("true");
     expect(chip("✨ All").getAttribute("aria-pressed")).toBe("false");
   });
@@ -76,7 +77,7 @@ describe("DiscoverFeed", () => {
     holder.search = "category=nope";
     renderWithQuery(<DiscoverFeed />);
     await screen.findByText("Golden hour walk");
-    expect(titles()).toHaveLength(9);
+    expect(titles()).toHaveLength(10);
     expect(chip("✨ All").getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -105,7 +106,7 @@ describe("DiscoverFeed", () => {
     renderWithQuery(<DiscoverFeed />);
     const alert = await screen.findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(titles()).toHaveLength(9));
+    await waitFor(() => expect(titles()).toHaveLength(10));
   });
 });
 
