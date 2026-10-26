@@ -52,8 +52,9 @@ describe("getMe", () => {
       hasVisited: true,
     });
     const me = await api.getMe();
-    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine", "q-squad"]);
-    expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food"]);
+    // Past ones too: My quests sorts them into Past on the client.
+    expect(me.createdQuests.map((q) => q.id)).toEqual(["q-mine", "q-squad", "q-jollof"]);
+    expect(me.joinedQuests.map((q) => q.id)).toEqual(["q-food", "q-sunset"]);
     // Newest first, ahead of the two seeded ones.
     expect(me.suggestions.map((s) => s.name)).toEqual([
       "Kalakuta Café",
@@ -65,11 +66,14 @@ describe("getMe", () => {
 
 describe("created quests", () => {
   it("list the newest first", async () => {
+    // Relative to seed's "now", so wall-clock drift doesn't bury these under
+    // the seeded createdAt values.
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      vi.setSystemTime(new Date(2026, 9, 9, 9, 0));
+      const base = Date.now();
+      vi.setSystemTime(new Date(base + 60_000));
       await api.createQuest(questInput({ title: "Older" }));
-      vi.setSystemTime(new Date(2026, 9, 9, 10, 0));
+      vi.setSystemTime(new Date(base + 120_000));
       await api.createQuest(questInput({ title: "Newer" }));
       const { createdQuests } = await api.getMe();
       expect(createdQuests.map((q) => q.title)).toEqual([
@@ -77,6 +81,7 @@ describe("created quests", () => {
         "Older",
         "Mainland snack crawl",
         "Birthday beach squad",
+        "Sunday jollof tour",
       ]);
     } finally {
       vi.useRealTimers();

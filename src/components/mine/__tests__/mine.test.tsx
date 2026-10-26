@@ -3,12 +3,17 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
-import { clearMockQuests, resetMockDb } from "@/lib/api/mock/db";
+import { clearMockQuests, mutateDb, resetMockDb } from "@/lib/api/mock/db";
+import { useCreateDraft } from "@/lib/stores/createDraft";
 import { MyQuestsScreen } from "../MyQuestsScreen";
 
-const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
+const holder = vi.hoisted(() => ({
+  api: undefined as unknown as ApiClient,
+  push: (() => {}) as (href: string) => void,
+}));
 
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: holder.push }) }));
 
 function renderMine() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,6 +45,8 @@ beforeEach(() => {
   resetMockDb();
   setMockRole("player");
   holder.api = createMockAdapter({ latency: () => 0 });
+  holder.push = vi.fn();
+  useCreateDraft.getState().reset();
 });
 
 afterEach(() => {
@@ -75,10 +82,28 @@ describe("MyQuestsScreen", () => {
   it("shows Completed once every stop is verified", async () => {
     for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
     renderMine();
-    await section("Created by you");
+    // Finishing a self-paced quest ends it, so it moves to Past.
+    const past = await section("Past");
+    expect(past.getByRole("heading", { name: "Mainland snack crawl" })).toBeTruthy();
+    expect((await section("Created by you")).queryByRole("heading", { name: "Mainland snack crawl" })).toBeNull();
     const mine = await card("Mainland snack crawl");
     expect(mine.getByText("✓ Completed")).toBeTruthy();
+    expect(mine.getByText(/^Self-paced, finished /)).toBeTruthy();
     expect(mine.queryByText(/stops$/)).toBeNull();
+  });
+
+  it("moves a quest whose date has passed to Past as Not completed", async () => {
+    await holder.api.joinQuest("q-food");
+    mutateDb((db) => {
+      db.quests.find((q) => q.id === "q-food")!.scheduledAt = new Date(
+        Date.now() - 2 * 86_400_000,
+      ).toISOString();
+    });
+    renderMine();
+    const past = await section("Past");
+    expect(past.getByRole("heading", { name: "The Lagos food run" })).toBeTruthy();
+    expect((await card("The Lagos food run")).getByText("Not completed")).toBeTruthy();
+    expect((await section("Joined")).getByText("Nothing joined yet")).toBeTruthy();
   });
 
   it("lists joined quests with their progress", async () => {
@@ -90,13 +115,51 @@ describe("MyQuestsScreen", () => {
     expect(joined.getByText(`0/${quest.stops.length} stops`)).toBeTruthy();
   });
 
-  it("shows both empty states with no quests", async () => {
+  it("shows every empty state with no quests", async () => {
     clearMockQuests();
     renderMine();
     const created = await section("Created by you");
     expect(created.getByText("No quests built yet")).toBeTruthy();
     expect(created.getByRole("link", { name: "Create a quest" }).getAttribute("href")).toBe("/create");
     expect((await section("Joined")).getByText("Nothing joined yet")).toBeTruthy();
+    expect((await section("Past")).getByText("Quests you’ve finished will show up here.")).toBeTruthy();
+  });
+
+  it("runs a past quest back into an empty draft and opens Create", async () => {
+    for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
+    renderMine();
+    const mine = await card("Mainland snack crawl");
+    fireEvent.click(mine.getByRole("button", { name: "Run it back" }));
+
+    expect(holder.push).toHaveBeenCalledWith("/create");
+    expect(useCreateDraft.getState()).toMatchObject({
+      stopIds: MINE_STOPS,
+      title: "Mainland snack crawl",
+      basedOnQuestId: "q-mine",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks before replacing a draft in progress", async () => {
+    for (const stopId of MINE_STOPS) await holder.api.checkIn("q-mine", at(stopId));
+    useCreateDraft.getState().setFields({ title: "My half-built quest" });
+    renderMine();
+    fireEvent.click((await card("Mainland snack crawl")).getByRole("button", { name: "Run it back" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Replace your current draft?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep my draft" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(useCreateDraft.getState().title).toBe("My half-built quest");
+    expect(holder.push).not.toHaveBeenCalled();
+
+    fireEvent.click((await card("Mainland snack crawl")).getByRole("button", { name: "Run it back" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Replace your current draft?" })).getByRole("button", {
+        name: "Replace",
+      }),
+    );
+    expect(useCreateDraft.getState()).toMatchObject({ title: "Mainland snack crawl", stopIds: MINE_STOPS });
+    expect(holder.push).toHaveBeenCalledWith("/create");
   });
 
   it("offers Retry when loading fails", async () => {

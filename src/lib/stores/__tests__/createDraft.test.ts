@@ -85,6 +85,31 @@ describe("useCreateDraft", () => {
     expect(draft().budget).toBe("flexible");
   });
 
+  it("loads a draft saved before Run it back with empty copy fields", async () => {
+    const older: Partial<typeof EMPTY_DRAFT> = { ...EMPTY_DRAFT, title: "Older", stopIds: ["a"] };
+    delete older.routeStops;
+    delete older.basedOnQuestId;
+    delete older.droppedStops;
+    await rehydrateFrom(JSON.stringify({ state: older, version: 1 }));
+    expect(draft()).toMatchObject({ title: "Older", stopIds: ["a"], routeStops: [], basedOnQuestId: null, droppedStops: 0 });
+  });
+
+  it("fills the whole draft from a copy, and reset clears the copy's fields", () => {
+    draft().addStop("old");
+    draft().fill({
+      ...EMPTY_DRAFT,
+      stopIds: ["a", "b"],
+      title: "Copy",
+      routeStops: [{ stopId: "a", estTimeText: "2 hrs", tip: "Go early" }],
+      basedOnQuestId: "q-1",
+      droppedStops: 1,
+    });
+    expect(draft()).toMatchObject({ stopIds: ["a", "b"], title: "Copy", basedOnQuestId: "q-1", droppedStops: 1 });
+    expect(stored().state.routeStops).toEqual([{ stopId: "a", estTimeText: "2 hrs", tip: "Go early" }]);
+    draft().reset();
+    expect(draft()).toMatchObject(EMPTY_DRAFT);
+  });
+
   it("ignores a stored draft that doesn't parse", async () => {
     draft().addStop("kept");
     for (const bad of [

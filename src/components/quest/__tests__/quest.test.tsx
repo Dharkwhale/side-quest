@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/candy/Toast";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
-import { resetMockDb } from "@/lib/api/mock/db";
+import { mutateDb, resetMockDb } from "@/lib/api/mock/db";
 import type { QuestDetail } from "@/lib/api/types";
 import { footerAction } from "../QuestFooter";
 import { QuestDetailScreen } from "../QuestDetailScreen";
@@ -18,6 +18,24 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn(), push: vi.
 vi.mock("@/components/candy/confetti", () => ({ confetti: vi.fn() }));
 
 const COORDS = { latitude: 6.5, longitude: 3.37, accuracy: 12 };
+
+/** A minimal Run it back copy of a seed quest, published as You. */
+const copyOf = (basedOnQuestId: string) => ({
+  title: "Copy",
+  description: "A copy",
+  category: "food" as const,
+  scheduledAt: null,
+  cap: null,
+  budget: "flexible" as const,
+  durationText: "3 hrs",
+  whatsappUrl: null,
+  visibility: "public" as const,
+  basedOnQuestId,
+  stops: [
+    { stopId: "stop-tejuosho-market", estTimeText: "1 hr" },
+    { stopId: "stop-amala-shitta", estTimeText: "1 hr" },
+  ],
+});
 
 function renderQuest(id: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -102,6 +120,38 @@ describe("footerAction", () => {
       label: "Invite friends",
       ghost: false,
       note: "You built this quest. 3 players so far.",
+    });
+  });
+});
+
+describe("footerAction once a quest has ended", () => {
+  const NOW = new Date(2026, 9, 10, 15, 0);
+  const yesterday = new Date(2026, 9, 9, 10, 0).toISOString();
+
+  it("offers Run it back on a quest whose date has passed, to anyone", async () => {
+    const quest = await holder.api.getQuest("q-food");
+    for (const view of [
+      { ...quest, scheduledAt: yesterday },
+      { ...quest, scheduledAt: yesterday, myStatus: "joined" as const },
+      { ...quest, scheduledAt: yesterday, isCreator: true, myStatus: "joined" as const },
+    ]) {
+      expect(footerAction(view, NOW)).toMatchObject({
+        kind: "run-it-back",
+        label: "Run it back",
+        ghost: false,
+        note: "This quest has ended. Run it back with a new date.",
+      });
+    }
+  });
+
+  it("offers Run it back once a self-paced quest is completed, and not before", async () => {
+    const quest = await holder.api.getQuest("q-photo");
+    expect(footerAction({ ...quest, myStatus: "joined" }, NOW).label).toBe("Leave quest");
+    expect(
+      footerAction({ ...quest, myStatus: "joined", myCompletedAt: yesterday }, NOW),
+    ).toMatchObject({
+      kind: "run-it-back",
+      note: "You finished this quest. Run it again with a new date.",
     });
   });
 });
@@ -254,6 +304,31 @@ describe("QuestDetailScreen", () => {
       expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/quests/q-squad`);
     } finally {
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    }
+  });
+
+  it("credits the original when the copy's creator is someone else", async () => {
+    const copy = await holder.api.createQuest(copyOf("q-food"));
+    renderQuest(copy.id);
+    await screen.findByRole("heading", { level: 1, name: "Copy" });
+    const credit = await screen.findByText(/^Based on/);
+    expect(credit.textContent).toBe("Based on The Lagos food run by @chidera_eats");
+  });
+
+  it("shows no credit on a copy of your own quest, or once the original is gone", async () => {
+    const own = await holder.api.createQuest(copyOf("q-mine"));
+    const fromFood = await holder.api.createQuest(copyOf("q-food"));
+    mutateDb((db) => {
+      db.quests = db.quests.filter((q) => q.id !== "q-food");
+    });
+    for (const id of [own.id, fromFood.id]) {
+      renderQuest(id);
+      await screen.findByRole("heading", { level: 1, name: "Copy" });
+      // Let any origin lookup settle before checking.
+      await waitFor(() => expect(screen.queryByText("Loading quest")).toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryByText(/^Based on/)).toBeNull();
+      cleanup();
     }
   });
 

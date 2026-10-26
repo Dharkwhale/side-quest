@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CandyAnchor, CandyLink } from "@/components/candy/CandyButton";
 import type { QuestDetail } from "@/lib/api/types";
 import { budgetShortLabel, formatQuestDate, levelStars } from "@/lib/format";
+import { useQuest } from "@/lib/queries/quests";
 import { CATEGORIES, FACE_COLOURS } from "@/lib/tokens";
 
 export interface QuestHeroProps {
@@ -86,6 +87,7 @@ export function QuestHero({ quest }: QuestHeroProps) {
             </span>
           )}
         </div>
+        {quest.basedOnQuestId && <BasedOn id={quest.basedOnQuestId} copy={quest} />}
         <p className="mt-2 mb-3.5 max-w-[60ch] text-candy-lg leading-[1.4] font-medium">
           {quest.description}
         </p>
@@ -140,6 +142,21 @@ export function QuestHero({ quest }: QuestHeroProps) {
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * "Based on The Lagos food run by @chidera", for a copy of someone else's
+ * quest. The API only sends the origin's id while it's public, so it's
+ * fetched by id; until it loads, or if it's gone, nothing shows.
+ */
+function BasedOn({ id, copy }: { id: string; copy: QuestDetail }) {
+  const { data: original } = useQuest(id);
+  if (!original || original.creator.handle === copy.creator.handle) return null;
+  return (
+    <p className="mt-1 text-candy-sm font-bold text-muted">
+      Based on <b className="text-ink">{original.title}</b> by @{original.creator.handle}
+    </p>
   );
 }
 

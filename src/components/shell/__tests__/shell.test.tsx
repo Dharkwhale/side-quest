@@ -77,7 +77,8 @@ describe("BottomNav", () => {
         <BottomNav />
       </>,
     );
-    // Both read /me; once the header shows it, the nav has it too.
+    // Both read /me; once the header shows it, the nav has it too. The seed's
+    // Lekki sunset loop is joined but ended (it's in Past), so it isn't counted.
     await screen.findByText("Explorer, level 3");
     expect(screen.getByRole("link", { name: /My quests/ }).textContent).toBe("🎒My quests");
   });

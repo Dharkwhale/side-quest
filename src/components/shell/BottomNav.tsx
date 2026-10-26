@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { hasEnded } from "@/lib/history";
 import { useMe } from "@/lib/queries/me";
 
 const TABS = [
@@ -15,7 +17,10 @@ const TABS = [
 export function BottomNav() {
   const pathname = usePathname();
   const { data } = useMe();
-  const joined = data?.joinedQuests.filter((q) => q.myStatus === "joined").length ?? 0;
+  // "Today" for the ended rule; the badge counts what's still under Joined.
+  const [now] = useState(() => new Date());
+  const joined =
+    data?.joinedQuests.filter((q) => q.myStatus === "joined" && !hasEnded(q, now)).length ?? 0;
 
   return (
     <nav

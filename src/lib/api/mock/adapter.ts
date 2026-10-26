@@ -174,6 +174,15 @@ function isListed(quest: Quest): boolean {
   return !quest.hidden && quest.visibility === "public";
 }
 
+/**
+ * The origin's id, but only while the origin is listed. An invite-only
+ * quest's id is its invite link, so a public copy must never reveal it.
+ */
+function listedOrigin(db: MockDb, quest: Quest): string | null {
+  const origin = db.quests.find((q) => q.id === quest.basedOnQuestId);
+  return origin && isListed(origin) ? origin.id : null;
+}
+
 function playersOf(db: MockDb, questId: string) {
   return db.questPlayers.filter((p) => p.questId === questId);
 }
@@ -214,6 +223,7 @@ function questListItem(db: MockDb, quest: Quest, userId: string): QuestListItem 
     budget: quest.budget,
     durationText: quest.durationText,
     visibility: quest.visibility,
+    basedOnQuestId: listedOrigin(db, quest),
     hidden: quest.hidden,
     createdAt: quest.createdAt,
     creator: creatorView(db, quest.creatorId),
@@ -441,6 +451,11 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           durationText: input.durationText,
           whatsappUrl: input.whatsappUrl,
           visibility: input.visibility,
+          // Only a quest that exists counts as the origin. The original
+          // itself is never touched.
+          basedOnQuestId: db.quests.some((q) => q.id === input.basedOnQuestId)
+            ? input.basedOnQuestId!
+            : null,
           hidden: false,
           createdAt: now,
         };

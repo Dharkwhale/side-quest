@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiClient } from "../../client";
-import { mutateDb } from "../db";
+import { loadDb, mutateDb } from "../db";
 import { SIX_STOPS, expectCode, questInput, setup } from "./helpers";
 
 let api: ApiClient;
@@ -141,12 +141,14 @@ describe("getQuests", () => {
       "q-adv",
       "q-photo",
       "q-mine",
+      "q-sunset",
     ]);
   });
 
   it("filters by category", async () => {
     const quests = await api.getQuests({ category: "beach" });
-    expect(quests.map((q) => q.id)).toEqual(["q-beach"]);
+    // Not q-squad: it's invite only. q-jollof has ended, so it's off Discover too.
+    expect(quests.map((q) => q.id)).toEqual(["q-beach", "q-sunset"]);
   });
 
   it("drops hidden quests and quests scheduled before today", async () => {
@@ -214,5 +216,55 @@ describe("invite-only quests", () => {
       api.createQuest(questInput({ visibility: "secret" as never })),
       "VALIDATION",
     );
+  });
+});
+
+describe("copies (basedOnQuestId)", () => {
+  const snapshot = (id: string) => {
+    const db = loadDb();
+    return structuredClone({
+      quest: db.quests.find((q) => q.id === id),
+      stops: db.questStops.filter((qs) => qs.questId === id),
+      players: db.questPlayers.filter((p) => p.questId === id),
+      checkIns: db.checkIns.filter((c) => c.questId === id),
+    });
+  };
+
+  it("records the origin and leaves the original unchanged", async () => {
+    const before = snapshot("q-food");
+    const ledger = loadDb().ledger.length;
+    const copy = await api.createQuest(questInput({ basedOnQuestId: "q-food" }));
+
+    expect(copy.basedOnQuestId).toBe("q-food");
+    expect(copy.id).not.toBe("q-food");
+    expect(snapshot("q-food")).toEqual(before);
+    // No points for copying, to anyone.
+    expect(loadDb().ledger).toHaveLength(ledger);
+  });
+
+  it("is null for an original, and for an origin that doesn't exist", async () => {
+    expect((await api.getQuest("q-food")).basedOnQuestId).toBeNull();
+    const copy = await api.createQuest(questInput({ basedOnQuestId: "q-nope" }));
+    expect(copy.basedOnQuestId).toBeNull();
+  });
+
+  it("can't be changed by an edit", async () => {
+    const copy = await api.createQuest(questInput({ basedOnQuestId: "q-food" }));
+    const edited = await api.updateQuest(copy.id, { basedOnQuestId: "q-art" } as never);
+    expect(edited.basedOnQuestId).toBe("q-food");
+  });
+
+  it("never reveals an invite-only or hidden origin's id", async () => {
+    const fromSquad = await api.createQuest(questInput({ basedOnQuestId: "q-squad" }));
+    expect(fromSquad.basedOnQuestId).toBeNull();
+    expect((await api.getQuests()).find((q) => q.id === fromSquad.id)?.basedOnQuestId).toBeNull();
+
+    const fromArt = await api.createQuest(questInput({ basedOnQuestId: "q-art" }));
+    mutateDb((db) => {
+      db.quests.find((q) => q.id === "q-art")!.hidden = true;
+    });
+    expect((await api.getQuest(fromArt.id)).basedOnQuestId).toBeNull();
+    // Stored all the same, so the credit comes back if the origin is listed again.
+    expect(loadDb().quests.find((q) => q.id === fromArt.id)?.basedOnQuestId).toBe("q-art");
   });
 });

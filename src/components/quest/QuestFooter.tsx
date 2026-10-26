@@ -1,15 +1,25 @@
 "use client";
 
+import { useState } from "react";
 import { CandyButton } from "@/components/candy/CandyButton";
 import { confetti } from "@/components/candy/confetti";
 import { useToast } from "@/components/candy/Toast";
 import { categoryVars } from "@/components/candy/vars";
+import { useRunItBack } from "@/components/create/useRunItBack";
 import { isApiError, type QuestDetail } from "@/lib/api/types";
 import { formatQuestDay } from "@/lib/format";
+import { hasEnded } from "@/lib/history";
 import { useJoinQuest, useLeaveQuest } from "@/lib/queries/quests";
 import { shareLink } from "@/lib/share";
 
-export type FooterKind = "invite" | "leave" | "leave-waitlist" | "join-waitlist" | "start" | "join";
+export type FooterKind =
+  | "run-it-back"
+  | "invite"
+  | "leave"
+  | "leave-waitlist"
+  | "join-waitlist"
+  | "start"
+  | "join";
 
 export interface FooterAction {
   kind: FooterKind;
@@ -22,8 +32,20 @@ export interface FooterAction {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Which button the footer shows, and the note under it (PRD "Quest detail"). */
-export function footerAction(quest: QuestDetail): FooterAction {
+export function footerAction(quest: QuestDetail, now: Date = new Date()): FooterAction {
   const stops = quest.stops.length;
+
+  // Once it's over for this player, the only thing left to do is go again.
+  if (hasEnded(quest, now)) {
+    return {
+      kind: "run-it-back",
+      label: "Run it back",
+      ghost: false,
+      note: quest.myCompletedAt
+        ? "You finished this quest. Run it again with a new date."
+        : "This quest has ended. Run it back with a new date.",
+    };
+  }
 
   if (quest.isCreator) {
     const players = `${plural(quest.playerCount, "player")} so far.`;
@@ -85,7 +107,10 @@ export function QuestFooter({ quest }: { quest: QuestDetail }) {
   const toast = useToast();
   const join = useJoinQuest();
   const leave = useLeaveQuest();
-  const action = footerAction(quest);
+  const { runItBack, confirm } = useRunItBack();
+  // "Today" for the ended rule, fixed while the page is open.
+  const [now] = useState(() => new Date());
+  const action = footerAction(quest, now);
   const busy = join.isPending || leave.isPending;
   const onError = (error: unknown) => toast(errorMessage(error));
 
@@ -93,6 +118,9 @@ export function QuestFooter({ quest }: { quest: QuestDetail }) {
     // Ignore a double tap while the last change is saving; no greyed-out flash.
     if (busy) return;
     switch (action.kind) {
+      case "run-it-back":
+        runItBack(quest);
+        return;
       case "invite":
         void shareLink(
           { title: quest.title, url: `${window.location.origin}/quests/${quest.id}` },
@@ -134,6 +162,7 @@ export function QuestFooter({ quest }: { quest: QuestDetail }) {
         </CandyButton>
         <p className="mt-2 text-center text-candy-sm font-bold text-muted">{action.note}</p>
       </div>
+      {confirm}
     </div>
   );
 }

@@ -21,6 +21,6 @@ describe("clearMockQuests", () => {
     const api = setup();
     clearMockQuests();
     resetMockDb();
-    expect(await api.getQuests()).toHaveLength(9);
+    expect(await api.getQuests()).toHaveLength(10);
   });
 });

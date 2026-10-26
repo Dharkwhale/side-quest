@@ -63,7 +63,8 @@ src/
 │   ├── map/             quest map: QuestMapScreen, MySuggestions,
 │   │                    PlaceSheet, SuggestSheet
 │   ├── create/          Create and Edit: CreateScreen, EditQuestScreen,
-│   │                    QuestBuilder, RouteCard, StopPicker, questForm
+│   │                    QuestBuilder, RouteCard, StopPicker, questForm,
+│   │                    runItBack, useRunItBack
 │   ├── mine/            My quests: MyQuestsScreen
 │   ├── admin/           admin-only UI: AdminShell, AdminDrawer, StopEditor,
 │   │                    ReviewQueue, StopsScreen, QuestsScreen, CheckInsScreen
@@ -72,6 +73,7 @@ src/
 │   ├── api/             types.ts, client.ts, mock/, http/ (later)
 │   ├── queries/         TanStack Query hooks, one file per resource
 │   ├── stores/          Zustand stores
+│   ├── history.ts       Past vs upcoming split for My quests
 │   ├── geo/             useCheckIn (GPS check-in)
 │   ├── auth/            role.ts (resolveRole, the one role rule) and
 │   │                    requireAdmin (server layout check)
@@ -87,26 +89,20 @@ src/
 Every prompt I send is one milestone and names its branch.
 
 1. **Plan first.** Wait for my approval before touching any file.
-2. **Create the branch before any change.**
-   - If `git status` is not clean, stop and tell me.
-   - Run:
-     ```sh
-     git checkout main && git pull && git checkout -b <branch>
-     ```
-   - If the branch already exists, check it out and tell me.
+2. **Use the named branch.** Check it out if it already exists; otherwise
+   create it locally from an up-to-date `main`. If `git status` is not
+   clean, stop and tell me. Do not create a second branch for the same
+   milestone.
 3. **Stay in scope.** Work only on that milestone. List anything outside it
    at the end instead of doing it.
-4. **Commit after each working step**, with Conventional Commit messages
-   (`feat:`, `fix:`, `chore:`, `test:`, `refactor:`).
-5. **Before finishing**, `npm run lint`, `npm run build` and `npm test` must
+4. **Before finishing**, `npm run lint`, `npm run build` and `npm test` must
    all pass. Fix every failure; never skip or disable a check.
-6. **Push, but don't open the PR:** `git push -u origin <branch>`. I open
-   and merge PRs myself. Give me a ready-to-paste PR title and body listing
-   what changed and the phone checks from the prompt.
-7. **End with:** a summary, the PR title and body, anything you skipped, and
-   a numbered list of what I should check on my phone.
+5. **Do not commit, push, open a PR, or merge.** I handle all GitHub
+   (commits, push, PR, merge) myself. Leave the working tree ready for me.
+6. **End with:** a summary of what changed, anything you skipped, and a
+   numbered list of what I should check on my phone.
 
-**Never commit to `main`. Never merge; I review and merge.**
+**Never commit to `main`. Never merge.**
 
 ## Code rules
 
