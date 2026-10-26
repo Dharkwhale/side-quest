@@ -4,7 +4,9 @@
 // Chromium: a half-filled draft surviving a reload, publishing a 3-stop
 // quest, the quest page, Discover's date order, "Created by you", then
 // Edit and Delete; plus the form defaults (Public, Flexible, a quarter-hour
-// min date) and the seeded invite-only quest staying off Discover.
+// min date) and the seeded invite-only quest staying off Discover; then
+// Run it back from Past, the dropped-stop note, the replace-draft prompt and
+// the "Based on" credit.
 //
 // Usage: start the app (npm run build && npx next start, or npm run dev),
 // then: node scripts/create-screenshots.mjs [baseUrl]
@@ -198,6 +200,73 @@ check(true, "the deleted quest's page says not found");
 await page.goto(`${BASE}/quests/q-food/edit`);
 await page.getByText("This quest can’t be edited").waitFor();
 check(true, "someone else's quest is locked");
+
+// Past and Run it back (milestone 10).
+const pastCard = (title) =>
+  page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Past" }) })
+    .locator("article")
+    .filter({ has: page.getByRole("heading", { level: 2, name: title }) });
+const sunsetBefore = await page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => k.startsWith("sq-mockdb-"));
+  const db = JSON.parse(localStorage.getItem(key));
+  return JSON.stringify({
+    quest: db.quests.find((q) => q.id === "q-sunset"),
+    stops: db.questStops.filter((qs) => qs.questId === "q-sunset"),
+    players: db.questPlayers.filter((p) => p.questId === "q-sunset"),
+  });
+});
+
+await page.goto(`${BASE}/mine`);
+await pastCard("Sunday jollof tour").waitFor();
+check((await pastCard("Sunday jollof tour").getByText("Not completed").count()) === 1, "Past: Sunday jollof tour is Not completed");
+check((await pastCard("Lekki sunset loop").getByText("✓ Completed").count()) === 1, "Past: Lekki sunset loop is ✓ Completed");
+await pastCard("Sunday jollof tour").scrollIntoViewIfNeeded();
+await page.screenshot({ path: `${OUT}mine-past.png`, fullPage: true });
+
+await pastCard("Sunday jollof tour").getByRole("button", { name: "Run it back" }).click();
+await page.waitForURL(`${BASE}/create`);
+await page.getByText("1 stop is no longer available").waitFor();
+check(true, "Run it back opens Create and notes the archived stop");
+await tile(page, "Amala Shitta").waitFor();
+const copied = page.getByRole("region", { name: "Your route" }).getByRole("listitem");
+check((await copied.count()) === 2, `the copy keeps the 2 live stops (${await copied.count()})`);
+check((await page.getByLabel("Quest name").inputValue()) === "Sunday jollof tour", "the copy keeps the name");
+check((await page.getByLabel("Date and time").inputValue()) === "", "the copy's date is empty");
+await page.screenshot({ path: `${OUT}create-run-it-back.png`, fullPage: true });
+
+// With that draft in progress, running another quest back asks first.
+await page.goto(`${BASE}/mine`);
+await pastCard("Lekki sunset loop").getByRole("button", { name: "Run it back" }).click();
+const replace = page.getByRole("dialog", { name: "Replace your current draft?" });
+await replace.waitFor();
+await page.screenshot({ path: `${OUT}mine-replace-draft.png` });
+await replace.getByRole("button", { name: "Replace" }).click();
+await page.waitForURL(`${BASE}/create`);
+await page.getByLabel("Quest name").waitFor();
+check((await page.getByLabel("Quest name").inputValue()) === "Lekki sunset loop", "Replace swaps in the new copy");
+await tile(page, "Landmark Beach").waitFor();
+check((await copied.count()) === 3, "the new copy has all 3 stops");
+check((await page.getByText(/no longer available/).count()) === 0, "no dropped-stop note when nothing was dropped");
+
+// Publishing makes a new quest that credits Bayo's.
+await page.getByRole("button", { name: "Publish quest" }).click();
+await page.waitForURL(/\/quests\/q-\d+$/);
+await page.getByText("Based on").waitFor();
+const credit = (await page.getByText("Based on").first().textContent())?.trim();
+check(credit === "Based on Lekki sunset loop by @bayo.boats", `the copy credits the original (${credit})`);
+const sunsetAfter = await page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => k.startsWith("sq-mockdb-"));
+  const db = JSON.parse(localStorage.getItem(key));
+  return JSON.stringify({
+    quest: db.quests.find((q) => q.id === "q-sunset"),
+    stops: db.questStops.filter((qs) => qs.questId === "q-sunset"),
+    players: db.questPlayers.filter((p) => p.questId === "q-sunset"),
+  });
+});
+check(sunsetAfter === sunsetBefore, "the original quest is unchanged");
+await page.screenshot({ path: `${OUT}quest-based-on.png` });
 
 await browser.close();
 if (failures.length) {

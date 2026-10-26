@@ -3,6 +3,45 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Milestone 10: Quest history and Run it back (`feat/history`)
+
+**Landed**
+- **Past on My quests.** `src/lib/history.ts` splits `GET /api/me` on the
+  client: a scheduled quest ends once its day is over; a self-paced one
+  once `myCompletedAt` is set. Ended created/joined quests (invite-only
+  included) move into "Past", newest first, with "✓ Completed" or
+  "Not completed". Empty copy: "Quests you've finished will show up here."
+  No new API surface — existing `createdQuests` / `joinedQuests` were enough.
+- **Run it back.** On every Past card and on a past quest's footer. Prefills
+  Create with live stops in order (tip + time), name, plan, type, budget,
+  duration, visibility and max players; date and WhatsApp stay empty.
+  Draft in progress → "Replace your current draft?" ("Keep my draft" /
+  "Replace"). Archived stops are dropped; Create shows
+  "N stop(s) … no longer available". Publish still needs ≥2 stops.
+- **`basedOnQuestId`.** On the quest type, create schema/draft and mock.
+  Set when the draft came from Run it back. Publishing always creates a
+  new quest; the original is untouched. Quest page shows
+  "Based on <title> by @handle" only when the original's creator is
+  someone else (and the origin is still listed).
+- **Seed.** `q-jollof` ("Sunday jollof tour", You, date passed, one stop
+  archived) and `q-sunset` ("Lekki sunset loop", Bayo, You joined and
+  completed). Storage key bumped to `sq-mockdb-v5`.
+- **Create flow script.** `scripts/create-screenshots.mjs` covers Past,
+  Run it back, the dropped-stop note, replace-draft, Based on credit, and
+  that the original stays unchanged.
+- No points are awarded for publishing a copy.
+
+**Decisions**
+- Ended state is derived on the client from `/api/me`, not a past-list
+  endpoint — keeps the mock thin until the backend phase.
+- "Based on" compares creator handles after fetching the origin by id;
+  invite-only / unlisted origins stay out of the credit line via the
+  adapter's listed-origin rule.
+
+**Known gaps / next**
+- Public "Recently completed" feed and "Do this quest" stay for the
+  backend phase (PRD).
+
 ## Fix: Create quest tester feedback (`fix/create-feedback`)
 
 **Landed**

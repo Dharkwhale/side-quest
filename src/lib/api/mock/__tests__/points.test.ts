@@ -66,11 +66,14 @@ describe("getMe", () => {
 
 describe("created quests", () => {
   it("list the newest first", async () => {
+    // Relative to seed's "now", so wall-clock drift doesn't bury these under
+    // the seeded createdAt values.
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      vi.setSystemTime(new Date(2026, 9, 9, 9, 0));
+      const base = Date.now();
+      vi.setSystemTime(new Date(base + 60_000));
       await api.createQuest(questInput({ title: "Older" }));
-      vi.setSystemTime(new Date(2026, 9, 9, 10, 0));
+      vi.setSystemTime(new Date(base + 120_000));
       await api.createQuest(questInput({ title: "Newer" }));
       const { createdQuests } = await api.getMe();
       expect(createdQuests.map((q) => q.title)).toEqual([
