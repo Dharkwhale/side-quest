@@ -3,6 +3,34 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Auth screens + live Auth API (`feat/auth`)
+
+**Landed**
+- Candy auth under `src/app/(auth)/`: sign-in (layout B), sign-up,
+  verify code, magic link, forgot password, reset password. Light + dark
+  via player tokens.
+- Live Auth client (`src/lib/auth/api.ts`) against
+  `NEXT_PUBLIC_API_BASE_URL` (Render). JWT in Zustand/`localStorage`,
+  sent as `Authorization: Bearer`.
+- Soft-gate on Join / leave / publish / suggest → `/sign-in?next=…`,
+  then return to the same page for a second tap. Discover/quests stay
+  browsable as a guest.
+- Header **Sign in** / **Sign out**.
+- **PRD delta (product):** email/password sign-up is allowed (verify
+  code before session). Magic link + Google remain. Passwords are in
+  scope contrary to the older “no passwords” PRD line — recorded here,
+  `docs/PRD.md` not edited unless asked.
+
+**Decisions**
+- Quests/check-ins still use the mock adapter this milestone; Auth is
+  the first live surface. Full HTTP adapters follow.
+- Confirm password is client-only; API gets `name`, `email`, `password`.
+
+**Next**
+- Wire Quests / Me / etc. to HTTP with the same Bearer token.
+- Confirm CORS / Google + magic-link redirect origins for localhost and
+  production.
+
 ## Milestone 10: Quest history and Run it back (`feat/history`)
 
 **Landed**

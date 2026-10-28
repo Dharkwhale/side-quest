@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthSessionSync } from "@/components/auth/AuthSessionSync";
 import { ToastProvider } from "@/components/candy/Toast";
 
 let browserQueryClient: QueryClient | undefined;
@@ -24,7 +25,10 @@ function getQueryClient() {
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <AuthSessionSync />
+        {children}
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
