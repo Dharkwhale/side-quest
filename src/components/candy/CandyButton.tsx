@@ -93,13 +93,15 @@ export function CandyLink({
   );
 }
 
-/** An external link (new tab) that looks like a CandyButton. */
+/** An external link that looks like a CandyButton. Defaults to a new tab. */
 export function CandyAnchor({
   variant,
   size,
   category,
   className = "",
   style,
+  target = "_blank",
+  rel,
   ...rest
 }: CandyAnchorProps) {
   const candy = candyStyle({ variant, size, category });
@@ -108,9 +110,9 @@ export function CandyAnchor({
       className={`${candy.className} ${className}`}
       style={{ ...candy.vars, ...style }}
       {...rest}
-      // Last, so callers can't drop noopener.
-      target="_blank"
-      rel="noopener noreferrer"
+      target={target}
+      // Keep noopener on new tabs; same-tab OAuth (Google) must not force _blank.
+      rel={target === "_blank" ? (rel ?? "noopener noreferrer") : rel}
     />
   );
 }

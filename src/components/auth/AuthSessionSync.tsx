@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { syncSessionFromApi } from "@/lib/auth/api";
 
 /**
- * After Google OAuth, the API sets `sq_session` and redirects into the app.
- * Pull that cookie session into our client store via /api/v1/me.
- * (Magic link now returns a JWT on button tap — no load-time verify.)
+ * Optional cookie/Bearer check via /api/v1/me (e.g. older cookie sessions).
+ * Google now lands on /auth/callback and stores a JWT like password login.
  */
 export function AuthSessionSync() {
   const ran = useRef(false);

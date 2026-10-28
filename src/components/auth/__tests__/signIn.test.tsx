@@ -4,7 +4,9 @@ import { SignInScreen } from "../SignInScreen";
 
 const replace = vi.fn();
 const login = vi.fn<(email: string, password: string) => Promise<{ token: string; userId: string }>>();
-const googleStartUrl = vi.fn<(redirect: string) => string>(() => "https://api.example.com/google");
+const googleStartUrlOrNull = vi.fn<(redirect: string) => string | null>(
+  () => "https://api.example.com/google",
+);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
@@ -12,7 +14,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/auth/api", () => ({
   login: (email: string, password: string) => login(email, password),
-  googleStartUrl: (redirect: string) => googleStartUrl(redirect),
+  googleStartUrlOrNull: (redirect: string) => googleStartUrlOrNull(redirect),
 }));
 
 describe("SignInScreen", () => {
@@ -20,6 +22,8 @@ describe("SignInScreen", () => {
     replace.mockReset();
     login.mockReset();
     login.mockResolvedValue({ token: "jwt", userId: "u-1" });
+    googleStartUrlOrNull.mockReset();
+    googleStartUrlOrNull.mockReturnValue("https://api.example.com/google");
   });
 
   afterEach(() => cleanup());
@@ -33,7 +37,16 @@ describe("SignInScreen", () => {
     expect(screen.getByRole("link", { name: "Sign up" })).toBeTruthy();
     const google = screen.getByRole("link", { name: "Continue with Google" });
     expect(google.getAttribute("href")).toBe("https://api.example.com/google");
-    expect(googleStartUrl).toHaveBeenCalledWith("/discover");
+    expect(google.getAttribute("target")).toBe("_self");
+    expect(googleStartUrlOrNull).toHaveBeenCalledWith("/discover");
+    expect(screen.getByRole("link", { name: /Sign in with magic link/ })).toBeTruthy();
+  });
+
+  it("still renders when Google URL is unavailable", () => {
+    googleStartUrlOrNull.mockReturnValue(null);
+    render(<SignInScreen />);
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Continue with Google" })).toBeNull();
     expect(screen.getByRole("link", { name: /Sign in with magic link/ })).toBeTruthy();
   });
 
