@@ -42,10 +42,10 @@ describe("SignInScreen", () => {
     expect(screen.getByRole("link", { name: /Sign in with magic link/ })).toBeTruthy();
   });
 
-  it("still renders when Google URL is unavailable", () => {
+  it("still shows Google as a button when the API URL is unavailable", () => {
     googleStartUrlOrNull.mockReturnValue(null);
     render(<SignInScreen />);
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Continue with Google" })).toBeNull();
     expect(screen.getByRole("link", { name: /Sign in with magic link/ })).toBeTruthy();
   });

@@ -111,7 +111,7 @@ export function SignInScreen({
 
       <OrDivider />
 
-      {googleHref && (
+      {googleHref ? (
         <CandyAnchor
           href={googleHref}
           target="_self"
@@ -121,6 +121,20 @@ export function SignInScreen({
         >
           Continue with Google
         </CandyAnchor>
+      ) : (
+        <CandyButton
+          type="button"
+          variant="ghost"
+          size="big"
+          className="mb-2.5"
+          onClick={() =>
+            setFormError(
+              "Google sign-in isn’t configured on this deploy (missing NEXT_PUBLIC_API_BASE_URL).",
+            )
+          }
+        >
+          Continue with Google
+        </CandyButton>
       )}
       <CandyLink href={magicHref} variant="gold" size="big">
         ✨ Sign in with magic link
