@@ -12,7 +12,10 @@ import { PlayerHeader } from "../PlayerHeader";
 const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient, path: "/discover" }));
 
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
-vi.mock("next/navigation", () => ({ usePathname: () => holder.path }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => holder.path,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

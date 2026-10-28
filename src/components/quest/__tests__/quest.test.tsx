@@ -7,6 +7,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
 import { mutateDb, resetMockDb } from "@/lib/api/mock/db";
 import type { QuestDetail } from "@/lib/api/types";
+import { signInForTests, signOutForTests } from "@/lib/auth/testSession";
 import { footerAction } from "../QuestFooter";
 import { QuestDetailScreen } from "../QuestDetailScreen";
 import { directionsUrl } from "../StopSheet";
@@ -70,10 +71,12 @@ beforeEach(() => {
   resetMockDb();
   holder.api = createMockAdapter({ latency: () => 0 });
   grantGps();
+  signInForTests();
 });
 
 afterEach(() => {
   cleanup();
+  signOutForTests();
   vi.restoreAllMocks();
 });
 

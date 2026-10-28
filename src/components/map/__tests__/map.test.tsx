@@ -6,6 +6,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
 import { resetMockDb } from "@/lib/api/mock/db";
 import type { CreateSuggestionInput, StopView } from "@/lib/api/types";
+import { signInForTests, signOutForTests } from "@/lib/auth/testSession";
 import { useCreateDraft } from "@/lib/stores/createDraft";
 import { APP_NAME, REGIONS } from "@/lib/tokens";
 import { stopCredit } from "../PlaceSheet";
@@ -70,10 +71,12 @@ beforeEach(() => {
   holder.api = createMockAdapter({ latency: () => 0 });
   holder.push = vi.fn();
   useCreateDraft.getState().reset();
+  signInForTests();
 });
 
 afterEach(() => {
   cleanup();
+  signOutForTests();
   vi.restoreAllMocks();
 });
 

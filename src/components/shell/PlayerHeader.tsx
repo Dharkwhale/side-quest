@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import { levelProgress } from "@/lib/levels";
 import { useMe } from "@/lib/queries/me";
+import { AuthHeaderActions } from "./AuthHeaderActions";
 
 /**
  * Avatar, level, XP bar and QP balance, on every player screen. While /me
@@ -57,16 +58,17 @@ export function PlayerHeader() {
           ⭐ {user ? formatNumber(user.qpTotal) : "—"} QP
         </div>
       </header>
-      {user?.role === "admin" && (
-        <div className="mb-1.5 flex justify-end">
+      <div className="mb-1.5 flex flex-wrap items-center justify-end gap-2">
+        <AuthHeaderActions />
+        {user?.role === "admin" && (
           <Link
             href="/admin"
             className="tap-target rounded-full bg-white px-3 pt-1 pb-0.5 text-candy-sm font-extrabold text-plum shadow-candy-coins"
           >
             🛠 Admin
           </Link>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

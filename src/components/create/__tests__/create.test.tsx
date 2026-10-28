@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/candy/Toast";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter, setMockRole } from "@/lib/api/mock/adapter";
 import { mutateDb, resetMockDb } from "@/lib/api/mock/db";
+import { signInForTests, signOutForTests } from "@/lib/auth/testSession";
 import { useCreateDraft } from "@/lib/stores/createDraft";
 import { CreateScreen, PUBLISHED_MESSAGE } from "../CreateScreen";
 import { DELETED_MESSAGE, EditQuestScreen, UPDATED_MESSAGE } from "../EditQuestScreen";
@@ -57,10 +58,12 @@ beforeEach(() => {
   holder.push = vi.fn();
   holder.replace = vi.fn();
   draft().reset();
+  signInForTests();
 });
 
 afterEach(() => {
   cleanup();
+  signOutForTests();
   vi.restoreAllMocks();
 });
 

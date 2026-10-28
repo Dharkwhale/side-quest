@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -9,6 +10,7 @@ import { Chip } from "@/components/candy/Chip";
 import { FIELD_CHECK, FIELD_CHECKBOX, FIELD_ERROR, FIELD_INPUT, FIELD_LABEL } from "@/components/candy/field";
 import { Sheet } from "@/components/candy/Sheet";
 import { useToast } from "@/components/candy/Toast";
+import { requireAuth } from "@/lib/auth/requireAuth";
 import {
   MAX_PENDING_SUGGESTIONS,
   SUGGESTION_NAME_MAX,
@@ -47,6 +49,7 @@ export function SuggestSheet({ open, onClose }: SuggestSheetProps) {
 function SuggestForm({ onClose }: { onClose: () => void }) {
   const id = useId();
   const toast = useToast();
+  const router = useRouter();
   const create = useCreateSuggestion();
   const {
     control,
@@ -61,6 +64,7 @@ function SuggestForm({ onClose }: { onClose: () => void }) {
   const reason = useWatch({ control, name: "reason" }) ?? "";
 
   async function submit(values: FormOutput) {
+    if (!requireAuth(router)) return;
     try {
       await create.mutateAsync(values);
     } catch (error) {

@@ -50,12 +50,14 @@ src/
 │   ├── (player)/        discover, map, create, mine; its layout holds the
 │   │                    header and bottom nav
 │   ├── (fullscreen)/    quests/[id] and quests/[id]/edit; no bottom nav
+│   ├── (auth)/          sign-in, sign-up, verify, magic, forgot, reset
 │   ├── admin/           admin area with its own layout
 │   └── dev/             dev-only playgrounds
 ├── components/
 │   ├── candy/           CandyNode, CandyRoad, RouteMap, WorldMap, MiniMap,
 │   │                    CandyButton, Chip, Sheet, Toast
-│   ├── shell/           player frame: PlayerHeader, BottomNav
+│   ├── shell/           player frame: PlayerHeader, BottomNav, AuthHeaderActions
+│   ├── auth/            SignIn, SignUp, Verify, Magic, Forgot, Reset screens
 │   ├── discover/        Discover feed: DiscoverFeed, FilterChips,
 │   │                    QuestCard, QuestCardSkeleton
 │   ├── quest/           quest page: QuestDetailScreen, QuestHero,
@@ -75,8 +77,8 @@ src/
 │   ├── stores/          Zustand stores
 │   ├── history.ts       Past vs upcoming split for My quests
 │   ├── geo/             useCheckIn (GPS check-in)
-│   ├── auth/            role.ts (resolveRole, the one role rule) and
-│   │                    requireAdmin (server layout check)
+│   ├── auth/            session, live Auth API, requireAuth, returnTo;
+│   │                    role.ts, requireAdmin (admin gate)
 │   ├── a11y/            useFocusTrap for sheets, drawers and menus
 │   ├── share.ts         share sheet with copy-link fallback
 │   ├── tokens.ts        category colours and design tokens

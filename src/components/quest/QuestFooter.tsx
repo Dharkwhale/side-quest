@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CandyButton } from "@/components/candy/CandyButton";
 import { confetti } from "@/components/candy/confetti";
 import { useToast } from "@/components/candy/Toast";
 import { categoryVars } from "@/components/candy/vars";
 import { useRunItBack } from "@/components/create/useRunItBack";
+import { requireAuth } from "@/lib/auth/requireAuth";
 import { isApiError, type QuestDetail } from "@/lib/api/types";
 import { formatQuestDay } from "@/lib/format";
 import { hasEnded } from "@/lib/history";
@@ -105,6 +107,7 @@ function errorMessage(error: unknown): string {
 /** The sticky call to action above the home indicator. */
 export function QuestFooter({ quest }: { quest: QuestDetail }) {
   const toast = useToast();
+  const router = useRouter();
   const join = useJoinQuest();
   const leave = useLeaveQuest();
   const { runItBack, confirm } = useRunItBack();
@@ -129,16 +132,19 @@ export function QuestFooter({ quest }: { quest: QuestDetail }) {
         return;
       case "leave":
       case "leave-waitlist":
+        if (!requireAuth(router)) return;
         // Optimistic: the hook flips the page now and rolls back on error.
         leave.mutate(quest.id, { onError });
         toast(action.kind === "leave" ? `You left ${quest.title}` : "You left the waitlist");
         return;
       case "join-waitlist":
+        if (!requireAuth(router)) return;
         join.mutate({ id: quest.id, waitlist: true }, { onError });
         toast("You’re on the waitlist");
         return;
       case "start":
       case "join":
+        if (!requireAuth(router)) return;
         join.mutate({ id: quest.id }, { onError });
         confetti();
         toast(

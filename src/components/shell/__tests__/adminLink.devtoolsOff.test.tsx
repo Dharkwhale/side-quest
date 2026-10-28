@@ -12,6 +12,10 @@ vi.mock("@/lib/devtools", () => ({ devToolsEnabled: false }));
 
 const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/discover",
+}));
 
 beforeEach(() => {
   resetMockDb();

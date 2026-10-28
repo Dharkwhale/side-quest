@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { confetti } from "@/components/candy/confetti";
 import { useToast } from "@/components/candy/Toast";
+import { requireAuth } from "@/lib/auth/requireAuth";
 import { isApiError } from "@/lib/api/types";
 import { useCreateQuest } from "@/lib/queries/quests";
 import { useCreateDraft } from "@/lib/stores/createDraft";
@@ -44,6 +45,7 @@ function CreateForm() {
   const [defaultValues] = useState(() => fromDraft(useCreateDraft.getState()));
 
   async function publish(values: QuestFormValues, route: string[]) {
+    if (!requireAuth(router)) return;
     try {
       const { routeStops, basedOnQuestId } = useCreateDraft.getState();
       const quest = await create.mutateAsync({
