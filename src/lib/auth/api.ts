@@ -1,7 +1,7 @@
 // Live Auth API. Paths match the Postman "Side Quest API / Auth" collection.
 // Login / signup-verify / magic-link-verify return `{ token, user_id }` and
-// also set `sq_session`. Google OAuth is cookie-only: API redirects here and
-// we sync via GET /api/v1/me with credentials.
+// also set `sq_session`. Google redirects to /auth/callback?token=… which
+// exchanges the one-time token via the same magic-link verify endpoint.
 
 import { ApiError, type ErrorCode } from "@/lib/api/types";
 import type { AuthSession } from "./session";
@@ -181,6 +181,15 @@ export function verifyMagicLink(token: string): Promise<AuthSession> {
 export function googleStartUrl(redirect: string): string {
   const q = new URLSearchParams({ redirect });
   return `${apiBase()}/api/v1/auth/google?${q}`;
+}
+
+/** Same as googleStartUrl, or null if NEXT_PUBLIC_API_BASE_URL is missing. */
+export function googleStartUrlOrNull(redirect: string): string | null {
+  try {
+    return googleStartUrl(redirect);
+  } catch {
+    return null;
+  }
 }
 
 /** POST /api/v1/auth/logout — clears local session even if the network call fails. */

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CandyButton, CandyLink } from "@/components/candy/CandyButton";
+import { CandyAnchor, CandyButton, CandyLink } from "@/components/candy/CandyButton";
 import { FIELD_ERROR, FIELD_INPUT, FIELD_LABEL } from "@/components/candy/field";
-import { googleStartUrl, login } from "@/lib/auth/api";
+import { googleStartUrlOrNull, login } from "@/lib/auth/api";
 import { safeReturnTo } from "@/lib/auth/returnTo";
 import { isApiError } from "@/lib/api/types";
 import { AuthBrand, AuthCard, OrDivider } from "./AuthChrome";
@@ -15,6 +15,7 @@ import { signInSchema, type SignInValues } from "./authForms";
 
 const AUTH_ERRORS: Record<string, string> = {
   link_expired: "That magic link has expired or was already used. Request a new one.",
+  google: "Google sign-in didn’t finish. Try again, or use email instead.",
 };
 
 export function SignInScreen({
@@ -55,6 +56,8 @@ export function SignInScreen({
       ? "/sign-in/magic"
       : `/sign-in/magic?next=${encodeURIComponent(returnTo)}`;
   const forgotHref = "/sign-in/forgot";
+  // Must not throw during render — a missing API base was crashing /sign-in.
+  const googleHref = googleStartUrlOrNull(returnTo);
 
   return (
     <div className="px-4 pt-2 pb-10">
@@ -108,16 +111,31 @@ export function SignInScreen({
 
       <OrDivider />
 
-      {/* Real same-window <a> — OAuth must leave the app; a JS location
-          assign was a no-op for some browsers / in-app WebViews. */}
-      <CandyLink
-        href={googleStartUrl(returnTo)}
-        variant="ghost"
-        size="big"
-        className="mb-2.5"
-      >
-        Continue with Google
-      </CandyLink>
+      {googleHref ? (
+        <CandyAnchor
+          href={googleHref}
+          target="_self"
+          variant="ghost"
+          size="big"
+          className="mb-2.5"
+        >
+          Continue with Google
+        </CandyAnchor>
+      ) : (
+        <CandyButton
+          type="button"
+          variant="ghost"
+          size="big"
+          className="mb-2.5"
+          onClick={() =>
+            setFormError(
+              "Google sign-in isn’t configured on this deploy (missing NEXT_PUBLIC_API_BASE_URL).",
+            )
+          }
+        >
+          Continue with Google
+        </CandyButton>
+      )}
       <CandyLink href={magicHref} variant="gold" size="big">
         ✨ Sign in with magic link
       </CandyLink>
