@@ -108,17 +108,16 @@ export function SignInScreen({
 
       <OrDivider />
 
-      <CandyButton
-        type="button"
+      {/* Real same-window <a> — OAuth must leave the app; a JS location
+          assign was a no-op for some browsers / in-app WebViews. */}
+      <CandyLink
+        href={googleStartUrl(returnTo)}
         variant="ghost"
         size="big"
         className="mb-2.5"
-        onClick={() => {
-          window.location.href = googleStartUrl(returnTo);
-        }}
       >
         Continue with Google
-      </CandyButton>
+      </CandyLink>
       <CandyLink href={magicHref} variant="gold" size="big">
         ✨ Sign in with magic link
       </CandyLink>
