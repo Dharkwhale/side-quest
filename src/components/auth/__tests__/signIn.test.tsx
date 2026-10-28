@@ -31,7 +31,9 @@ describe("SignInScreen", () => {
     expect(screen.getByRole("link", { name: "Forgot password?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign up" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+    const google = screen.getByRole("link", { name: "Continue with Google" });
+    expect(google.getAttribute("href")).toBe("https://api.example.com/google");
+    expect(googleStartUrl).toHaveBeenCalledWith("/discover");
     expect(screen.getByRole("link", { name: /Sign in with magic link/ })).toBeTruthy();
   });
 
