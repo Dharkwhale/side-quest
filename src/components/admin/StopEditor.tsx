@@ -8,7 +8,8 @@ import { PARTNER_PERK_MAX, STOP_NAME_MAX, STOP_TIP_MAX, SUGGESTION_QP } from "@/
 import { isApiError, type AdminSuggestionView, type StopView } from "@/lib/api/types";
 import { useUpsertStop } from "@/lib/queries/admin";
 import { useApproveSuggestion } from "@/lib/queries/suggestions";
-import { APP_NAME, CATEGORIES, REGIONS, STOP_ICONS, areaId, type Category } from "@/lib/tokens";
+import { useRegions } from "@/lib/queries/stops";
+import { APP_NAME, CATEGORIES, STOP_ICONS, type Category } from "@/lib/tokens";
 import {
   emptyStop,
   fromStop,
@@ -50,6 +51,8 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
   const toast = useToast();
   const approve = useApproveSuggestion();
   const upsert = useUpsertStop();
+  const regions = useRegions();
+  const regionGroups = regions.data ?? [];
   const isApprove = target.mode === "approve";
 
   const {
@@ -159,11 +162,11 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
                   <option value="" disabled>
                     Choose an area
                   </option>
-                  {REGIONS.map((region) => (
+                  {regionGroups.map((region) => (
                     <optgroup key={region.id} label={region.name}>
-                      {region.areas.map((name) => (
-                        <option key={name} value={areaId(name)}>
-                          {name}
+                      {region.areas.map((area) => (
+                        <option key={area.id} value={area.id}>
+                          {area.name}
                         </option>
                       ))}
                     </optgroup>

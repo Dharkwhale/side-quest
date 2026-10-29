@@ -6,8 +6,8 @@ import { FIELD_INPUT, FIELD_LABEL } from "@/components/candy/field";
 import { categoryVars } from "@/components/candy/vars";
 import { QUEST_STOPS_MAX } from "@/lib/api/schemas";
 import type { StopView } from "@/lib/api/types";
-import { useStops } from "@/lib/queries/stops";
-import { APP_NAME, CATEGORIES, REGIONS } from "@/lib/tokens";
+import { useRegions, useStops } from "@/lib/queries/stops";
+import { APP_NAME, CATEGORIES } from "@/lib/tokens";
 import { CARD, CARD_TITLE, HINT } from "./styles";
 
 export interface StopPickerProps {
@@ -99,13 +99,17 @@ function Regions({
   full: boolean;
   onToggle: (id: string) => void;
 }) {
-  const groups = REGIONS.map((region) => {
-    const areas: readonly string[] = region.areas;
-    const items = stops
-      .filter((s) => s.regionId === region.id && matchesSearch(s, query))
-      .sort((a, b) => areas.indexOf(a.areaName) - areas.indexOf(b.areaName));
-    return { region, items };
-  }).filter((g) => g.items.length > 0);
+  const regions = useRegions();
+  const regionGroups = regions.data ?? [];
+  const groups = regionGroups
+    .map((region) => {
+      const areaOrder = region.areas.map((a) => a.name);
+      const items = stops
+        .filter((s) => s.regionId === region.id && matchesSearch(s, query))
+        .sort((a, b) => areaOrder.indexOf(a.areaName) - areaOrder.indexOf(b.areaName));
+      return { region, items };
+    })
+    .filter((g) => g.items.length > 0);
 
   if (groups.length === 0) {
     return (

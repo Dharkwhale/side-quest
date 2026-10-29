@@ -20,7 +20,8 @@ import {
 } from "@/lib/api/schemas";
 import { isApiError } from "@/lib/api/types";
 import { useCreateSuggestion } from "@/lib/queries/suggestions";
-import { APP_NAME, CATEGORIES, REGIONS, areaId, type Category } from "@/lib/tokens";
+import { useRegions } from "@/lib/queries/stops";
+import { APP_NAME, CATEGORIES, type Category } from "@/lib/tokens";
 
 export interface SuggestSheetProps {
   open: boolean;
@@ -51,6 +52,8 @@ function SuggestForm({ onClose }: { onClose: () => void }) {
   const toast = useToast();
   const router = useRouter();
   const create = useCreateSuggestion();
+  const regions = useRegions();
+  const regionGroups = regions.data ?? [];
   const {
     control,
     register,
@@ -123,11 +126,11 @@ function SuggestForm({ onClose }: { onClose: () => void }) {
           <option value="" disabled>
             Choose an area
           </option>
-          {REGIONS.map((region) => (
+          {regionGroups.map((region) => (
             <optgroup key={region.id} label={region.name}>
-              {region.areas.map((name) => (
-                <option key={name} value={areaId(name)}>
-                  {name}
+              {region.areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
                 </option>
               ))}
             </optgroup>

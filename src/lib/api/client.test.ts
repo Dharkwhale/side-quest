@@ -1,17 +1,149 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveApiClient } from "./client";
+import { createMockAdapter } from "./mock/adapter";
+import { resetMockDb } from "./mock/db";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function stubLiveFetch(stopsBody: unknown = []) {
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/api/v1/regions")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/api/v1/stops")) {
+      return new Response(JSON.stringify(stopsBody), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/api/v1/stops/")) {
+      return new Response(
+        JSON.stringify({
+          id: "s1",
+          name: "Test",
+          icon: "🍢",
+          category: "food",
+          tip: "",
+          lat: 0,
+          lng: 0,
+          area: { id: 1, name: "Yaba" },
+          region: { id: 1, name: "Mainland", icon: "🏙️", sort_order: 1 },
+          is_partner: false,
+          partner_perk: null,
+          discovered_by_handle: null,
+          status: "live",
+          quests: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+  return fetchMock;
+}
+
+const ikejaSuggestion = {
+  name: "Ikeja City Mall",
+  areaId: "ikeja",
+  category: "random" as const,
+  reason: "nice place to be",
+  hasVisited: true,
+};
 
 describe("resolveApiClient", () => {
-  it("returns the mock adapter for mock", () => {
-    expect(resolveApiClient("mock").getQuests).toBeTypeOf("function");
+  beforeEach(() => {
+    resetMockDb();
+  });
+
+  it("returns the mock adapter for mock when no live API base", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    const client = resolveApiClient("mock");
+    expect(client.getQuests).toBeTypeOf("function");
+    expect(client.getRegions).toBeTypeOf("function");
   });
 
   it("falls back to the mock adapter and warns once when unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     resolveApiClient(undefined);
     resolveApiClient(undefined);
     expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
+  });
+
+  it("hybrids live stops/regions when NEXT_PUBLIC_API_BASE_URL is set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
+    const fetchMock = stubLiveFetch([]);
+
+    const client = resolveApiClient("mock");
+    await expect(client.getRegions()).resolves.toEqual([]);
+    await expect(client.getStops()).resolves.toEqual([]);
+    await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/regions",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/stops",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/stops/s1",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    // Quests stay on the mock path (no live fetch).
+    expect(client.getQuests).toBeTypeOf("function");
+  });
+
+  it("hybrid suggest allows mock-seed names when the live map is empty", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
+    stubLiveFetch([]);
+    const hybrid = resolveApiClient("mock");
+    await expect(hybrid.createSuggestion(ikejaSuggestion)).resolves.toMatchObject({
+      name: "Ikeja City Mall",
+      status: "pending",
+    });
+
+    // Pure mock still blocks the seeded stop.
+    resetMockDb();
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    const mock = createMockAdapter({ latency: () => 0 });
+    await expect(mock.createSuggestion(ikejaSuggestion)).rejects.toThrow(
+      /Ikeja City Mall is already on the map/,
+    );
+  });
+  it("hybrid suggest blocks when the live map already has the name", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
+    stubLiveFetch([
+      {
+        id: "live-ikeja",
+        name: "Ikeja City Mall",
+        icon: "🍦",
+        category: "food",
+        tip: "",
+        lat: 6.6,
+        lng: 3.3,
+        area: { id: 2, name: "Ikeja" },
+        region: { id: 1, name: "Mainland", icon: "🏙️", sort_order: 1 },
+        is_partner: false,
+        partner_perk: null,
+        discovered_by_handle: null,
+      },
+    ]);
+    const client = resolveApiClient("mock");
+    await expect(client.createSuggestion(ikejaSuggestion)).rejects.toThrow(
+      /Ikeja City Mall is already on the map/,
+    );
   });
 
   it("refuses http until the adapter exists", () => {

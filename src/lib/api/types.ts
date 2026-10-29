@@ -47,6 +47,15 @@ export interface Area {
   sortOrder: number;
 }
 
+/** GET /api/v1/regions item (and token fallback) for area dropdowns / grouping. */
+export interface RegionGroup {
+  id: RegionId;
+  name: string;
+  icon: string;
+  sortOrder: number;
+  areas: { id: string; name: string }[];
+}
+
 export type StopStatus = "live" | "archived";
 
 export interface Stop {
