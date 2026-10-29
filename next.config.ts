@@ -8,6 +8,9 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   async redirects() {
     // Temporary (307): / may become a landing page later.
     return [{ source: "/", destination: "/discover", permanent: false }];
