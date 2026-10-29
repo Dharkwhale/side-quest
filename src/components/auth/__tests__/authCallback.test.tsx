@@ -19,6 +19,7 @@ describe("AuthCallbackScreen", () => {
     replace.mockReset();
     verifyMagicLink.mockReset();
     verifyMagicLink.mockResolvedValue({ token: "jwt", userId: "u-1" });
+    sessionStorage.clear();
   });
 
   afterEach(() => cleanup());

@@ -10,6 +10,10 @@ import { AuthBrand, AuthCard } from "./AuthChrome";
  * Google OAuth return: FRONTEND_URL/auth/callback?token=…&redirect=…
  * Exchange the one-time token immediately (this URL is never emailed /
  * previewed, unlike /magic-link). Reuses POST …/magic-link/verify.
+ *
+ * sessionStorage guards against a second exchange of the same one-time
+ * token (remount / Strict Mode), which would 400 and bounce to error=google
+ * even after a successful first call.
  */
 export function AuthCallbackScreen({
   token,
@@ -32,11 +36,29 @@ export function AuthCallbackScreen({
       return;
     }
 
+    const storageKey = `sq-google-cb:${value}`;
+    const prior = sessionStorage.getItem(storageKey);
+    if (prior === "ok") {
+      router.replace(returnTo);
+      return;
+    }
+    if (prior === "busy") {
+      return;
+    }
+
+    sessionStorage.setItem(storageKey, "busy");
+
     void (async () => {
       try {
         await verifyMagicLink(value);
+        sessionStorage.setItem(storageKey, "ok");
         router.replace(returnTo);
       } catch {
+        if (sessionStorage.getItem(storageKey) === "ok") {
+          router.replace(returnTo);
+          return;
+        }
+        sessionStorage.removeItem(storageKey);
         router.replace("/sign-in?error=google");
       }
     })();
