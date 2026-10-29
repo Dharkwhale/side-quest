@@ -9,11 +9,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function stubLiveFetch(stopsBody: unknown = []) {
+function stubLiveFetch(stopsBody: unknown = [], questsBody: unknown = []) {
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
+    if (url.includes("/api/v1/quests")) {
+      return new Response(JSON.stringify(questsBody), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (url.endsWith("/api/v1/regions")) {
       return new Response(JSON.stringify([]), {
         status: 200,
@@ -80,15 +86,48 @@ describe("resolveApiClient", () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
-  it("hybrids live stops/regions when NEXT_PUBLIC_API_BASE_URL is set", async () => {
+  it("hybrids live Discover + stops/regions when NEXT_PUBLIC_API_BASE_URL is set", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
-    const fetchMock = stubLiveFetch([]);
+    const fetchMock = stubLiveFetch(
+      [],
+      [
+        {
+          id: "q1",
+          title: "Sunset and suya",
+          category: "date",
+          level: 2,
+          visibility: "public",
+          scheduled_at: null,
+          self_paced: true,
+          budget: "5k_15k",
+          duration_text: "3 hours",
+          cap: 8,
+          player_count: 2,
+          creator: {
+            id: "u1",
+            handle: "demo_chidi",
+            first_name: "Chidi",
+            avatar_emoji: "🐼",
+          },
+          stops: [],
+          my_status: null,
+          based_on: null,
+        },
+      ],
+    );
 
     const client = resolveApiClient("mock");
+    await expect(client.getQuests()).resolves.toMatchObject([
+      { id: "q1", title: "Sunset and suya", creator: { name: "Chidi" } },
+    ]);
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
 
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests",
+      expect.objectContaining({ credentials: "include" }),
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/regions",
       expect.objectContaining({ credentials: "include" }),
@@ -101,8 +140,6 @@ describe("resolveApiClient", () => {
       "https://api.example.com/api/v1/stops/s1",
       expect.objectContaining({ credentials: "include" }),
     );
-    // Quests stay on the mock path (no live fetch).
-    expect(client.getQuests).toBeTypeOf("function");
   });
 
   it("hybrid suggest allows mock-seed names when the live map is empty", async () => {

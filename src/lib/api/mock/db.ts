@@ -17,10 +17,25 @@ import type {
 import { buildSeed } from "./seed";
 
 // Bump the suffix when the seed changes, so every browser reseeds.
-export const MOCK_DB_KEY = "sq-mockdb-v5";
+export const MOCK_DB_KEY = "sq-mockdb-v6";
 
 /** Earlier keys, removed on load so stale copies don't linger. */
-const OLD_MOCK_DB_KEYS = ["sq-mockdb-v1", "sq-mockdb-v2", "sq-mockdb-v3", "sq-mockdb-v4"];
+const OLD_MOCK_DB_KEYS = [
+  "sq-mockdb-v1",
+  "sq-mockdb-v2",
+  "sq-mockdb-v3",
+  "sq-mockdb-v4",
+  "sq-mockdb-v5",
+];
+
+/**
+ * Live-API sessions get an empty mock seed (no fake stops/quests) so hybrid
+ * UI doesn't mix demo data with the backend. Vitest keeps the full demo seed.
+ */
+export function shouldUseEmptyMockSeed(): boolean {
+  if (process.env.VITEST === "true") return false;
+  return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL?.trim());
+}
 
 /** A user row; xpTotal, qpTotal and level are derived from the ledger. */
 export interface MockUser {
@@ -85,7 +100,7 @@ export function loadDb(): MockDb {
       // Corrupt JSON: fall through and reseed.
     }
   }
-  const db = buildSeed();
+  const db = buildSeed(new Date(), { empty: shouldUseEmptyMockSeed() });
   save(db);
   return db;
 }
@@ -122,5 +137,5 @@ export function clearMockQuests(): void {
 /** Throws away all mock data and reseeds with dates relative to now. */
 export function resetMockDb(): void {
   assertBrowser();
-  save(buildSeed());
+  save(buildSeed(new Date(), { empty: shouldUseEmptyMockSeed() }));
 }

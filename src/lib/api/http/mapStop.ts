@@ -57,7 +57,10 @@ export function regionIdFromName(name: string): RegionId {
 }
 
 function asCategory(value: string): Category {
-  return value in CATEGORIES ? (value as Category) : "random";
+  if (value in CATEGORIES) return value as Category;
+  // Live API uses "photography"; tokens use "photo".
+  if (value === "photography") return "photo";
+  return "random";
 }
 
 export function mapApiRegion(region: ApiRegion): RegionGroup {

@@ -434,7 +434,15 @@ function hoursAgo(now: Date, hours: number): string {
   return new Date(now.getTime() - hours * 3_600_000).toISOString();
 }
 
-export function buildSeed(now: Date = new Date()): MockDb {
+export interface BuildSeedOptions {
+  /**
+   * No demo stops/quests/suggestions — for live-API testing so the UI
+   * doesn't show fake mock content beside real regions/stops.
+   */
+  empty?: boolean;
+}
+
+export function buildSeed(now: Date = new Date(), options: BuildSeedOptions = {}): MockDb {
   const created = hoursAgo(now, 24 * 7);
 
   const users: MockUser[] = USERS.map((user) => ({
@@ -460,6 +468,23 @@ export function buildSeed(now: Date = new Date()): MockDb {
       sortOrder: index,
     })),
   );
+
+  if (options.empty) {
+    return {
+      version: 1,
+      nextId: 1,
+      users,
+      regions,
+      areas,
+      stops: [],
+      suggestions: [],
+      quests: [],
+      questStops: [],
+      questPlayers: [],
+      checkIns: [],
+      ledger: [],
+    };
+  }
 
   // A stop shared by two quests takes its icon, category and tip from the
   // first quest; the second quest keeps its own tip on the quest stop.

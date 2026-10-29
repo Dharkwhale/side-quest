@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOCK_DB_KEY, loadDb, mutateDb, resetMockDb } from "../db";
+import { MOCK_DB_KEY, loadDb, mutateDb, resetMockDb, shouldUseEmptyMockSeed } from "../db";
 import { buildSeed } from "../seed";
 
 const startOfDay = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
@@ -23,6 +23,25 @@ describe("seed", () => {
     expect(db.quests).toHaveLength(12);
     expect(db.suggestions).toHaveLength(7);
     expect(db.suggestions.filter((s) => s.status === "pending")).toHaveLength(4);
+  });
+
+  it("builds an empty seed with regions/areas/users only", () => {
+    const empty = buildSeed(now, { empty: true });
+    expect(empty.regions).toHaveLength(4);
+    expect(empty.areas).toHaveLength(25);
+    expect(empty.users.length).toBeGreaterThan(0);
+    expect(empty.stops).toEqual([]);
+    expect(empty.quests).toEqual([]);
+    expect(empty.suggestions).toEqual([]);
+    expect(empty.checkIns).toEqual([]);
+    expect(empty.ledger).toEqual([]);
+  });
+
+  it("keeps the full demo seed under Vitest even when API_BASE is set", () => {
+    expect(process.env.VITEST).toBe("true");
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
+    expect(shouldUseEmptyMockSeed()).toBe(false);
+    vi.unstubAllEnvs();
   });
 
   it("gives You an approved and a rejected suggestion, and Tunde a discovered stop", () => {
@@ -226,12 +245,14 @@ describe("mock db", () => {
     localStorage.setItem("sq-mockdb-v2", "{}");
     localStorage.setItem("sq-mockdb-v3", "{}");
     localStorage.setItem("sq-mockdb-v4", "{}");
+    localStorage.setItem("sq-mockdb-v5", "{}");
     loadDb();
     expect(localStorage.getItem("sq-mockdb-v1")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v2")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v3")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v4")).toBeNull();
-    expect(MOCK_DB_KEY).toBe("sq-mockdb-v5");
+    expect(localStorage.getItem("sq-mockdb-v5")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v6");
   });
 
   it("saves after a mutation and discards a failed one", () => {

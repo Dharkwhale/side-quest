@@ -3,6 +3,7 @@
 
 import { createMockAdapter, normalizeName } from "./mock/adapter";
 import { hasLiveApiBase } from "./http/request";
+import { fetchQuests } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
 import {
   ApiError,
@@ -85,14 +86,15 @@ let client: ApiClient | undefined;
 let warnedUnset = false;
 
 /**
- * Mock quests/suggestions/admin; live stops + regions when
- * NEXT_PUBLIC_API_BASE_URL is set (same hybrid pattern as Auth).
+ * Live Discover + stops/regions when NEXT_PUBLIC_API_BASE_URL is set.
+ * Quest detail / create / join / me / admin stay on mock until wired.
  * Suggest duplicates check the live map, not the mock seed.
  */
 function createHybridAdapter(): ApiClient {
   const mock = createMockAdapter({ skipMapDuplicateCheck: true });
   return {
     ...mock,
+    getQuests: (filter) => fetchQuests(filter),
     getRegions: () => fetchRegions(),
     getStops: () => fetchStops(),
     getStop: (id) => fetchStop(id),
