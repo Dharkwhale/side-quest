@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkIn,
+  createQuest,
+  deleteQuest,
   fetchQuest,
   fetchQuests,
   joinQuest,
   leaveQuest,
   mapApiCheckInResult,
+  toApiCreateQuestBody,
+  toApiUpdateQuestBody,
+  updateQuest,
 } from "./quests";
 
 const detailBody = {
@@ -354,5 +359,109 @@ describe("checkIn", () => {
       xpAwarded: 0,
       questCompleted: false,
     });
+  });
+});
+
+const createInput = {
+  title: "Yaba to Lekki food crawl",
+  description: "Suya first, then art to walk it off.",
+  category: "food" as const,
+  scheduledAt: null,
+  cap: null,
+  budget: "5k_15k" as const,
+  durationText: "Half a day",
+  whatsappUrl: "https://chat.whatsapp.com/AbCdEfGhIjK",
+  visibility: "public" as const,
+  stops: [
+    { stopId: "stop-a", estTimeText: "1 hr" },
+    { stopId: "stop-b", estTimeText: "2 hrs", tip: "Start at the top." },
+  ],
+};
+
+describe("toApiCreateQuestBody / toApiUpdateQuestBody", () => {
+  it("serializes create fields to snake_case and maps photo", () => {
+    expect(toApiCreateQuestBody(createInput)).toEqual({
+      title: "Yaba to Lekki food crawl",
+      description: "Suya first, then art to walk it off.",
+      category: "food",
+      scheduled_at: null,
+      cap: null,
+      budget: "5k_15k",
+      duration_text: "Half a day",
+      whatsapp_url: "https://chat.whatsapp.com/AbCdEfGhIjK",
+      visibility: "public",
+      stops: [
+        { stop_id: "stop-a", est_time_text: "1 hr" },
+        { stop_id: "stop-b", est_time_text: "2 hrs", tip: "Start at the top." },
+      ],
+    });
+    expect(
+      toApiCreateQuestBody({ ...createInput, category: "photo", basedOnQuestId: "origin-1" }),
+    ).toMatchObject({
+      category: "photography",
+      based_on_quest_id: "origin-1",
+    });
+  });
+
+  it("only sends defined update fields", () => {
+    expect(toApiUpdateQuestBody({ title: "New title", budget: "15k_30k" })).toEqual({
+      title: "New title",
+      budget: "15k_30k",
+    });
+  });
+});
+
+describe("createQuest / updateQuest / deleteQuest", () => {
+  it("POSTs create and maps the detail response", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...detailBody,
+          id: "new-q",
+          title: createInput.title,
+          my_status: "joined",
+          is_creator: true,
+          can_edit: true,
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const quest = await createQuest(createInput);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(quest).toMatchObject({
+      id: "new-q",
+      title: createInput.title,
+      myStatus: "joined",
+      isCreator: true,
+      canEdit: true,
+    });
+  });
+
+  it("PATCHes update and maps the detail response", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ ...detailBody, title: "Yaba to Lekki food + art", budget: "15k_30k" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const quest = await updateQuest("q1", { title: "Yaba to Lekki food + art", budget: "15k_30k" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ method: "PATCH" }),
+    );
+    expect(quest.title).toBe("Yaba to Lekki food + art");
+    expect(quest.budget).toBe("15k_30k");
+  });
+
+  it("DELETEs a quest", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(deleteQuest("q1")).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
   });
 });

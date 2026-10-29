@@ -3,7 +3,26 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Hybrid live API §5 — create / edit / delete (on `main`)
+
+**Landed**
+- Live `POST/PATCH/DELETE /api/v1/quests` via `toApiCreateQuestBody` /
+  `toApiUpdateQuestBody`, `createQuest` / `updateQuest` / `deleteQuest` in
+  `src/lib/api/http/quests.ts`. Hybrid client routes those through when
+  `NEXT_PUBLIC_API_BASE_URL` is set.
+- Create/update responses map as quest detail; delete expects 204.
+- `photo` → wire `photography`; optional `based_on_quest_id` and per-stop
+  tips only when non-empty.
+
+**Decisions**
+- Stops on create must be live stop UUIDs (empty local seed under live API).
+- Edit still only while nobody else has joined (server enforces).
+
+**Next**
+- §6 Suggestions, then §7 Admin, when asked.
+
 ## Auth screens + live Auth API (`feat/auth`)
+
 
 **Landed**
 - Candy auth under `src/app/(auth)/`: sign-in (layout B), sign-up,

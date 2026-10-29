@@ -17,8 +17,9 @@ function stubLiveFetch(
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   let joined = false;
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async (input, init) => {
     const url = String(input);
+    const method = String(init?.method ?? "GET").toUpperCase();
     if (/\/api\/v1\/quests\/[^/?]+\/join$/.test(url)) {
       joined = true;
       return new Response(JSON.stringify({ status: "joined", player_count: 3, cap: 8 }), {
@@ -48,44 +49,61 @@ function stubLiveFetch(
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    const defaultDetail = {
+      id: "q1",
+      title: "Sunset and suya",
+      category: "date",
+      level: 2,
+      visibility: "public",
+      scheduled_at: null,
+      self_paced: true,
+      budget: "5k_15k",
+      duration_text: "3 hours",
+      cap: 8,
+      player_count: joined ? 3 : 2,
+      creator: {
+        id: "u1",
+        handle: "demo_chidi",
+        first_name: "Chidi",
+        avatar_emoji: "🐼",
+      },
+      stops: [],
+      my_status: joined ? "joined" : null,
+      based_on: null,
+      description: "Catch the bridge at golden hour, then eat.",
+      players: [],
+      whatsapp_url: joined ? "https://chat.whatsapp.com/demo" : null,
+      my_check_ins: [],
+      is_live: true,
+      my_completed: false,
+      is_creator: false,
+      can_edit: false,
+      hidden: false,
+    };
     if (/\/api\/v1\/quests\/[^/?]+$/.test(url)) {
-      const detail = questDetailBody ?? {
-        id: "q1",
-        title: "Sunset and suya",
-        category: "date",
-        level: 2,
-        visibility: "public",
-        scheduled_at: null,
-        self_paced: true,
-        budget: "5k_15k",
-        duration_text: "3 hours",
-        cap: 8,
-        player_count: joined ? 3 : 2,
-        creator: {
-          id: "u1",
-          handle: "demo_chidi",
-          first_name: "Chidi",
-          avatar_emoji: "🐼",
-        },
-        stops: [],
-        my_status: joined ? "joined" : null,
-        based_on: null,
-        description: "Catch the bridge at golden hour, then eat.",
-        players: [],
-        whatsapp_url: joined ? "https://chat.whatsapp.com/demo" : null,
-        my_check_ins: [],
-        is_live: true,
-        my_completed: false,
-        is_creator: false,
-        can_edit: false,
-        hidden: false,
-      };
+      if (method === "DELETE") {
+        return new Response(null, { status: 204 });
+      }
+      const detail = questDetailBody ?? defaultDetail;
       return new Response(JSON.stringify(detail), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (url.includes("/api/v1/quests")) {
+    if (url.endsWith("/api/v1/quests") || url.includes("/api/v1/quests?")) {
+      if (method === "POST") {
+        return new Response(
+          JSON.stringify({
+            ...defaultDetail,
+            id: "new-q",
+            title: "Created quest",
+            my_status: "joined",
+            is_creator: true,
+            can_edit: true,
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        );
+      }
       return new Response(JSON.stringify(questsBody), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -231,6 +249,29 @@ describe("resolveApiClient", () => {
     await expect(
       client.checkIn("q1", { stopId: "s1", lat: 6.5, lng: 3.3, accuracy: 10 }),
     ).resolves.toMatchObject({ verified: true, xpAwarded: 20, distanceM: 12 });
+    await expect(
+      client.createQuest({
+        title: "Created quest",
+        description: "A live create.",
+        category: "food",
+        scheduledAt: null,
+        cap: null,
+        budget: "5k_15k",
+        durationText: "Half a day",
+        whatsappUrl: "https://chat.whatsapp.com/AbCdEfGhIjK",
+        visibility: "public",
+        stops: [{ stopId: "stop-a", estTimeText: "1 hr" }],
+      }),
+    ).resolves.toMatchObject({
+      id: "new-q",
+      title: "Created quest",
+      isCreator: true,
+      canEdit: true,
+    });
+    await expect(
+      client.updateQuest("q1", { title: "Sunset and suya" }),
+    ).resolves.toMatchObject({ id: "q1", title: "Sunset and suya" });
+    await expect(client.deleteQuest("q1")).resolves.toBeUndefined();
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
@@ -240,8 +281,20 @@ describe("resolveApiClient", () => {
       expect.objectContaining({ credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests/q1",
       expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ method: "PATCH", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ method: "DELETE", credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests/q1/join",

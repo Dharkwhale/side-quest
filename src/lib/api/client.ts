@@ -6,10 +6,13 @@ import { hasLiveApiBase } from "./http/request";
 import { fetchMe } from "./http/me";
 import {
   checkIn as checkInLive,
+  createQuest as createQuestLive,
+  deleteQuest as deleteQuestLive,
   fetchQuest,
   fetchQuests,
   joinQuest as joinQuestLive,
   leaveQuest as leaveQuestLive,
+  updateQuest as updateQuestLive,
 } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
 import {
@@ -93,8 +96,8 @@ let client: ApiClient | undefined;
 let warnedUnset = false;
 
 /**
- * Live Discover, detail, join/leave, check-in, me, stops/regions when API_BASE
- * is set. Create / admin stay on mock until wired.
+ * Live quests (list/detail/join/leave/check-in/create/edit/delete), me, and
+ * stops/regions when API_BASE is set. Admin stays on mock until wired.
  * Suggest duplicates check the live map, not the mock seed.
  */
 function createHybridAdapter(): ApiClient {
@@ -103,6 +106,9 @@ function createHybridAdapter(): ApiClient {
     ...mock,
     getQuests: (filter) => fetchQuests(filter),
     getQuest: (id) => fetchQuest(id),
+    createQuest: (input) => createQuestLive(input),
+    updateQuest: (id, input) => updateQuestLive(id, input),
+    deleteQuest: (id) => deleteQuestLive(id),
     joinQuest: (id, input) => joinQuestLive(id, input),
     leaveQuest: (id) => leaveQuestLive(id),
     checkIn: (questId, input) => checkInLive(questId, input),
