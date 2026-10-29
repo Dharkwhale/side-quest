@@ -1,9 +1,9 @@
 // Map live suggestion rows (POST /suggestions, GET /me.suggestions) onto StopSuggestion.
 
 import { areaId } from "@/lib/tokens";
-import type { RejectReason, StopSuggestion, SuggestionStatus } from "@/lib/api/types";
-import { REJECT_REASONS } from "@/lib/api/types";
+import type { StopSuggestion, SuggestionStatus } from "@/lib/api/types";
 import { asCategory } from "./mapQuest";
+import { fromApiRejectReason } from "./rejectReasons";
 
 /** Wire shape from POST /api/v1/suggestions and GET /me suggestions[]. */
 export interface ApiSuggestion {
@@ -26,13 +26,6 @@ function asSuggestionStatus(value: string): SuggestionStatus {
   return "pending";
 }
 
-function asRejectReason(value: string | null): RejectReason | null {
-  if (!value) return null;
-  return (REJECT_REASONS as readonly string[]).includes(value)
-    ? (value as RejectReason)
-    : null;
-}
-
 /** Map a live suggestion row. userId is the current player when known. */
 export function mapApiSuggestion(row: ApiSuggestion, userId = ""): StopSuggestion {
   return {
@@ -44,7 +37,7 @@ export function mapApiSuggestion(row: ApiSuggestion, userId = ""): StopSuggestio
     reason: row.reason,
     hasVisited: row.has_visited,
     status: asSuggestionStatus(row.status),
-    rejectReason: asRejectReason(row.reject_reason),
+    rejectReason: fromApiRejectReason(row.reject_reason),
     stopId: row.stop_id,
     reviewedBy: null,
     reviewedAt: row.reviewed_at,

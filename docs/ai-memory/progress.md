@@ -3,6 +3,24 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Hybrid live API §7 — admin (on `main`)
+
+**Landed**
+- Live admin via `src/lib/api/http/admin.ts`: suggestions queue /
+  approve / reject, stops list + upsert, quests list + hide, unverified
+  check-ins + approve. Hybrid routes all of these when API_BASE is set.
+- Reject labels ↔ wire codes (`not_public`, `already_a_stop`, …) in
+  `rejectReasons.ts`; `/me` suggestion reject reasons decode the same way.
+- Approve / reject / check-in-approve return slim API bodies; mappers
+  synthesize enough for existing toasts / invalidateQueries.
+
+**Needs**
+- Signed-in user with live `role: admin` (mock role cookie won’t auth these).
+
+**Next**
+- Hybrid live API surface complete for Postman player + admin. Further
+  endpoints only if the API gains them.
+
 ## Hybrid live API §6 — suggestions create (on `main`)
 
 **Landed**

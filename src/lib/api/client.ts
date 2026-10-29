@@ -15,6 +15,17 @@ import {
   updateQuest as updateQuestLive,
 } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
+import {
+  approveCheckIn as approveCheckInLive,
+  approveSuggestion as approveSuggestionLive,
+  fetchAdminQuests,
+  fetchAdminStops,
+  fetchAdminSuggestions,
+  fetchUnverifiedCheckIns,
+  rejectSuggestion as rejectSuggestionLive,
+  setQuestHidden as setQuestHiddenLive,
+  upsertStop as upsertStopLive,
+} from "./http/admin";
 import { createSuggestion as createSuggestionLive } from "./http/suggestions";
 import type {
   AdminCheckInView,
@@ -96,9 +107,8 @@ let client: ApiClient | undefined;
 let warnedUnset = false;
 
 /**
- * Live quests (list/detail/join/leave/check-in/create/edit/delete), me,
- * suggestions (create), and stops/regions when API_BASE is set.
- * Admin stays on mock until wired.
+ * Live quests, me, suggestions, stops/regions, and admin when API_BASE is set.
+ * Anything not listed still falls through to the mock adapter.
  */
 function createHybridAdapter(): ApiClient {
   const mock = createMockAdapter({ skipMapDuplicateCheck: true });
@@ -117,6 +127,15 @@ function createHybridAdapter(): ApiClient {
     getStops: () => fetchStops(),
     getStop: (id) => fetchStop(id),
     createSuggestion: (input) => createSuggestionLive(input),
+    getSuggestions: () => fetchAdminSuggestions(),
+    approveSuggestion: (id, input) => approveSuggestionLive(id, input),
+    rejectSuggestion: (id, reason) => rejectSuggestionLive(id, reason),
+    getAdminStops: () => fetchAdminStops(),
+    upsertStop: (input) => upsertStopLive(input),
+    getAdminQuests: () => fetchAdminQuests(),
+    setQuestHidden: (id, hidden) => setQuestHiddenLive(id, hidden),
+    getUnverifiedCheckIns: () => fetchUnverifiedCheckIns(),
+    approveCheckIn: (id) => approveCheckInLive(id),
   };
 }
 

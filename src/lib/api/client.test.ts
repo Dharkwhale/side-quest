@@ -155,6 +155,30 @@ function stubLiveFetch(
         { status: 201, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.endsWith("/api/v1/admin/suggestions")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/api/v1/admin/stops")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/api/v1/admin/quests")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/api/v1/admin/check-ins")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (url.endsWith("/api/v1/regions")) {
       return new Response(
         JSON.stringify([
@@ -326,6 +350,10 @@ describe("resolveApiClient", () => {
       areaId: "ikeja",
       status: "pending",
     });
+    await expect(client.getSuggestions()).resolves.toEqual([]);
+    await expect(client.getAdminStops()).resolves.toEqual([]);
+    await expect(client.getAdminQuests()).resolves.toEqual([]);
+    await expect(client.getUnverifiedCheckIns()).resolves.toEqual([]);
     await expect(client.getRegions()).resolves.toMatchObject([
       { id: "main", areas: [{ id: "yaba", apiId: 1 }, { id: "ikeja", apiId: 2 }] },
     ]);
@@ -371,6 +399,22 @@ describe("resolveApiClient", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/suggestions",
       expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/admin/suggestions",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/admin/stops",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/admin/quests",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/admin/check-ins",
+      expect.objectContaining({ credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/regions",
