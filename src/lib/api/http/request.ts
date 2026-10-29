@@ -40,9 +40,14 @@ async function parseError(res: Response): Promise<never> {
     if (json.error?.message) message = json.error.message;
     else if (json.message) message = json.message;
     if (json.error?.code && isErrorCode(json.error.code)) code = json.error.code;
+    // Live Auth uses UNAUTHENTICATED; map onto FORBIDDEN for the app union.
+    else if (json.error?.code === "UNAUTHENTICATED" || res.status === 401) {
+      code = "FORBIDDEN";
+    }
   } catch {
     /* empty or non-JSON */
   }
+  if (res.status === 401) code = "FORBIDDEN";
   throw new ApiError(code, message);
 }
 

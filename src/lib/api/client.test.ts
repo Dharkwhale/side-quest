@@ -61,6 +61,24 @@ function stubLiveFetch(
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (url.endsWith("/api/v1/me")) {
+      return new Response(
+        JSON.stringify({
+          id: "u-me",
+          email: "me@example.com",
+          name: "Me",
+          handle: "me",
+          avatar_emoji: "🦊",
+          role: "player",
+          xp_total: 40,
+          qp_total: 5,
+          level: 1,
+          quests: { created: [], joined: [], past: [] },
+          suggestions: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     if (url.endsWith("/api/v1/regions")) {
       return new Response(JSON.stringify([]), {
         status: 200,
@@ -167,6 +185,9 @@ describe("resolveApiClient", () => {
       players: [],
       whatsappUrl: null,
     });
+    await expect(client.getMe()).resolves.toMatchObject({
+      user: { handle: "me", xpTotal: 40, qpTotal: 5, avatarEmoji: "🦊" },
+    });
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
@@ -177,6 +198,10 @@ describe("resolveApiClient", () => {
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/me",
       expect.objectContaining({ credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
