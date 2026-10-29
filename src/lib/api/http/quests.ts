@@ -1,7 +1,12 @@
 import type { Category } from "@/lib/tokens";
-import type { QuestListItem, QuestsFilter } from "@/lib/api/types";
+import type { QuestDetail, QuestListItem, QuestsFilter } from "@/lib/api/types";
 import { liveRequest } from "./request";
-import { mapApiQuestListItem, type ApiQuestListItem } from "./mapQuest";
+import {
+  mapApiQuestDetail,
+  mapApiQuestListItem,
+  type ApiQuestDetail,
+  type ApiQuestListItem,
+} from "./mapQuest";
 
 /** App token → API query value (photo is "photography" on the wire). */
 const API_CATEGORY: Partial<Record<Category, string>> = {
@@ -19,4 +24,11 @@ export async function fetchQuests(filter: QuestsFilter = {}): Promise<QuestListI
   const res = await liveRequest(path);
   const body = (await res.json()) as ApiQuestListItem[];
   return body.map(mapApiQuestListItem);
+}
+
+/** GET /api/v1/quests/:id */
+export async function fetchQuest(id: string): Promise<QuestDetail> {
+  const res = await liveRequest(`/api/v1/quests/${encodeURIComponent(id)}`);
+  const body = (await res.json()) as ApiQuestDetail;
+  return mapApiQuestDetail(body);
 }

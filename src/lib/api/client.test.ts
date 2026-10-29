@@ -9,11 +9,52 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function stubLiveFetch(stopsBody: unknown = [], questsBody: unknown = []) {
+function stubLiveFetch(
+  stopsBody: unknown = [],
+  questsBody: unknown = [],
+  questDetailBody: unknown = null,
+) {
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
+    if (/\/api\/v1\/quests\/[^/?]+$/.test(url)) {
+      const detail = questDetailBody ?? {
+        id: "q1",
+        title: "Sunset and suya",
+        category: "date",
+        level: 2,
+        visibility: "public",
+        scheduled_at: null,
+        self_paced: true,
+        budget: "5k_15k",
+        duration_text: "3 hours",
+        cap: 8,
+        player_count: 2,
+        creator: {
+          id: "u1",
+          handle: "demo_chidi",
+          first_name: "Chidi",
+          avatar_emoji: "🐼",
+        },
+        stops: [],
+        my_status: null,
+        based_on: null,
+        description: "Catch the bridge at golden hour, then eat.",
+        players: [],
+        whatsapp_url: null,
+        my_check_ins: [],
+        is_live: true,
+        my_completed: false,
+        is_creator: false,
+        can_edit: false,
+        hidden: false,
+      };
+      return new Response(JSON.stringify(detail), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (url.includes("/api/v1/quests")) {
       return new Response(JSON.stringify(questsBody), {
         status: 200,
@@ -120,12 +161,22 @@ describe("resolveApiClient", () => {
     await expect(client.getQuests()).resolves.toMatchObject([
       { id: "q1", title: "Sunset and suya", creator: { name: "Chidi" } },
     ]);
+    await expect(client.getQuest("q1")).resolves.toMatchObject({
+      id: "q1",
+      description: "Catch the bridge at golden hour, then eat.",
+      players: [],
+      whatsappUrl: null,
+    });
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
 
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
       expect.objectContaining({ credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(

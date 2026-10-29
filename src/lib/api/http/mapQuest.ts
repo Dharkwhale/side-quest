@@ -1,10 +1,13 @@
-// Map live Discover list payloads onto QuestListItem.
+// Map live Discover / detail payloads onto QuestListItem / QuestDetail.
 
 import type { Category } from "@/lib/tokens";
 import { CATEGORIES, areaId } from "@/lib/tokens";
 import type {
+  MyCheckIn,
   MyQuestStatus,
+  PublicPlayer,
   QuestBudget,
+  QuestDetail,
   QuestListItem,
   QuestStopView,
   QuestVisibility,
@@ -40,7 +43,7 @@ export interface ApiQuestListItem {
   self_paced: boolean;
   budget: string;
   budget_label?: string;
-  duration_text: string;
+  duration_text: string | null;
   cap: number | null;
   player_count: number;
   creator: ApiQuestListCreator;
@@ -48,6 +51,49 @@ export interface ApiQuestListItem {
   areas?: string[];
   my_status: "joined" | "waitlist" | "left" | null;
   based_on: { id: string; title?: string } | string | null;
+}
+
+/** Richer stop on GET /api/v1/quests/:id. */
+export interface ApiQuestDetailStop extends ApiQuestListStop {
+  position: number;
+  est_time_text: string | null;
+  tip: string | null;
+  lat: number;
+  lng: number;
+  directions_url?: string | null;
+  is_partner: boolean;
+  partner_perk: string | null;
+  closed?: boolean;
+}
+
+export interface ApiQuestDetailPlayer {
+  id: string;
+  handle: string;
+  first_name: string;
+  avatar_emoji: string;
+}
+
+export interface ApiQuestDetailCheckIn {
+  stop_id?: string;
+  stopId?: string;
+  verified: boolean;
+}
+
+/** Wire shape from GET /api/v1/quests/:id. */
+export interface ApiQuestDetail extends ApiQuestListItem {
+  description: string;
+  stops: ApiQuestDetailStop[];
+  players: ApiQuestDetailPlayer[];
+  waitlist_count?: number;
+  whatsapp_url: string | null;
+  my_check_ins: ApiQuestDetailCheckIn[];
+  is_live: boolean;
+  check_in_opens_on?: string | null;
+  has_ended?: boolean;
+  my_completed: boolean;
+  is_creator: boolean;
+  can_edit: boolean;
+  hidden: boolean;
 }
 
 const CATEGORY_ALIASES: Record<string, Category> = {
@@ -121,10 +167,61 @@ function mapListStop(stop: ApiQuestListStop, position: number): QuestStopView {
   };
 }
 
+function mapDetailStop(stop: ApiQuestDetailStop): QuestStopView {
+  const category = asCategory(stop.category);
+  const tip = stop.tip ?? "";
+  const view: StopView = {
+    id: stop.id,
+    name: stop.name,
+    areaId: areaId(stop.area),
+    category,
+    icon: stop.icon,
+    tip,
+    lat: stop.lat,
+    lng: stop.lng,
+    status: stop.closed ? "archived" : "live",
+    discoveredBy: null,
+    isPartner: stop.is_partner,
+    partnerPerk: stop.partner_perk,
+    createdAt: "",
+    areaName: stop.area,
+    regionId: regionIdFromName(stop.region),
+    discoveredByHandle: null,
+  };
+  return {
+    position: stop.position,
+    estTimeText: stop.est_time_text ?? "",
+    tip,
+    stop: view,
+  };
+}
+
+function mapMyCheckIns(rows: ApiQuestDetailCheckIn[] | undefined): MyCheckIn[] {
+  return (rows ?? [])
+    .map((row) => {
+      const stopId = row.stop_id ?? row.stopId;
+      if (!stopId) return null;
+      return { stopId, verified: Boolean(row.verified) };
+    })
+    .filter((row): row is MyCheckIn => row !== null);
+}
+
+function mapPlayers(rows: ApiQuestDetailPlayer[] | undefined): PublicPlayer[] {
+  return (rows ?? []).map((p) => ({
+    firstName: p.first_name,
+    avatarEmoji: p.avatar_emoji,
+  }));
+}
+
+function computeIsLive(quest: Pick<ApiQuestListItem, "scheduled_at" | "self_paced">): boolean {
+  const scheduledAt = quest.scheduled_at;
+  const selfPaced = quest.self_paced || scheduledAt === null;
+  return selfPaced || (scheduledAt !== null && isTodayLocal(scheduledAt));
+}
+
 /** Map one GET /api/v1/quests row onto the Discover card shape. */
 export function mapApiQuestListItem(quest: ApiQuestListItem): QuestListItem {
   const scheduledAt = quest.scheduled_at;
-  const selfPaced = quest.self_paced || scheduledAt === null;
   return {
     id: quest.id,
     title: quest.title,
@@ -134,7 +231,7 @@ export function mapApiQuestListItem(quest: ApiQuestListItem): QuestListItem {
     scheduledAt,
     cap: quest.cap,
     budget: asBudget(quest.budget),
-    durationText: quest.duration_text,
+    durationText: quest.duration_text ?? "",
     visibility: asVisibility(quest.visibility),
     basedOnQuestId: basedOnQuestId(quest.based_on),
     hidden: false,
@@ -148,9 +245,28 @@ export function mapApiQuestListItem(quest: ApiQuestListItem): QuestListItem {
     playerCount: quest.player_count,
     myStatus: asMyStatus(quest.my_status),
     myCheckIns: [],
-    isLive: selfPaced || (scheduledAt !== null && isTodayLocal(scheduledAt)),
+    isLive: computeIsLive(quest),
     isCreator: false,
     canEdit: false,
     myCompletedAt: null,
+  };
+}
+
+/** Map GET /api/v1/quests/:id onto QuestDetail. */
+export function mapApiQuestDetail(quest: ApiQuestDetail): QuestDetail {
+  const listBase = mapApiQuestListItem(quest);
+  return {
+    ...listBase,
+    description: quest.description ?? "",
+    hidden: Boolean(quest.hidden),
+    stops: (quest.stops ?? []).map(mapDetailStop),
+    myCheckIns: mapMyCheckIns(quest.my_check_ins),
+    isLive: typeof quest.is_live === "boolean" ? quest.is_live : listBase.isLive,
+    isCreator: Boolean(quest.is_creator),
+    canEdit: Boolean(quest.can_edit),
+    // API only sends my_completed boolean today — no completed_at timestamp yet.
+    myCompletedAt: null,
+    players: mapPlayers(quest.players),
+    whatsappUrl: quest.whatsapp_url,
   };
 }

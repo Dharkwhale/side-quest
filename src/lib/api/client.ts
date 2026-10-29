@@ -3,7 +3,7 @@
 
 import { createMockAdapter, normalizeName } from "./mock/adapter";
 import { hasLiveApiBase } from "./http/request";
-import { fetchQuests } from "./http/quests";
+import { fetchQuest, fetchQuests } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
 import {
   ApiError,
@@ -86,8 +86,8 @@ let client: ApiClient | undefined;
 let warnedUnset = false;
 
 /**
- * Live Discover + stops/regions when NEXT_PUBLIC_API_BASE_URL is set.
- * Quest detail / create / join / me / admin stay on mock until wired.
+ * Live Discover + quest detail + stops/regions when API_BASE is set.
+ * Create / join / me / admin stay on mock until wired.
  * Suggest duplicates check the live map, not the mock seed.
  */
 function createHybridAdapter(): ApiClient {
@@ -95,6 +95,7 @@ function createHybridAdapter(): ApiClient {
   return {
     ...mock,
     getQuests: (filter) => fetchQuests(filter),
+    getQuest: (id) => fetchQuest(id),
     getRegions: () => fetchRegions(),
     getStops: () => fetchStops(),
     getStop: (id) => fetchStop(id),

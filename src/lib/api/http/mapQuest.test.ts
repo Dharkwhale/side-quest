@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { asCategory, mapApiQuestListItem, type ApiQuestListItem } from "./mapQuest";
+import {
+  asCategory,
+  mapApiQuestDetail,
+  mapApiQuestListItem,
+  type ApiQuestDetail,
+  type ApiQuestListItem,
+} from "./mapQuest";
 
 const sample: ApiQuestListItem = {
   id: "deac056c-d9b9-4311-82c3-780143b91c6b",
@@ -92,5 +98,97 @@ describe("mapApiQuestListItem", () => {
         self_paced: true,
       }).isLive,
     ).toBe(true);
+  });
+});
+
+describe("mapApiQuestDetail", () => {
+  const detailSample: ApiQuestDetail = {
+    ...sample,
+    description: "Catch the bridge at golden hour, then eat.",
+    stops: [
+      {
+        position: 1,
+        est_time_text: null,
+        id: "e89b82fc-96a2-4af3-992d-659e09789a7d",
+        name: "Lekki-Ikoyi Link Bridge",
+        icon: "🌉",
+        category: "photography",
+        tip: "Best at sunset; people jog it in the morning.",
+        area: "Ikoyi",
+        region: "Ikoyi, VI and the harbour",
+        lat: 6.445,
+        lng: 3.437,
+        is_partner: false,
+        partner_perk: null,
+        closed: false,
+      },
+      {
+        position: 2,
+        est_time_text: "45 min",
+        id: "6039e1d6-3e98-466e-b974-b917d7dd82c9",
+        name: "Obalende Suya Spot",
+        icon: "🍢",
+        category: "food",
+        tip: "Ask for extra yaji on the side.",
+        area: "Ikoyi",
+        region: "Ikoyi, VI and the harbour",
+        lat: 6.451,
+        lng: 3.408,
+        is_partner: true,
+        partner_perk: "Free drink",
+        closed: false,
+      },
+    ],
+    players: [
+      {
+        id: "c187065a-4324-45fe-ad2b-a3e49204d2f3",
+        handle: "demo_chidi",
+        first_name: "Chidi",
+        avatar_emoji: "🐼",
+      },
+      {
+        id: "12a4fd69-295a-43b2-add8-916e740739ca",
+        handle: "demo_seyi",
+        first_name: "Seyi",
+        avatar_emoji: "🐢",
+      },
+    ],
+    whatsapp_url: null,
+    my_check_ins: [{ stop_id: "e89b82fc-96a2-4af3-992d-659e09789a7d", verified: true }],
+    is_live: false,
+    my_completed: false,
+    is_creator: false,
+    can_edit: false,
+    hidden: false,
+  };
+
+  it("maps detail fields the quest page needs", () => {
+    const view = mapApiQuestDetail(detailSample);
+    expect(view.description).toBe("Catch the bridge at golden hour, then eat.");
+    expect(view.players).toEqual([
+      { firstName: "Chidi", avatarEmoji: "🐼" },
+      { firstName: "Seyi", avatarEmoji: "🐢" },
+    ]);
+    expect(view.whatsappUrl).toBeNull();
+    expect(view.isLive).toBe(false);
+    expect(view.myCheckIns).toEqual([
+      { stopId: "e89b82fc-96a2-4af3-992d-659e09789a7d", verified: true },
+    ]);
+    expect(view.stops[0]).toMatchObject({
+      position: 1,
+      estTimeText: "",
+      tip: "Best at sunset; people jog it in the morning.",
+      stop: {
+        lat: 6.445,
+        lng: 3.437,
+        category: "photo",
+        isPartner: false,
+      },
+    });
+    expect(view.stops[1]).toMatchObject({
+      position: 2,
+      estTimeText: "45 min",
+      stop: { isPartner: true, partnerPerk: "Free drink" },
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchQuests } from "./quests";
+import { fetchQuest, fetchQuests } from "./quests";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -85,5 +85,77 @@ describe("fetchQuests", () => {
       "https://api.example.com/api/v1/quests?category=photography",
       expect.objectContaining({ credentials: "include" }),
     );
+  });
+});
+
+describe("fetchQuest", () => {
+  it("GETs /api/v1/quests/:id and maps detail", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "q1",
+          title: "Sunset and suya",
+          category: "date",
+          level: 2,
+          visibility: "public",
+          scheduled_at: null,
+          self_paced: true,
+          budget: "5k_15k",
+          duration_text: "3 hours",
+          cap: 8,
+          player_count: 1,
+          creator: {
+            id: "u1",
+            handle: "demo_chidi",
+            first_name: "Chidi",
+            avatar_emoji: "🐼",
+          },
+          stops: [],
+          my_status: null,
+          based_on: null,
+          description: "Catch the bridge at golden hour, then eat.",
+          players: [
+            {
+              id: "u1",
+              handle: "demo_chidi",
+              first_name: "Chidi",
+              avatar_emoji: "🐼",
+            },
+          ],
+          whatsapp_url: null,
+          my_check_ins: [],
+          is_live: true,
+          my_completed: false,
+          is_creator: false,
+          can_edit: false,
+          hidden: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const quest = await fetchQuest("q1");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(quest).toMatchObject({
+      id: "q1",
+      description: "Catch the bridge at golden hour, then eat.",
+      players: [{ firstName: "Chidi", avatarEmoji: "🐼" }],
+      isLive: true,
+    });
+  });
+
+  it("surfaces NOT_FOUND from the API", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "NOT_FOUND", message: "Quest not found" } }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    await expect(fetchQuest("11111111-1111-4111-8111-111111111111")).rejects.toMatchObject({
+      name: "ApiError",
+      code: "NOT_FOUND",
+    });
   });
 });
