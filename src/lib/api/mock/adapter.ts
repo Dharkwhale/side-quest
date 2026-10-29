@@ -56,6 +56,11 @@ const MOCK_DISTANCE_M = 42;
 export interface MockAdapterOptions {
   /** Simulated network latency in ms; 0 skips the timer. */
   latency?: () => number;
+  /**
+   * Skip "already on the map" against mock stops. Hybrid uses this and
+   * checks live GET /stops instead so suggest matches the empty live map.
+   */
+  skipMapDuplicateCheck?: boolean;
 }
 
 const defaultLatency = () => 200 + Math.random() * 200;
@@ -397,6 +402,7 @@ function lookalikeStop(db: MockDb, name: string): Stop | undefined {
 
 export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
   const latency = options.latency ?? defaultLatency;
+  const skipMapDuplicateCheck = options.skipMapDuplicateCheck ?? false;
   const me = CURRENT_USER_ID;
 
   /** Waits like a network call, then runs the handler. Errors reject. */
@@ -592,6 +598,22 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         };
       }),
 
+    getRegions: () =>
+      read((db) =>
+        [...db.regions]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((region) => ({
+            id: region.id,
+            name: region.name,
+            icon: region.icon,
+            sortOrder: region.sortOrder,
+            areas: db.areas
+              .filter((a) => a.regionId === region.id)
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((a) => ({ id: a.id, name: a.name })),
+          })),
+      ),
+
     getStops: () =>
       read((db) => db.stops.filter((s) => s.status === "live").map((s) => stopView(db, s))),
 
@@ -617,11 +639,13 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         const input = parse(createSuggestionSchema, rawInput);
         areaExists(db, input.areaId);
         const name = normalizeName(input.name);
-        const stop = db.stops.find(
-          (s) => s.status === "live" && normalizeName(s.name) === name,
-        );
-        // The messages are the copy the Suggest form shows under the name.
-        if (stop) throw new ApiError("DUPLICATE", `${stop.name} is already on the map`);
+        if (!skipMapDuplicateCheck) {
+          const stop = db.stops.find(
+            (s) => s.status === "live" && normalizeName(s.name) === name,
+          );
+          // The messages are the copy the Suggest form shows under the name.
+          if (stop) throw new ApiError("DUPLICATE", `${stop.name} is already on the map`);
+        }
         const pending = db.suggestions.filter((s) => s.status === "pending");
         const suggested = pending.find((s) => normalizeName(s.name) === name);
         if (suggested) {

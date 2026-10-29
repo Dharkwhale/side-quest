@@ -10,6 +10,7 @@ export const queryKeys = {
     list: (filter: QuestsFilter = {}) => ["quests", "list", filter] as const,
     detail: (id: string) => ["quests", "detail", id] as const,
   },
+  regions: ["regions"] as const,
   stops: {
     all: ["stops"] as const,
     list: () => ["stops", "list"] as const,

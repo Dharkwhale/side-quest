@@ -5,8 +5,8 @@ import { CandyButton } from "@/components/candy/CandyButton";
 import { WorldMap } from "@/components/candy/WorldMap";
 import { SUGGESTION_QP } from "@/lib/api/schemas";
 import { useMe } from "@/lib/queries/me";
-import { useStops } from "@/lib/queries/stops";
-import { APP_NAME, REGIONS } from "@/lib/tokens";
+import { useRegions, useStops } from "@/lib/queries/stops";
+import { APP_NAME } from "@/lib/tokens";
 import { MySuggestions } from "./MySuggestions";
 import { PlaceSheet } from "./PlaceSheet";
 import { SuggestSheet } from "./SuggestSheet";
@@ -19,6 +19,7 @@ const NOTICE =
 /** The Quest map tab: every live stop, your suggestions, and Suggest a stop. */
 export function QuestMapScreen() {
   const stops = useStops();
+  const regions = useRegions();
   const me = useMe();
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const viewerHandle = me.data?.user.handle;
@@ -30,6 +31,12 @@ export function QuestMapScreen() {
     : 0;
   const openStop =
     sheet?.kind === "stop" ? stops.data?.find((s) => s.id === sheet.id) : undefined;
+  const worldRegions = (regions.data ?? []).map((region) => ({
+    id: region.id,
+    name: region.name,
+    icon: region.icon,
+    areas: region.areas.map((a) => a.name),
+  }));
 
   return (
     <>
@@ -93,7 +100,7 @@ export function QuestMapScreen() {
       ) : (
         <WorldMap
           stops={stops.data}
-          regions={REGIONS}
+          regions={worldRegions}
           viewerHandle={viewerHandle}
           onStopClick={(stop) => setSheet({ kind: "stop", id: stop.id })}
         />

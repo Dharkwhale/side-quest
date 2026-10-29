@@ -1,28 +1,32 @@
 // The one API surface screens use, through the hooks in src/lib/queries.
 // Each method maps to a row of the PRD "API surface" table.
 
-import { createMockAdapter } from "./mock/adapter";
-import type {
-  AdminCheckInView,
-  AdminQuestView,
-  AdminSuggestionView,
-  ApproveSuggestionInput,
-  CheckInInput,
-  CheckInResult,
-  CreateQuestInput,
-  CreateSuggestionInput,
-  JoinQuestInput,
-  MeResponse,
-  QuestDetail,
-  QuestListItem,
-  QuestsFilter,
-  RejectReason,
-  Stop,
-  StopDetail,
-  StopSuggestion,
-  StopView,
-  UpdateQuestInput,
-  UpsertStopInput,
+import { createMockAdapter, normalizeName } from "./mock/adapter";
+import { hasLiveApiBase } from "./http/request";
+import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
+import {
+  ApiError,
+  type AdminCheckInView,
+  type AdminQuestView,
+  type AdminSuggestionView,
+  type ApproveSuggestionInput,
+  type CheckInInput,
+  type CheckInResult,
+  type CreateQuestInput,
+  type CreateSuggestionInput,
+  type JoinQuestInput,
+  type MeResponse,
+  type QuestDetail,
+  type QuestListItem,
+  type QuestsFilter,
+  type RegionGroup,
+  type RejectReason,
+  type Stop,
+  type StopDetail,
+  type StopSuggestion,
+  type StopView,
+  type UpdateQuestInput,
+  type UpsertStopInput,
 } from "./types";
 
 export interface ApiClient {
@@ -43,6 +47,8 @@ export interface ApiClient {
   /** POST /api/quests/:id/check-ins */
   checkIn(questId: string, input: CheckInInput): Promise<CheckInResult>;
 
+  /** GET /api/v1/regions — regions with areas. */
+  getRegions(): Promise<RegionGroup[]>;
   /** GET /api/stops — live stops only. */
   getStops(): Promise<StopView[]>;
   /** GET /api/stops/:id */
@@ -78,6 +84,30 @@ export type ApiMode = "mock" | "http";
 let client: ApiClient | undefined;
 let warnedUnset = false;
 
+/**
+ * Mock quests/suggestions/admin; live stops + regions when
+ * NEXT_PUBLIC_API_BASE_URL is set (same hybrid pattern as Auth).
+ * Suggest duplicates check the live map, not the mock seed.
+ */
+function createHybridAdapter(): ApiClient {
+  const mock = createMockAdapter({ skipMapDuplicateCheck: true });
+  return {
+    ...mock,
+    getRegions: () => fetchRegions(),
+    getStops: () => fetchStops(),
+    getStop: (id) => fetchStop(id),
+    createSuggestion: async (input: CreateSuggestionInput) => {
+      const live = await fetchStops();
+      const name = normalizeName(input.name);
+      const stop = live.find((s) => normalizeName(s.name) === name);
+      if (stop) {
+        throw new ApiError("DUPLICATE", `${stop.name} is already on the map`);
+      }
+      return mock.createSuggestion(input);
+    },
+  };
+}
+
 /** Picks the adapter from NEXT_PUBLIC_API_MODE ("mock" when unset). */
 export function resolveApiClient(mode: string | undefined): ApiClient {
   if (mode === "http") throw new Error("http adapter not built yet");
@@ -88,6 +118,7 @@ export function resolveApiClient(mode: string | undefined): ApiClient {
     warnedUnset = true;
     console.warn('NEXT_PUBLIC_API_MODE is not set; using the "mock" API adapter.');
   }
+  if (hasLiveApiBase()) return createHybridAdapter();
   return createMockAdapter();
 }
 
