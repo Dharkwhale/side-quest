@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchQuest, fetchQuests, joinQuest, leaveQuest } from "./quests";
+import {
+  checkIn,
+  fetchQuest,
+  fetchQuests,
+  joinQuest,
+  leaveQuest,
+  mapApiCheckInResult,
+} from "./quests";
 
 const detailBody = {
   id: "q1",
@@ -265,5 +272,87 @@ describe("joinQuest / leaveQuest", () => {
       expect.objectContaining({ method: "POST" }),
     );
     expect(quest.myStatus).toBe("none");
+  });
+});
+
+describe("mapApiCheckInResult", () => {
+  it("maps a verified GPS check-in and sums completion XP", () => {
+    expect(
+      mapApiCheckInResult({
+        checked_in: true,
+        verified: true,
+        distance_m: 8,
+        accuracy_m: 12,
+        failure: null,
+        xp_awarded: 20,
+        quest_completed: true,
+        completion_xp_awarded: 200,
+      }),
+    ).toEqual({
+      verified: true,
+      distanceM: 8,
+      xpAwarded: 220,
+      questCompleted: true,
+    });
+  });
+
+  it("throws when the API did not record a check-in (too far)", () => {
+    expect(() =>
+      mapApiCheckInResult({
+        checked_in: false,
+        verified: false,
+        distance_m: 14872,
+        accuracy_m: 20,
+        failure: "too_far",
+        xp_awarded: 0,
+        quest_completed: false,
+        completion_xp_awarded: 0,
+      }),
+    ).toThrow(/too far/i);
+  });
+});
+
+describe("checkIn", () => {
+  it("POSTs snake_case body and maps the result", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          checked_in: true,
+          verified: false,
+          distance_m: null,
+          accuracy_m: null,
+          failure: null,
+          xp_awarded: 0,
+          quest_completed: false,
+          completion_xp_awarded: 0,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const result = await checkIn("q1", {
+      stopId: "stop-1",
+      lat: null,
+      lng: null,
+      accuracy: null,
+      unverified: true,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1/check-ins",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toEqual({
+      stop_id: "stop-1",
+      lat: null,
+      lng: null,
+      accuracy: null,
+      unverified: true,
+    });
+    expect(result).toEqual({
+      verified: false,
+      distanceM: null,
+      xpAwarded: 0,
+      questCompleted: false,
+    });
   });
 });

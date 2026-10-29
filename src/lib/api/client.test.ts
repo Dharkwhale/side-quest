@@ -33,6 +33,21 @@ function stubLiveFetch(
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (/\/api\/v1\/quests\/[^/?]+\/check-ins$/.test(url)) {
+      return new Response(
+        JSON.stringify({
+          checked_in: true,
+          verified: true,
+          distance_m: 12,
+          accuracy_m: 10,
+          failure: null,
+          xp_awarded: 20,
+          quest_completed: false,
+          completion_xp_awarded: 0,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     if (/\/api\/v1\/quests\/[^/?]+$/.test(url)) {
       const detail = questDetailBody ?? {
         id: "q1",
@@ -213,6 +228,9 @@ describe("resolveApiClient", () => {
       myStatus: "none",
       whatsappUrl: null,
     });
+    await expect(
+      client.checkIn("q1", { stopId: "s1", lat: 6.5, lng: 3.3, accuracy: 10 }),
+    ).resolves.toMatchObject({ verified: true, xpAwarded: 20, distanceM: 12 });
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
@@ -231,6 +249,10 @@ describe("resolveApiClient", () => {
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests/q1/leave",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1/check-ins",
       expect.objectContaining({ method: "POST", credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
