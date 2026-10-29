@@ -16,8 +16,23 @@ function stubLiveFetch(
 ) {
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
+  let joined = false;
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
+    if (/\/api\/v1\/quests\/[^/?]+\/join$/.test(url)) {
+      joined = true;
+      return new Response(JSON.stringify({ status: "joined", player_count: 3, cap: 8 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (/\/api\/v1\/quests\/[^/?]+\/leave$/.test(url)) {
+      joined = false;
+      return new Response(JSON.stringify({ status: "left", player_count: 2 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (/\/api\/v1\/quests\/[^/?]+$/.test(url)) {
       const detail = questDetailBody ?? {
         id: "q1",
@@ -30,7 +45,7 @@ function stubLiveFetch(
         budget: "5k_15k",
         duration_text: "3 hours",
         cap: 8,
-        player_count: 2,
+        player_count: joined ? 3 : 2,
         creator: {
           id: "u1",
           handle: "demo_chidi",
@@ -38,11 +53,11 @@ function stubLiveFetch(
           avatar_emoji: "🐼",
         },
         stops: [],
-        my_status: null,
+        my_status: joined ? "joined" : null,
         based_on: null,
         description: "Catch the bridge at golden hour, then eat.",
         players: [],
-        whatsapp_url: null,
+        whatsapp_url: joined ? "https://chat.whatsapp.com/demo" : null,
         my_check_ins: [],
         is_live: true,
         my_completed: false,
@@ -188,6 +203,16 @@ describe("resolveApiClient", () => {
     await expect(client.getMe()).resolves.toMatchObject({
       user: { handle: "me", xpTotal: 40, qpTotal: 5, avatarEmoji: "🦊" },
     });
+    await expect(client.joinQuest("q1")).resolves.toMatchObject({
+      id: "q1",
+      myStatus: "joined",
+      whatsappUrl: "https://chat.whatsapp.com/demo",
+    });
+    await expect(client.leaveQuest("q1")).resolves.toMatchObject({
+      id: "q1",
+      myStatus: "none",
+      whatsappUrl: null,
+    });
     await expect(client.getRegions()).resolves.toEqual([]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
@@ -199,6 +224,14 @@ describe("resolveApiClient", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/quests/q1",
       expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1/join",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/quests/q1/leave",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/me",

@@ -1,5 +1,10 @@
 import type { Category } from "@/lib/tokens";
-import type { QuestDetail, QuestListItem, QuestsFilter } from "@/lib/api/types";
+import type {
+  JoinQuestInput,
+  QuestDetail,
+  QuestListItem,
+  QuestsFilter,
+} from "@/lib/api/types";
 import { liveRequest } from "./request";
 import {
   mapApiQuestDetail,
@@ -31,4 +36,29 @@ export async function fetchQuest(id: string): Promise<QuestDetail> {
   const res = await liveRequest(`/api/v1/quests/${encodeURIComponent(id)}`);
   const body = (await res.json()) as ApiQuestDetail;
   return mapApiQuestDetail(body);
+}
+
+/**
+ * POST /api/v1/quests/:id/join — API returns a slim { status, player_count }.
+ * Refetch detail so the UI gets myStatus, players, WhatsApp, etc.
+ */
+export async function joinQuest(
+  id: string,
+  input: JoinQuestInput = {},
+): Promise<QuestDetail> {
+  const body = input.waitlist ? { waitlist: true } : {};
+  await liveRequest(`/api/v1/quests/${encodeURIComponent(id)}/join`, {
+    method: "POST",
+    json: body,
+  });
+  return fetchQuest(id);
+}
+
+/** POST /api/v1/quests/:id/leave — slim response; refetch detail afterwards. */
+export async function leaveQuest(id: string): Promise<QuestDetail> {
+  await liveRequest(`/api/v1/quests/${encodeURIComponent(id)}/leave`, {
+    method: "POST",
+    json: {},
+  });
+  return fetchQuest(id);
 }

@@ -1,5 +1,37 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchQuest, fetchQuests } from "./quests";
+import { fetchQuest, fetchQuests, joinQuest, leaveQuest } from "./quests";
+
+const detailBody = {
+  id: "q1",
+  title: "Sunset and suya",
+  category: "date",
+  level: 2,
+  visibility: "public",
+  scheduled_at: null,
+  self_paced: true,
+  budget: "5k_15k",
+  duration_text: "3 hours",
+  cap: 8,
+  player_count: 2,
+  creator: {
+    id: "u1",
+    handle: "demo_chidi",
+    first_name: "Chidi",
+    avatar_emoji: "🐼",
+  },
+  stops: [],
+  my_status: "joined" as const,
+  based_on: null,
+  description: "Catch the bridge.",
+  players: [],
+  whatsapp_url: "https://chat.whatsapp.com/demo",
+  my_check_ins: [],
+  is_live: true,
+  my_completed: false,
+  is_creator: false,
+  can_edit: false,
+  hidden: false,
+};
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -157,5 +189,81 @@ describe("fetchQuest", () => {
       name: "ApiError",
       code: "NOT_FOUND",
     });
+  });
+});
+
+describe("joinQuest / leaveQuest", () => {
+  it("POSTs join then refetches detail", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "joined", player_count: 2, cap: 8 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(detailBody), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    const quest = await joinQuest("q1");
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://api.example.com/api/v1/quests/q1/join",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.example.com/api/v1/quests/q1",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(quest.myStatus).toBe("joined");
+    expect(quest.whatsappUrl).toBe("https://chat.whatsapp.com/demo");
+  });
+
+  it("sends waitlist: true when joining the waitlist", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "waitlist", player_count: 8, cap: 8 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ...detailBody, my_status: "waitlist", whatsapp_url: null }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    await joinQuest("q1", { waitlist: true });
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit & { body?: string };
+    expect(JSON.parse(String(init.body))).toEqual({ waitlist: true });
+  });
+
+  it("POSTs leave then refetches detail", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "left", player_count: 1 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ...detailBody, my_status: null, whatsapp_url: null, player_count: 1 }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    const quest = await leaveQuest("q1");
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://api.example.com/api/v1/quests/q1/leave",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(quest.myStatus).toBe("none");
   });
 });
