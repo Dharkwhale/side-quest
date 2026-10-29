@@ -53,7 +53,12 @@ export interface RegionGroup {
   name: string;
   icon: string;
   sortOrder: number;
-  areas: { id: string; name: string }[];
+  areas: {
+    id: string;
+    name: string;
+    /** Live API numeric area id; needed for POST /suggestions. */
+    apiId?: number;
+  }[];
 }
 
 export type StopStatus = "live" | "archived";

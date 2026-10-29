@@ -127,11 +127,51 @@ function stubLiveFetch(
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.endsWith("/api/v1/suggestions") && method === "POST") {
+      const payload = JSON.parse(String(init?.body ?? "{}")) as {
+        name?: string;
+        area_id?: number;
+        category?: string;
+        reason?: string;
+        has_visited?: boolean;
+      };
+      const areaName =
+        payload.area_id === 2 ? "Ikeja" : payload.area_id === 1 ? "Yaba" : "Unknown";
+      return new Response(
+        JSON.stringify({
+          id: "sug-1",
+          name: payload.name ?? "Suggested",
+          area: areaName,
+          category: payload.category ?? "food",
+          reason: payload.reason ?? "",
+          has_visited: payload.has_visited ?? false,
+          status: "pending",
+          reject_reason: null,
+          stop_id: null,
+          qp_awarded: 0,
+          created_at: "2026-10-29T00:00:00.000Z",
+          reviewed_at: null,
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } },
+      );
+    }
     if (url.endsWith("/api/v1/regions")) {
-      return new Response(JSON.stringify([]), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify([
+          {
+            id: 1,
+            name: "Mainland",
+            icon: "🏙️",
+            sort_order: 1,
+            city: "Lagos",
+            areas: [
+              { id: 1, name: "Yaba" },
+              { id: 2, name: "Ikeja" },
+            ],
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
     }
     if (url.endsWith("/api/v1/stops")) {
       return new Response(JSON.stringify(stopsBody), {
@@ -272,7 +312,23 @@ describe("resolveApiClient", () => {
       client.updateQuest("q1", { title: "Sunset and suya" }),
     ).resolves.toMatchObject({ id: "q1", title: "Sunset and suya" });
     await expect(client.deleteQuest("q1")).resolves.toBeUndefined();
-    await expect(client.getRegions()).resolves.toEqual([]);
+    await expect(
+      client.createSuggestion({
+        name: "My cousin's kitchen",
+        areaId: "ikeja",
+        category: "food",
+        reason: "Best jollof.",
+        hasVisited: true,
+      }),
+    ).resolves.toMatchObject({
+      id: "sug-1",
+      name: "My cousin's kitchen",
+      areaId: "ikeja",
+      status: "pending",
+    });
+    await expect(client.getRegions()).resolves.toMatchObject([
+      { id: "main", areas: [{ id: "yaba", apiId: 1 }, { id: "ikeja", apiId: 2 }] },
+    ]);
     await expect(client.getStops()).resolves.toEqual([]);
     await expect(client.getStop("s1")).resolves.toMatchObject({ id: "s1", regionId: "main" });
 
@@ -313,6 +369,10 @@ describe("resolveApiClient", () => {
       expect.objectContaining({ credentials: "include" }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/v1/suggestions",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.com/api/v1/regions",
       expect.objectContaining({ credentials: "include" }),
     );
@@ -326,13 +386,27 @@ describe("resolveApiClient", () => {
     );
   });
 
-  it("hybrid suggest allows mock-seed names when the live map is empty", async () => {
+  it("hybrid suggest posts to the live API with a numeric area_id", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
-    stubLiveFetch([]);
+    const fetchMock = stubLiveFetch([]);
     const hybrid = resolveApiClient("mock");
     await expect(hybrid.createSuggestion(ikejaSuggestion)).resolves.toMatchObject({
       name: "Ikeja City Mall",
+      areaId: "ikeja",
       status: "pending",
+    });
+    const suggestCall = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith("/api/v1/suggestions") &&
+        String((init as RequestInit | undefined)?.method).toUpperCase() === "POST",
+    );
+    expect(suggestCall).toBeDefined();
+    expect(JSON.parse(String((suggestCall?.[1] as RequestInit).body))).toEqual({
+      name: "Ikeja City Mall",
+      category: "random",
+      area_id: 2,
+      reason: "nice place to be",
+      has_visited: true,
     });
 
     // Pure mock still blocks the seeded stop.
@@ -343,24 +417,38 @@ describe("resolveApiClient", () => {
       /Ikeja City Mall is already on the map/,
     );
   });
-  it("hybrid suggest blocks when the live map already has the name", async () => {
+
+  it("hybrid suggest surfaces a live DUPLICATE error", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
-    stubLiveFetch([
-      {
-        id: "live-ikeja",
-        name: "Ikeja City Mall",
-        icon: "🍦",
-        category: "food",
-        tip: "",
-        lat: 6.6,
-        lng: 3.3,
-        area: { id: 2, name: "Ikeja" },
-        region: { id: 1, name: "Mainland", icon: "🏙️", sort_order: 1 },
-        is_partner: false,
-        partner_perk: null,
-        discovered_by_handle: null,
-      },
-    ]);
+    const fetchMock = stubLiveFetch([]);
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = String(init?.method ?? "GET").toUpperCase();
+      if (url.endsWith("/api/v1/regions")) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 1,
+              name: "Mainland",
+              icon: "🏙️",
+              sort_order: 1,
+              city: "Lagos",
+              areas: [{ id: 2, name: "Ikeja" }],
+            },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/api/v1/suggestions") && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            error: { code: "DUPLICATE", message: "Ikeja City Mall is already on the map" },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
     const client = resolveApiClient("mock");
     await expect(client.createSuggestion(ikejaSuggestion)).rejects.toThrow(
       /Ikeja City Mall is already on the map/,

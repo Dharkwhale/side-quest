@@ -33,8 +33,8 @@ describe("mapApiRegion", () => {
       icon: "🏙️",
       sortOrder: 1,
       areas: [
-        { id: "yaba", name: "Yaba" },
-        { id: "ebute-metta", name: "Ebute Metta" },
+        { id: "yaba", name: "Yaba", apiId: 1 },
+        { id: "ebute-metta", name: "Ebute Metta", apiId: 6 },
       ],
     });
   });

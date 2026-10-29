@@ -3,7 +3,26 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Hybrid live API §6 — suggestions create (on `main`)
+
+**Landed**
+- Live `POST /api/v1/suggestions` via `createSuggestion` in
+  `src/lib/api/http/suggestions.ts`. Hybrid routes create through live;
+  list stays on live `GET /me` (Your suggestions).
+- Live regions keep numeric `apiId` so the form's slug area id can resolve
+  to wire `area_id`. Shared `mapApiSuggestion` for me + create responses.
+- Server owns duplicate / pending-limit errors (no client-side live-stop
+  pre-check).
+
+**Out of scope**
+- Admin queue / approve / reject (§7). Approving still won't put a stop
+  on the live map until then.
+
+**Next**
+- §7 Admin when asked.
+
 ## Hybrid live API §5 — create / edit / delete (on `main`)
+
 
 **Landed**
 - Live `POST/PATCH/DELETE /api/v1/quests` via `toApiCreateQuestBody` /

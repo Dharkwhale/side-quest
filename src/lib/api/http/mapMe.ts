@@ -1,36 +1,13 @@
 // Map GET /api/v1/me onto MeResponse (header XP + My quests + suggestions).
 
-import { areaId } from "@/lib/tokens";
-import type {
-  MeResponse,
-  QuestListItem,
-  RejectReason,
-  Role,
-  StopSuggestion,
-  SuggestionStatus,
-  User,
-} from "@/lib/api/types";
-import { REJECT_REASONS } from "@/lib/api/types";
+import type { MeResponse, QuestListItem, Role, User } from "@/lib/api/types";
 import {
-  asCategory,
   mapApiQuestListItem,
   type ApiQuestListItem,
 } from "./mapQuest";
+import { mapApiSuggestion, type ApiSuggestion } from "./mapSuggestion";
 
-export interface ApiMeSuggestion {
-  id: string;
-  name: string;
-  area: string;
-  category: string;
-  reason: string;
-  has_visited: boolean;
-  status: string;
-  reject_reason: string | null;
-  stop_id: string | null;
-  qp_awarded?: number;
-  created_at?: string;
-  reviewed_at: string | null;
-}
+export type ApiMeSuggestion = ApiSuggestion;
 
 export interface ApiMeQuest extends ApiQuestListItem {
   progress?: { checked_in: number; total: number };
@@ -64,18 +41,6 @@ function asRole(value: string): Role {
   return value === "admin" ? "admin" : "player";
 }
 
-function asSuggestionStatus(value: string): SuggestionStatus {
-  if (value === "approved" || value === "rejected" || value === "pending") return value;
-  return "pending";
-}
-
-function asRejectReason(value: string | null): RejectReason | null {
-  if (!value) return null;
-  return (REJECT_REASONS as readonly string[]).includes(value)
-    ? (value as RejectReason)
-    : null;
-}
-
 function mapUser(body: ApiMeResponse): User {
   return {
     id: body.id,
@@ -88,23 +53,6 @@ function mapUser(body: ApiMeResponse): User {
     qpTotal: body.qp_total,
     level: body.level,
     createdAt: "",
-  };
-}
-
-function mapSuggestion(row: ApiMeSuggestion, userId: string): StopSuggestion {
-  return {
-    id: row.id,
-    userId,
-    name: row.name,
-    areaId: areaId(row.area),
-    category: asCategory(row.category),
-    reason: row.reason,
-    hasVisited: row.has_visited,
-    status: asSuggestionStatus(row.status),
-    rejectReason: asRejectReason(row.reject_reason),
-    stopId: row.stop_id,
-    reviewedBy: null,
-    reviewedAt: row.reviewed_at,
   };
 }
 
@@ -142,6 +90,6 @@ export function mapApiMe(body: ApiMeResponse): MeResponse {
     user,
     createdQuests: created,
     joinedQuests: joined,
-    suggestions: (body.suggestions ?? []).map((s) => mapSuggestion(s, user.id)),
+    suggestions: (body.suggestions ?? []).map((s) => mapApiSuggestion(s, user.id)),
   };
 }

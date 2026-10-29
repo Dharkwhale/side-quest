@@ -1,7 +1,7 @@
 // The one API surface screens use, through the hooks in src/lib/queries.
 // Each method maps to a row of the PRD "API surface" table.
 
-import { createMockAdapter, normalizeName } from "./mock/adapter";
+import { createMockAdapter } from "./mock/adapter";
 import { hasLiveApiBase } from "./http/request";
 import { fetchMe } from "./http/me";
 import {
@@ -15,29 +15,29 @@ import {
   updateQuest as updateQuestLive,
 } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
-import {
-  ApiError,
-  type AdminCheckInView,
-  type AdminQuestView,
-  type AdminSuggestionView,
-  type ApproveSuggestionInput,
-  type CheckInInput,
-  type CheckInResult,
-  type CreateQuestInput,
-  type CreateSuggestionInput,
-  type JoinQuestInput,
-  type MeResponse,
-  type QuestDetail,
-  type QuestListItem,
-  type QuestsFilter,
-  type RegionGroup,
-  type RejectReason,
-  type Stop,
-  type StopDetail,
-  type StopSuggestion,
-  type StopView,
-  type UpdateQuestInput,
-  type UpsertStopInput,
+import { createSuggestion as createSuggestionLive } from "./http/suggestions";
+import type {
+  AdminCheckInView,
+  AdminQuestView,
+  AdminSuggestionView,
+  ApproveSuggestionInput,
+  CheckInInput,
+  CheckInResult,
+  CreateQuestInput,
+  CreateSuggestionInput,
+  JoinQuestInput,
+  MeResponse,
+  QuestDetail,
+  QuestListItem,
+  QuestsFilter,
+  RegionGroup,
+  RejectReason,
+  Stop,
+  StopDetail,
+  StopSuggestion,
+  StopView,
+  UpdateQuestInput,
+  UpsertStopInput,
 } from "./types";
 
 export interface ApiClient {
@@ -96,9 +96,9 @@ let client: ApiClient | undefined;
 let warnedUnset = false;
 
 /**
- * Live quests (list/detail/join/leave/check-in/create/edit/delete), me, and
- * stops/regions when API_BASE is set. Admin stays on mock until wired.
- * Suggest duplicates check the live map, not the mock seed.
+ * Live quests (list/detail/join/leave/check-in/create/edit/delete), me,
+ * suggestions (create), and stops/regions when API_BASE is set.
+ * Admin stays on mock until wired.
  */
 function createHybridAdapter(): ApiClient {
   const mock = createMockAdapter({ skipMapDuplicateCheck: true });
@@ -116,15 +116,7 @@ function createHybridAdapter(): ApiClient {
     getRegions: () => fetchRegions(),
     getStops: () => fetchStops(),
     getStop: (id) => fetchStop(id),
-    createSuggestion: async (input: CreateSuggestionInput) => {
-      const live = await fetchStops();
-      const name = normalizeName(input.name);
-      const stop = live.find((s) => normalizeName(s.name) === name);
-      if (stop) {
-        throw new ApiError("DUPLICATE", `${stop.name} is already on the map`);
-      }
-      return mock.createSuggestion(input);
-    },
+    createSuggestion: (input) => createSuggestionLive(input),
   };
 }
 

@@ -37,7 +37,7 @@ describe("fetchRegions", () => {
       expect.objectContaining({ credentials: "include" }),
     );
     expect(regions[0]?.id).toBe("main");
-    expect(regions[0]?.areas[0]).toEqual({ id: "yaba", name: "Yaba" });
+    expect(regions[0]?.areas[0]).toEqual({ id: "yaba", name: "Yaba", apiId: 1 });
   });
 });
 

@@ -72,6 +72,7 @@ export function mapApiRegion(region: ApiRegion): RegionGroup {
     areas: region.areas.map((area) => ({
       id: areaId(area.name),
       name: area.name,
+      apiId: area.id,
     })),
   };
 }
