@@ -24,7 +24,7 @@ const ERROR_COPY: Record<string, string> = {
 /**
  * Dedicated admin login (email + password, or Google). Same Auth API as
  * players; only users with role=admin may continue into /admin. Everyone
- * else is bounced to Discover.
+ * else is sent to /admin/forbidden.
  */
 export function AdminSignInScreen({ error }: { error?: string | null }) {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function AdminSignInScreen({ error }: { error?: string | null }) {
   // Must not throw during render — a missing API base was crashing player sign-in.
   const googleHref = googleStartUrlOrNull(ADMIN_AFTER_GOOGLE);
 
-  // Already signed in: admins skip the form; players leave the admin area.
+  // Already signed in: admins skip the form; players see the forbidden page.
   useEffect(() => {
     if (checkedSession.current || !isSignedIn(session)) return;
     checkedSession.current = true;
@@ -55,8 +55,7 @@ export function AdminSignInScreen({ error }: { error?: string | null }) {
           router.replace("/admin");
           return;
         }
-        setFormError(NOT_ADMIN_MESSAGE);
-        router.replace("/discover");
+        router.replace("/admin/forbidden");
       } catch {
         // Stay on the form; they can sign in again.
       }
@@ -69,8 +68,7 @@ export function AdminSignInScreen({ error }: { error?: string | null }) {
       await login(values.email, values.password);
       const me = await getApiClient().getMe();
       if (me.user.role !== "admin") {
-        setFormError(NOT_ADMIN_MESSAGE);
-        router.replace("/discover");
+        router.replace("/admin/forbidden");
         return;
       }
       router.replace("/admin");

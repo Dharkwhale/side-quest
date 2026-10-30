@@ -51,7 +51,7 @@ describe("AdminSignInScreen", () => {
     expect(holder.login).toHaveBeenCalledWith("a@b.co", "password1");
   });
 
-  it("bounces a player account to Discover after login", async () => {
+  it("sends a player account to the forbidden page after login", async () => {
     (holder.api.getMe as ReturnType<typeof vi.fn>).mockResolvedValue({
       user: { id: "u1", role: "player", handle: "dev", name: "Dev" },
       createdQuests: [],
@@ -62,8 +62,7 @@ describe("AdminSignInScreen", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "p@b.co" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password1" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in to admin" }));
-    await waitFor(() => expect(holder.replace).toHaveBeenCalledWith("/discover"));
-    expect(screen.getByRole("alert").textContent).toContain(NOT_ADMIN_MESSAGE);
+    await waitFor(() => expect(holder.replace).toHaveBeenCalledWith("/admin/forbidden"));
   });
 
   it("shows the not_admin query error", () => {

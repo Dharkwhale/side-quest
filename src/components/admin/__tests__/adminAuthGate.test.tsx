@@ -59,7 +59,7 @@ describe("AdminAuthGate", () => {
     expect(holder.replace).not.toHaveBeenCalled();
   });
 
-  it("bounces signed-in players to Discover", async () => {
+  it("sends signed-in players to the forbidden page", async () => {
     signInForTests();
     (holder.api.getMe as ReturnType<typeof vi.fn>).mockResolvedValue({
       user: { id: "u1", role: "player", handle: "dev", name: "Dev" },
@@ -68,6 +68,6 @@ describe("AdminAuthGate", () => {
       suggestions: [],
     });
     renderGate();
-    await waitFor(() => expect(holder.replace).toHaveBeenCalledWith("/discover"));
+    await waitFor(() => expect(holder.replace).toHaveBeenCalledWith("/admin/forbidden"));
   });
 });
