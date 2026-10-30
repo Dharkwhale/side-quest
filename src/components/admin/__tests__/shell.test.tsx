@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
@@ -8,10 +8,21 @@ import { setRole } from "@/lib/api/mock/__tests__/helpers";
 import { resetMockDb } from "@/lib/api/mock/db";
 import { AdminShell } from "../AdminShell";
 
-const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient, path: "/admin" }));
+const holder = vi.hoisted(() => ({
+  api: undefined as unknown as ApiClient,
+  path: "/admin",
+  replace: vi.fn() as (href: string) => void,
+  logout: vi.fn(async () => undefined),
+}));
 
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
-vi.mock("next/navigation", () => ({ usePathname: () => holder.path }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => holder.path,
+  useRouter: () => ({ replace: holder.replace, push: vi.fn() }),
+}));
+vi.mock("@/lib/auth/api", () => ({
+  logout: () => holder.logout(),
+}));
 
 function renderShell(ui: ReactNode = <p>Page</p>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -29,6 +40,8 @@ beforeEach(() => {
   setRole("admin");
   holder.api = createMockAdapter({ latency: () => 0 });
   holder.path = "/admin";
+  holder.replace = vi.fn();
+  holder.logout = vi.fn(async () => undefined);
 });
 
 afterEach(cleanup);
@@ -57,6 +70,20 @@ describe("AdminShell", () => {
     holder.path = "/admin/check-ins";
     renderShell();
     expect(screen.getByRole("banner").textContent).toContain("Check-ins");
+  });
+
+  it("signs out from the sidebar and returns to admin sign-in", async () => {
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: "Admin" });
+    fireEvent.click(within(nav).getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(holder.logout).toHaveBeenCalled());
+    expect(holder.replace).toHaveBeenCalledWith("/admin/sign-in");
+  });
+
+  it("offers Sign out in the mobile top bar", () => {
+    renderShell();
+    const bar = screen.getByRole("banner");
+    expect(within(bar).getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
   it("opens the menu drawer, closes it on Esc and returns focus", () => {

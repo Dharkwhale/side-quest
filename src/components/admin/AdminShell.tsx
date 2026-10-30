@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
+import { logout } from "@/lib/auth/api";
 import { useSuggestions } from "@/lib/queries/suggestions";
 import { APP_NAME } from "@/lib/tokens";
 import { ADMIN_LINKS, activeLink } from "./nav";
@@ -11,11 +12,25 @@ import { ADMIN_LINKS, activeLink } from "./nav";
 const LINK =
   "flex min-h-11 items-center justify-between gap-2 rounded-admin-sm px-3 text-base font-semibold text-admin-on-primary/85 hover:bg-admin-hover hover:text-admin-on-primary aria-[current=page]:bg-admin-hover aria-[current=page]:text-admin-on-primary";
 
+const SIGN_OUT_BTN =
+  "flex min-h-11 w-full items-center rounded-admin-sm px-3 text-left text-base font-semibold text-admin-on-primary/85 hover:bg-admin-hover hover:text-admin-on-primary";
+
+/** Clears the session and returns to admin sign-in. */
+function useAdminSignOut(onDone?: () => void) {
+  const router = useRouter();
+  return async () => {
+    onDone?.();
+    await logout();
+    router.replace("/admin/sign-in");
+  };
+}
+
 /** The section links, shared by the desktop sidebar and the mobile drawer. */
 function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const active = activeLink(pathname);
   const { data: pending } = useSuggestions();
+  const signOut = useAdminSignOut(onNavigate);
 
   return (
     <nav aria-label="Admin" className="admin-on-dark flex flex-1 flex-col gap-1">
@@ -39,10 +54,29 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           </li>
         ))}
       </ul>
-      <Link href="/discover" onClick={onNavigate} className={`${LINK} mt-auto`}>
-        ← Back to app
-      </Link>
+      <div className="mt-auto flex flex-col gap-1">
+        <Link href="/discover" onClick={onNavigate} className={LINK}>
+          ← Back to app
+        </Link>
+        <button type="button" onClick={() => void signOut()} className={SIGN_OUT_BTN}>
+          Sign out
+        </button>
+      </div>
     </nav>
+  );
+}
+
+/** Compact Sign out for the mobile top bar (sidebar/drawer also have one). */
+function MobileSignOut() {
+  const signOut = useAdminSignOut();
+  return (
+    <button
+      type="button"
+      onClick={() => void signOut()}
+      className="tap-target rounded-admin-sm px-3 pt-1 pb-0.5 text-sm font-semibold text-admin-on-primary hover:bg-admin-hover"
+    >
+      Sign out
+    </button>
   );
 }
 
@@ -84,7 +118,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <AdminNav />
       </aside>
 
-      <header className="admin-on-dark sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-admin-primary pr-4 pl-1 text-admin-on-primary lg:hidden">
+      <header className="admin-on-dark sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-admin-primary pr-3 pl-1 text-admin-on-primary lg:hidden">
         <button
           type="button"
           aria-expanded={open}
@@ -95,7 +129,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           <span aria-hidden="true">☰</span>
         </button>
-        <p className="text-lg font-bold">{activeLink(pathname).label}</p>
+        <p className="min-w-0 flex-1 truncate text-lg font-bold">{activeLink(pathname).label}</p>
+        <MobileSignOut />
       </header>
 
       {open && (
