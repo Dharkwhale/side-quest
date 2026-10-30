@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import { levelProgress } from "@/lib/levels";
 import { useMe } from "@/lib/queries/me";
@@ -9,9 +8,7 @@ import { AuthHeaderActions } from "./AuthHeaderActions";
 /**
  * Avatar, level, XP bar and QP balance, on every player screen. While /me
  * loads or if it fails, the frame keeps its shape so the page never jumps.
- * Admins also get an Admin link, on its own line because the header row is
- * full at 390 px. The role comes from /me, so it follows the same rule as
- * the API (resolveRole).
+ * No Admin shortcut here — the console is only reachable via /admin/sign-in.
  */
 export function PlayerHeader() {
   const { data } = useMe();
@@ -60,14 +57,6 @@ export function PlayerHeader() {
       </header>
       <div className="mb-1.5 flex flex-wrap items-center justify-end gap-2">
         <AuthHeaderActions />
-        {user?.role === "admin" && (
-          <Link
-            href="/admin"
-            className="tap-target rounded-full bg-white px-3 pt-1 pb-0.5 text-candy-sm font-extrabold text-plum shadow-candy-coins"
-          >
-            🛠 Admin
-          </Link>
-        )}
       </div>
     </>
   );

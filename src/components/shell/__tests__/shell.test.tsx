@@ -39,15 +39,8 @@ describe("PlayerHeader", () => {
     expect(screen.getByText("⭐ 340 QP")).toBeTruthy();
   });
 
-  it("links admins to /admin", async () => {
+  it("never shows an Admin link, even for admins", async () => {
     setRole("admin");
-    renderWithQuery(<PlayerHeader />);
-    const link = await screen.findByRole("link", { name: /Admin/ });
-    expect(link.getAttribute("href")).toBe("/admin");
-  });
-
-  it("never shows players the Admin link", async () => {
-    setRole("player");
     renderWithQuery(<PlayerHeader />);
     await screen.findByText("Explorer, level 3");
     expect(screen.queryByRole("link", { name: /Admin/ })).toBeNull();

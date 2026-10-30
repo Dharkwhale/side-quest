@@ -21,9 +21,11 @@ function subscribeAuthHydration(onStoreChange: () => void) {
 }
 
 /**
- * Client gate for /admin console routes. Sends unsigned users and non-admins
- * to /admin/sign-in. While DEV_TOOLS is on, the mock role cookie still unlocks
- * the shell for local UI work (live admin APIs still need role=admin).
+ * Client gate for /admin console routes. Unsigned visitors go to
+ * /admin/sign-in. Signed-in non-admins are bounced to Discover — there is no
+ * Admin link in the player app. While DEV_TOOLS is on, the mock role cookie
+ * still unlocks the shell for local UI work (live admin APIs still need
+ * role=admin).
  */
 export function AdminAuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -46,7 +48,7 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
       return;
     }
     if (me.isError || (me.isSuccess && !liveAdmin)) {
-      router.replace("/admin/sign-in?error=not_admin");
+      router.replace("/discover");
     }
   }, [hydrated, mockAdmin, signedIn, me.isError, me.isSuccess, liveAdmin, router]);
 
@@ -57,7 +59,7 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
   if (!signedIn) return <GateStatus label="Redirecting to admin sign in" />;
   if (me.isPending) return <GateStatus label="Checking admin access" />;
   if (me.isError || !liveAdmin) {
-    return <GateStatus label="Redirecting to admin sign in" />;
+    return <GateStatus label="Leaving admin" />;
   }
   return <>{children}</>;
 }
