@@ -3,14 +3,13 @@ import { redirect } from "next/navigation";
 import { MOCK_ROLE_COOKIE, resolveRole } from "./role";
 
 /**
- * Second layer of admin protection, for server layouts and pages: anyone who
- * isn't an admin is redirected to Discover before anything renders. Server
- * only (it reads the request cookies).
+ * Legacy server-side admin check (mock role cookie, DEV_TOOLS only).
+ * Console routes use AdminAuthGate + live /me instead — JWT isn't in cookies.
+ * Kept for any remaining server callers; redirects to the admin sign-in page.
  */
 export async function requireAdmin(): Promise<void> {
-  // TODO: replace with the real session role check.
   const store = await cookies();
   if (resolveRole(store.get(MOCK_ROLE_COOKIE)?.value) !== "admin") {
-    redirect("/discover");
+    redirect("/admin/sign-in");
   }
 }

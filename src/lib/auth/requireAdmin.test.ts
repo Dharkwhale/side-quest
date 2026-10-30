@@ -36,17 +36,17 @@ describe("requireAdmin", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("redirects a player to Discover", async () => {
+  it("redirects a player to admin sign-in", async () => {
     cookieValue = "player";
     const requireAdmin = await loadRequireAdmin(true);
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledWith("/discover");
+    expect(redirect).toHaveBeenCalledWith("/admin/sign-in");
   });
 
   it("redirects an admin cookie while dev tools are off", async () => {
     cookieValue = "admin";
     const requireAdmin = await loadRequireAdmin(false);
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledWith("/discover");
+    expect(redirect).toHaveBeenCalledWith("/admin/sign-in");
   });
 });
