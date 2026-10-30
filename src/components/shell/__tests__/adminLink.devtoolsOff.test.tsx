@@ -7,7 +7,7 @@ import { setRole } from "@/lib/api/mock/__tests__/helpers";
 import { resetMockDb } from "@/lib/api/mock/db";
 import { PlayerHeader } from "../PlayerHeader";
 
-// A production build: dev tools off, whatever the env says.
+// Production-shaped build: admin console is only via /admin/sign-in.
 vi.mock("@/lib/devtools", () => ({ devToolsEnabled: false }));
 
 const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient }));
@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PlayerHeader with dev tools off", () => {
-  it("hides the Admin link even with an admin role cookie", async () => {
+  it("never exposes an Admin shortcut in the player chrome", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>

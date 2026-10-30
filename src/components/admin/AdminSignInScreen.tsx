@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { getApiClient } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/types";
 import { googleStartUrlOrNull, login } from "@/lib/auth/api";
+import { isSignedIn, useAuthSession } from "@/lib/auth/session";
 import { signInSchema, type SignInValues } from "@/components/auth/authForms";
 import { APP_NAME } from "@/lib/tokens";
 import { adminButton, adminCard, adminField, adminLabel } from "./ui";
@@ -22,10 +23,13 @@ const ERROR_COPY: Record<string, string> = {
 
 /**
  * Dedicated admin login (email + password, or Google). Same Auth API as
- * players; only users with role=admin may continue into /admin.
+ * players; only users with role=admin may continue into /admin. Everyone
+ * else is bounced to Discover.
  */
 export function AdminSignInScreen({ error }: { error?: string | null }) {
   const router = useRouter();
+  const session = useAuthSession();
+  const checkedSession = useRef(false);
   const [formError, setFormError] = useState<string | null>(
     error && ERROR_COPY[error] ? ERROR_COPY[error] : null,
   );
@@ -40,6 +44,25 @@ export function AdminSignInScreen({ error }: { error?: string | null }) {
   // Must not throw during render — a missing API base was crashing player sign-in.
   const googleHref = googleStartUrlOrNull(ADMIN_AFTER_GOOGLE);
 
+  // Already signed in: admins skip the form; players leave the admin area.
+  useEffect(() => {
+    if (checkedSession.current || !isSignedIn(session)) return;
+    checkedSession.current = true;
+    void (async () => {
+      try {
+        const me = await getApiClient().getMe();
+        if (me.user.role === "admin") {
+          router.replace("/admin");
+          return;
+        }
+        setFormError(NOT_ADMIN_MESSAGE);
+        router.replace("/discover");
+      } catch {
+        // Stay on the form; they can sign in again.
+      }
+    })();
+  }, [session, router]);
+
   async function onSubmit(values: SignInValues) {
     setFormError(null);
     try {
@@ -47,6 +70,7 @@ export function AdminSignInScreen({ error }: { error?: string | null }) {
       const me = await getApiClient().getMe();
       if (me.user.role !== "admin") {
         setFormError(NOT_ADMIN_MESSAGE);
+        router.replace("/discover");
         return;
       }
       router.replace("/admin");
