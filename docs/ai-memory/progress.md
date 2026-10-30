@@ -3,6 +3,20 @@
 Newest first. One entry per milestone: what landed, decisions worth
 remembering, and what's next.
 
+## Admin sign-in (`feat/admin-sign-in`)
+
+**Landed**
+- `/admin/sign-in` — admin-palette email/password login (same Auth API).
+  After login, `/me` must return `role: admin` or the form shows
+  “This account isn’t an admin.”
+- Console under `admin/(console)/` wrapped in `AdminAuthGate` (live role;
+  mock role cookie still unlocks the shell when DEV_TOOLS is on).
+- `proxy.ts` no longer redirects `/admin` via the mock cookie (that blocked
+  real admins on Vercel). JWT role is enforced in the gate + admin API.
+
+**Next**
+- Optional: promote/invite admins in-app; seed your user as `admin` in the DB.
+
 ## Hybrid live API §7 — admin (on `main`)
 
 **Landed**

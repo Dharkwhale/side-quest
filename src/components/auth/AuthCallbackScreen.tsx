@@ -6,6 +6,14 @@ import { verifyMagicLink } from "@/lib/auth/api";
 import { safeReturnTo } from "@/lib/auth/returnTo";
 import { AuthBrand, AuthCard } from "./AuthChrome";
 
+/** Failed Google exchange: keep admins on the admin sign-in page. */
+function googleFailHref(returnTo: string): string {
+  if (returnTo === "/admin" || returnTo.startsWith("/admin/")) {
+    return "/admin/sign-in?error=google";
+  }
+  return "/sign-in?error=google";
+}
+
 /**
  * Google OAuth return: FRONTEND_URL/auth/callback?token=…&redirect=…
  * Exchange the one-time token immediately (this URL is never emailed /
@@ -30,9 +38,11 @@ export function AuthCallbackScreen({
     if (ran.current) return;
     ran.current = true;
 
+    const failHref = googleFailHref(returnTo);
+
     const value = token?.trim();
     if (!value) {
-      router.replace("/sign-in?error=google");
+      router.replace(failHref);
       return;
     }
 
@@ -59,7 +69,7 @@ export function AuthCallbackScreen({
           return;
         }
         sessionStorage.removeItem(storageKey);
-        router.replace("/sign-in?error=google");
+        router.replace(failHref);
       }
     })();
   }, [token, returnTo, router]);

@@ -1,50 +1,24 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { config, proxy } from "./proxy";
 
-async function loadProxy(devToolsEnabled: boolean) {
-  vi.resetModules();
-  vi.doMock("@/lib/devtools", () => ({ devToolsEnabled }));
-  return (await import("./proxy")).proxy;
+function request(path = "/admin/stops") {
+  return new NextRequest(`http://localhost:3000${path}`);
 }
-
-function request(role?: string) {
-  return new NextRequest("http://localhost:3000/admin/stops", {
-    headers: role ? { cookie: `sq-mock-role=${role}` } : {},
-  });
-}
-
-afterEach(() => {
-  vi.doUnmock("@/lib/devtools");
-});
 
 describe("proxy", () => {
-  it("only guards /admin", async () => {
-    expect((await import("./proxy")).config.matcher).toEqual(["/admin/:path*"]);
+  it("matches /admin paths", () => {
+    expect(config.matcher).toEqual(["/admin/:path*"]);
   });
 
-  describe("with dev tools on", () => {
-    it("lets an admin through", async () => {
-      const proxy = await loadProxy(true);
-      const res = proxy(request("admin"));
-      expect(res.headers.get("location")).toBeNull();
-      expect(res.headers.get("x-middleware-next")).toBe("1");
-    });
+  it("passes every /admin request through (role checked in AdminAuthGate)", () => {
+    const res = proxy(request("/admin/stops"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("x-middleware-next")).toBe("1");
 
-    it.each([["player"], [undefined]])("sends role %s to Discover", async (role) => {
-      const proxy = await loadProxy(true);
-      const res = proxy(request(role));
-      expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe("http://localhost:3000/discover");
-    });
-  });
-
-  describe("with dev tools off", () => {
-    it("sends even an admin cookie to Discover", async () => {
-      const proxy = await loadProxy(false);
-      const res = proxy(request("admin"));
-      expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe("http://localhost:3000/discover");
-    });
+    const signIn = proxy(request("/admin/sign-in"));
+    expect(signIn.headers.get("location")).toBeNull();
+    expect(signIn.headers.get("x-middleware-next")).toBe("1");
   });
 });

@@ -37,6 +37,12 @@ describe("AuthCallbackScreen", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in?error=google"));
   });
 
+  it("sends failed admin Google exchanges back to admin sign-in", async () => {
+    verifyMagicLink.mockRejectedValue(new ApiError("VALIDATION", "used"));
+    render(<AuthCallbackScreen token="bad-admin" redirect="/admin" />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/sign-in?error=google"));
+  });
+
   it("sends missing token straight to sign-in", async () => {
     render(<AuthCallbackScreen redirect="/discover" />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in?error=google"));

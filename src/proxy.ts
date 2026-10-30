@@ -1,17 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { MOCK_ROLE_COOKIE, resolveRole } from "@/lib/auth/role";
 
 /**
- * First layer of admin protection: anyone who isn't an admin is sent to
- * Discover before /admin renders. The admin layout checks again
- * (requireAdmin), so the proxy is never the only guard.
+ * Admin routes are gated in the browser (AdminAuthGate + live /me role) because
+ * the JWT lives in localStorage. This proxy only ensures /admin/* is reachable
+ * on Vercel; it must not redirect based on the mock role cookie.
  */
 export function proxy(request: NextRequest) {
-  // TODO: replace with the real session role check.
-  const role = resolveRole(request.cookies.get(MOCK_ROLE_COOKIE)?.value);
-  if (role !== "admin") {
-    return NextResponse.redirect(new URL("/discover", request.url));
-  }
+  void request.nextUrl;
   return NextResponse.next();
 }
 
