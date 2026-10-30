@@ -180,6 +180,7 @@ export function verifyMagicLink(token: string): Promise<AuthSession> {
 /** Browser navigation target for Google OAuth. */
 export function googleStartUrl(redirect: string): string {
   const q = new URLSearchParams({ redirect });
+  // q already includes the "redirect=" key — do not prefix it again.
   return `${apiBase()}/api/v1/auth/google?${q}`;
 }
 

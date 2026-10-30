@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/types";
-import { login, signup, verifyMagicLink, verifySignup } from "./api";
+import {
+  googleStartUrl,
+  login,
+  signup,
+  verifyMagicLink,
+  verifySignup,
+} from "./api";
 import { isSignedIn, useAuthSession } from "./session";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -100,6 +106,17 @@ describe("verifyMagicLink", () => {
         credentials: "include",
         body: JSON.stringify({ token: "tok-1" }),
       }),
+    );
+  });
+});
+
+describe("googleStartUrl", () => {
+  it("puts redirect once in the query string", () => {
+    expect(googleStartUrl("/admin")).toBe(
+      "https://api.example.com/api/v1/auth/google?redirect=%2Fadmin",
+    );
+    expect(googleStartUrl("/discover")).toBe(
+      "https://api.example.com/api/v1/auth/google?redirect=%2Fdiscover",
     );
   });
 });
