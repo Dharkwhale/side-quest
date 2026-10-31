@@ -99,6 +99,36 @@ describe("mapApiQuestListItem", () => {
       }).isLive,
     ).toBe(true);
   });
+
+  it("maps live Ibadan region names onto Ibadan region ids", () => {
+    const view = mapApiQuestListItem({
+      ...sample,
+      id: "ibadan-1",
+      title: "Amala and markets",
+      stops: [
+        {
+          id: "s1",
+          name: "Bodija Market",
+          icon: "🥬",
+          category: "food",
+          area: "Bodija",
+          region: "Ibadan North",
+        },
+        {
+          id: "s2",
+          name: "Oja'ba Market",
+          icon: "🌶️",
+          category: "food",
+          area: "Oja'ba",
+          region: "Old Ibadan",
+        },
+      ],
+    });
+    expect(view.stops.map((s) => s.stop.regionId)).toEqual([
+      "ibadan-north",
+      "old-ibadan",
+    ]);
+  });
 });
 
 describe("mapApiQuestDetail", () => {

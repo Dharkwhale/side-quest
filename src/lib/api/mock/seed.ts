@@ -4,7 +4,7 @@
 // Dates are relative to the moment of seeding, so quests stay visible and
 // testable whenever the app is opened.
 
-import { REGIONS, areaId, type Category } from "@/lib/tokens";
+import { CITIES, REGIONS, areaId, cityForRegionId, type Category } from "@/lib/tokens";
 import { SUGGESTION_QP } from "../schemas";
 import type {
   Area,
@@ -53,6 +53,11 @@ const AREA_CENTRES: Record<string, [lat: number, lng: number]> = {
   "Lekki-Epe Expressway": [6.46, 3.55],
   Bogije: [6.48, 3.65],
   Epe: [6.584, 3.983],
+  Bodija: [7.435, 3.915],
+  UI: [7.444, 3.9],
+  "Ring Road": [7.377, 3.947],
+  Dugbe: [7.387, 3.89],
+  Challenge: [7.36, 3.88],
 };
 
 type SeedUser = Omit<MockUser, "email" | "role" | "createdAt">;
@@ -379,6 +384,45 @@ const QUESTS: SeedQuest[] = [
       { name: "Lekki-Ikoyi Link Bridge", area: "Lekki", icon: "🌉", time: "1 hr", tip: "Walk it as the lights come on." },
     ],
   },
+  // Ibadan — stops span both live Ibadan regions so city filters stay honest.
+  {
+    key: "ibadan-food",
+    category: "food",
+    title: "Bodija bite crawl",
+    level: 3,
+    creatorId: "u-chidera",
+    description:
+      "Market snacks, campus green, then Dugbe for the finish. An easy intro to eating around Ibadan.",
+    durationText: "4–5 hrs",
+    budget: "5k_15k",
+    joined: 2,
+    cap: 8,
+    when: [3, 11, 0],
+    whatsapp: false,
+    stops: [
+      {
+        name: "Bodija Market",
+        area: "Bodija",
+        icon: "🛒",
+        time: "1 hr",
+        tip: "Start with akara and pap from the stalls near the main gate.",
+      },
+      {
+        name: "UI Zoological Garden",
+        area: "UI",
+        icon: "🦒",
+        time: "1.5 hrs",
+        tip: "Walk off the snacks under the trees. Soft serve near the exit.",
+      },
+      {
+        name: "Dugbe Clock Tower",
+        area: "Dugbe",
+        icon: "🕐",
+        time: "1 hr",
+        tip: "Street food around the tower, then sit with a cold drink.",
+      },
+    ],
+  },
 ];
 
 /** Partner stops and their perks, so the perk box shows on seed data. */
@@ -457,7 +501,7 @@ export function buildSeed(now: Date = new Date(), options: BuildSeedOptions = {}
     name: region.name,
     icon: region.icon,
     sortOrder: index,
-    city: "Lagos",
+    city: CITIES[cityForRegionId(region.id)].label,
   }));
 
   const areas: Area[] = REGIONS.flatMap((region) =>

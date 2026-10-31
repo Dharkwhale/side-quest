@@ -134,6 +134,7 @@ describe("getQuests", () => {
     expect(quests.map((q) => q.id)).toEqual([
       "q-food",
       "q-art",
+      "q-ibadan-food",
       "q-budget",
       "q-random",
       "q-date",

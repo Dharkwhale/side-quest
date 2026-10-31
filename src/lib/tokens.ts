@@ -87,9 +87,54 @@ export const REGIONS = [
     icon: "🌴",
     areas: ["Lekki", "Oniru", "Ajah", "Lekki-Epe Expressway", "Bogije", "Epe"],
   },
+  // Names match the live API so regionIdFromName maps quests/stops correctly.
+  {
+    id: "ibadan-north",
+    name: "Ibadan North",
+    icon: "🎓",
+    areas: ["Bodija", "UI", "UI and Agbowo", "Agodi", "Samonda", "IITA", "Ring Road"],
+  },
+  {
+    id: "old-ibadan",
+    name: "Old Ibadan",
+    icon: "🏺",
+    areas: ["Dugbe", "Mapo", "Oja'ba", "Adamasingba", "Challenge"],
+  },
 ] as const satisfies readonly RegionToken[];
 
 export type RegionId = (typeof REGIONS)[number]["id"];
+
+/** Cities the player can filter by. */
+export const CITIES = {
+  lagos: { label: "Lagos", icon: "🌆" },
+  ibadan: { label: "Ibadan", icon: "🌳" },
+} as const;
+
+export type CityId = keyof typeof CITIES;
+
+/** Which regions belong to each city — filters map through this, not a free string. */
+export const CITY_REGIONS = {
+  lagos: ["main", "island", "ikoyi", "lekki"],
+  ibadan: ["ibadan-north", "old-ibadan"],
+} as const satisfies Record<CityId, readonly RegionId[]>;
+
+export function cityForRegionId(regionId: RegionId): CityId {
+  for (const city of Object.keys(CITY_REGIONS) as CityId[]) {
+    if ((CITY_REGIONS[city] as readonly string[]).includes(regionId)) return city;
+  }
+  return "lagos";
+}
+
+/** Discover “when” presets (design-first; wired to scheduledAt client-side). */
+export const WHEN_PRESETS = {
+  any: { label: "Any time" },
+  today: { label: "Today" },
+  week: { label: "This week" },
+  weekend: { label: "Weekend" },
+  self_paced: { label: "Self-paced" },
+} as const;
+
+export type WhenId = keyof typeof WHEN_PRESETS;
 
 /** Stable id for an area name: "Ebute Metta" → "ebute-metta". */
 export function areaId(name: string): string {

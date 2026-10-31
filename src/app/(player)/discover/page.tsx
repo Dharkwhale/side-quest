@@ -13,12 +13,13 @@ export default function DiscoverPage() {
         Discover quests
       </h1>
       <p className="mt-1.5 mb-3.5 text-candy-lg font-semibold opacity-85">
-        Real Lagos adventures other players have planned. Pick your next one.
+        Real adventures across Lagos and Ibadan. Pick your next one.
       </p>
-      {/* The feed reads ?category= in the browser; until then, the same shapes. */}
+      {/* The feed reads filters in the browser; until then, the same shapes. */}
       <Suspense
         fallback={
           <>
+            <div inert className="mb-3 h-13 rounded-full border-3 border-white bg-card shadow-candy-edge" />
             <div inert>
               <FilterChips selected={undefined} />
             </div>

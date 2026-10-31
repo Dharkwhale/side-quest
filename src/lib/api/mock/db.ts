@@ -17,7 +17,7 @@ import type {
 import { buildSeed } from "./seed";
 
 // Bump the suffix when the seed changes, so every browser reseeds.
-export const MOCK_DB_KEY = "sq-mockdb-v6";
+export const MOCK_DB_KEY = "sq-mockdb-v8";
 
 /** Earlier keys, removed on load so stale copies don't linger. */
 const OLD_MOCK_DB_KEYS = [
@@ -26,6 +26,8 @@ const OLD_MOCK_DB_KEYS = [
   "sq-mockdb-v3",
   "sq-mockdb-v4",
   "sq-mockdb-v5",
+  "sq-mockdb-v6",
+  "sq-mockdb-v7",
 ];
 
 /**

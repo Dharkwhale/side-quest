@@ -17,10 +17,15 @@ import { LIMIT_MESSAGE, SENT_MESSAGE } from "../SuggestSheet";
 const holder = vi.hoisted(() => ({
   api: undefined as unknown as ApiClient,
   push: (() => {}) as (href: string) => void,
+  search: "",
 }));
 
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: holder.push, back: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: holder.push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/map",
+  useSearchParams: () => new URLSearchParams(holder.search),
+}));
 
 function renderMap() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -70,6 +75,7 @@ beforeEach(() => {
   setMockRole("player");
   holder.api = createMockAdapter({ latency: () => 0 });
   holder.push = vi.fn();
+  holder.search = "";
   useCreateDraft.getState().reset();
   signInForTests();
 });
@@ -89,14 +95,16 @@ describe("stopCredit", () => {
 });
 
 describe("QuestMapScreen", () => {
-  it("shows a loading map, then all 28 stops under their region banners in order", async () => {
+  it("shows a loading map, then all live stops under their region banners in order", async () => {
     renderMap();
     expect(toast()).toContain("Loading the map");
     await screen.findByRole("button", { name: /^Freedom Park,/ });
 
     const stops = await holder.api.getStops();
-    expect(stops).toHaveLength(28);
-    expect(screen.getByText(/^28 stops across Lagos.* You discovered 1\.$/)).toBeTruthy();
+    expect(stops).toHaveLength(31);
+    expect(
+      screen.getByText(/^31 stops across Lagos & Ibadan.* You discovered 1\.$/),
+    ).toBeTruthy();
 
     // Stops appear grouped by region, in region order, then area order.
     const expected = REGIONS.flatMap((region) => {
@@ -122,6 +130,27 @@ describe("QuestMapScreen", () => {
       );
       expect(banner).toBeTruthy();
     }
+  });
+
+  it("filters the map to Lagos or Ibadan by region", async () => {
+    holder.search = "city=lagos";
+    renderMap();
+    await screen.findByRole("button", { name: /^Freedom Park,/ });
+    expect(screen.getByText(/^28 stops across Lagos\b/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Bodija Market,/ })).toBeNull();
+    expect(screen.queryByText(/Ibadan North/)).toBeNull();
+    expect(screen.queryByText(/Old Ibadan/)).toBeNull();
+    expect(screen.getByText(/Mainland/)).toBeTruthy();
+    cleanup();
+
+    holder.search = "city=ibadan";
+    renderMap();
+    await screen.findByRole("button", { name: /^Bodija Market,/ });
+    expect(screen.getByText(/^3 stops across Ibadan\b/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Freedom Park,/ })).toBeNull();
+    expect(screen.queryByText(/Mainland/)).toBeNull();
+    expect(screen.getByText(/Ibadan North/)).toBeTruthy();
+    expect(screen.getByText(/Old Ibadan/)).toBeTruthy();
   });
 
   it("shows an error with Retry, and recovers", async () => {

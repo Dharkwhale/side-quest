@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CandyButton } from "@/components/candy/CandyButton";
+import { CitySegment } from "@/components/candy/CitySegment";
 import { WorldMap } from "@/components/candy/WorldMap";
 import { SUGGESTION_QP } from "@/lib/api/schemas";
+import {
+  filterRegionsByCity,
+  filterStopsByCity,
+  parseCity,
+  type CitySelection,
+} from "@/lib/filters";
 import { useMe } from "@/lib/queries/me";
 import { useRegions, useStops } from "@/lib/queries/stops";
-import { APP_NAME } from "@/lib/tokens";
+import { APP_NAME, CITIES } from "@/lib/tokens";
 import { MySuggestions } from "./MySuggestions";
 import { PlaceSheet } from "./PlaceSheet";
 import { SuggestSheet } from "./SuggestSheet";
@@ -18,6 +26,14 @@ const NOTICE =
 
 /** The Quest map tab: every live stop, your suggestions, and Suggest a stop. */
 export function QuestMapScreen() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const city = parseCity(searchParams.get("city"));
+
+  const writeMapCity = (next: CitySelection) => {
+    router.replace(next ? `${pathname}?city=${next}` : pathname, { scroll: false });
+  };
   const stops = useStops();
   const regions = useRegions();
   const me = useMe();
@@ -26,26 +42,30 @@ export function QuestMapScreen() {
   const suggest = () => setSheet({ kind: "suggest" });
   const close = () => setSheet(null);
 
-  const found = stops.data && viewerHandle
-    ? stops.data.filter((s) => s.discoveredByHandle === viewerHandle).length
+  const visibleStops = filterStopsByCity(stops.data ?? [], city);
+  const found = viewerHandle
+    ? visibleStops.filter((s) => s.discoveredByHandle === viewerHandle).length
     : 0;
   const openStop =
-    sheet?.kind === "stop" ? stops.data?.find((s) => s.id === sheet.id) : undefined;
-  const worldRegions = (regions.data ?? []).map((region) => ({
+    sheet?.kind === "stop" ? visibleStops.find((s) => s.id === sheet.id) : undefined;
+  const worldRegions = filterRegionsByCity(regions.data ?? [], city).map((region) => ({
     id: region.id,
     name: region.name,
     icon: region.icon,
     areas: region.areas.map((a) => a.name),
   }));
+  const placeLabel = city ? CITIES[city].label : "Lagos & Ibadan";
 
   return (
     <>
-      <p className="mt-1.5 mb-3.5 text-candy-lg font-semibold opacity-85">
-        {stops.data
-          ? `${stops.data.length} stops across Lagos, checked by the ${APP_NAME} team.`
-          : `Stops across Lagos, checked by the ${APP_NAME} team.`}
+      <p className="mt-1.5 mb-3 text-candy-lg font-semibold opacity-85">
+        {stops.isSuccess
+          ? `${visibleStops.length} stops across ${placeLabel}, checked by the ${APP_NAME} team.`
+          : `Stops across ${placeLabel}, checked by the ${APP_NAME} team.`}
         {found > 0 && ` You discovered ${found}.`}
       </p>
+
+      <CitySegment selected={city} onSelect={writeMapCity} />
 
       <div className="mb-3 flex items-center gap-3 rounded-candy-promo border-3 border-dashed border-gold-d bg-card px-3.5 py-3 leading-[1.3] font-semibold">
         <div aria-hidden="true" className="text-candy-promo">
@@ -84,7 +104,7 @@ export function QuestMapScreen() {
             {stops.isFetching ? "Retrying…" : "Retry"}
           </CandyButton>
         </div>
-      ) : stops.data.length === 0 ? (
+      ) : visibleStops.length === 0 ? (
         <div className={NOTICE}>
           <div aria-hidden="true" className="text-candy-empty">
             🗺️
@@ -99,7 +119,7 @@ export function QuestMapScreen() {
         </div>
       ) : (
         <WorldMap
-          stops={stops.data}
+          stops={visibleStops}
           regions={worldRegions}
           viewerHandle={viewerHandle}
           onStopClick={(stop) => setSheet({ kind: "stop", id: stop.id })}

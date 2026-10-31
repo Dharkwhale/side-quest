@@ -9,11 +9,20 @@ import type { QuestListItem } from "@/lib/api/types";
 import { DiscoverFeed, parseCategory } from "../DiscoverFeed";
 import { QuestCard } from "../QuestCard";
 
-const holder = vi.hoisted(() => ({ api: undefined as unknown as ApiClient, search: "" }));
+const holder = vi.hoisted(() => ({
+  api: undefined as unknown as ApiClient,
+  search: "",
+  replace: vi.fn((href: string) => {
+    const q = href.indexOf("?");
+    holder.search = q >= 0 ? href.slice(q + 1) : "";
+  }),
+}));
 
 vi.mock("@/lib/api/client", () => ({ getApiClient: () => holder.api }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(holder.search),
+  usePathname: () => "/discover",
+  useRouter: () => ({ replace: holder.replace, push: vi.fn(), back: vi.fn() }),
 }));
 
 function renderWithQuery(ui: ReactNode) {
@@ -28,6 +37,7 @@ beforeEach(() => {
   resetMockDb();
   holder.api = createMockAdapter({ latency: () => 0 });
   holder.search = "";
+  holder.replace.mockClear();
 });
 
 afterEach(() => {
@@ -45,13 +55,14 @@ describe("parseCategory", () => {
 });
 
 describe("DiscoverFeed", () => {
-  it("shows skeletons, then the 10 listed seed quests soonest first and self-paced last", async () => {
+  it("shows skeletons, then the listed seed quests soonest first and self-paced last", async () => {
     renderWithQuery(<DiscoverFeed />);
     expect(screen.getByRole("status").textContent).toBe("Loading quests");
     await screen.findByText("The Lagos food run");
     expect(titles()).toEqual([
       "The Lagos food run",
       "Art & culture day",
+      "Bodija bite crawl",
       "Island on ₦5k",
       "Danfo roulette",
       "Date night, sorted",
@@ -77,17 +88,39 @@ describe("DiscoverFeed", () => {
     holder.search = "category=nope";
     renderWithQuery(<DiscoverFeed />);
     await screen.findByText("Golden hour walk");
-    expect(titles()).toHaveLength(10);
+    expect(titles()).toHaveLength(11);
     expect(chip("✨ All").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("writes the chosen filter to the URL as a new history entry", async () => {
-    const push = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+  it("writes the chosen filter to the URL", async () => {
     renderWithQuery(<DiscoverFeed />);
     fireEvent.click(chip("🏖️ Beach"));
-    expect(push).toHaveBeenLastCalledWith(null, "", "?category=beach");
-    fireEvent.click(chip("✨ All"));
-    expect(push).toHaveBeenLastCalledWith(null, "", window.location.pathname);
+    expect(holder.replace).toHaveBeenLastCalledWith("/discover?category=beach", { scroll: false });
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Filter by category" })).getByRole("button", {
+        name: "✨ All",
+      }),
+    );
+    expect(holder.replace).toHaveBeenLastCalledWith("/discover", { scroll: false });
+  });
+
+  it("writes city and when into the URL", async () => {
+    renderWithQuery(<DiscoverFeed />);
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Filter by city" })).getByRole("button", {
+        name: /Lagos/,
+      }),
+    );
+    expect(holder.replace).toHaveBeenLastCalledWith("/discover?city=lagos", { scroll: false });
+
+    cleanup();
+    holder.search = "city=lagos";
+    holder.replace.mockClear();
+    renderWithQuery(<DiscoverFeed />);
+    fireEvent.click(chip("This week"));
+    expect(holder.replace).toHaveBeenLastCalledWith("/discover?city=lagos&when=week", {
+      scroll: false,
+    });
   });
 
   it("shows the empty state with a Create link", async () => {
@@ -98,6 +131,21 @@ describe("DiscoverFeed", () => {
     expect(screen.getByRole("link", { name: "Create a quest" }).getAttribute("href")).toBe("/create");
   });
 
+  it("shows only Ibadan quests when that city is selected", async () => {
+    holder.search = "city=ibadan";
+    renderWithQuery(<DiscoverFeed />);
+    await screen.findByText("Bodija bite crawl");
+    expect(titles()).toEqual(["Bodija bite crawl"]);
+  });
+
+  it("shows only Lagos quests when that city is selected", async () => {
+    holder.search = "city=lagos";
+    renderWithQuery(<DiscoverFeed />);
+    await waitFor(() => expect(titles().length).toBeGreaterThan(0));
+    expect(titles()).not.toContain("Bodija bite crawl");
+    expect(titles()).toContain("The Lagos food run");
+  });
+
   it("shows an error card whose Retry refetches", async () => {
     const real = holder.api.getQuests.bind(holder.api);
     vi.spyOn(holder.api, "getQuests")
@@ -106,7 +154,7 @@ describe("DiscoverFeed", () => {
     renderWithQuery(<DiscoverFeed />);
     const alert = await screen.findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(titles()).toHaveLength(10));
+    await waitFor(() => expect(titles()).toHaveLength(11));
   });
 });
 

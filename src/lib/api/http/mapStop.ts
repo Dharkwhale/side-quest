@@ -52,8 +52,13 @@ const REGION_BY_NAME: Record<string, RegionId> = Object.fromEntries(
   REGIONS.map((r) => [r.name, r.id]),
 ) as Record<string, RegionId>;
 
+/** Extra live/mock aliases that aren't the canonical REGIONS[].name. */
+const REGION_ALIASES: Record<string, RegionId> = {
+  Ibadan: "ibadan-north",
+};
+
 export function regionIdFromName(name: string): RegionId {
-  return REGION_BY_NAME[name] ?? "main";
+  return REGION_BY_NAME[name] ?? REGION_ALIASES[name] ?? "main";
 }
 
 function asCategory(value: string): Category {

@@ -12,23 +12,31 @@ describe("seed", () => {
   const db = buildSeed(now);
 
   it("converts the prototype data", () => {
-    expect(db.regions.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
-    expect(db.areas).toHaveLength(25);
-    // 28 quest stops (one archived) plus Bogobiri House, from your approved suggestion.
-    expect(db.stops).toHaveLength(29);
-    expect(new Set(db.stops.map((s) => s.name)).size).toBe(29);
+    expect(db.regions.map((r) => r.id)).toEqual([
+      "main",
+      "island",
+      "ikoyi",
+      "lekki",
+      "ibadan-north",
+      "old-ibadan",
+    ]);
+    expect(db.regions.find((r) => r.id === "ibadan-north")?.city).toBe("Ibadan");
+    expect(db.areas).toHaveLength(37);
+    // Lagos quest stops (one archived) + Bogobiri + 3 Ibadan stops.
+    expect(db.stops).toHaveLength(32);
+    expect(new Set(db.stops.map((s) => s.name)).size).toBe(32);
     expect(db.stops.filter((s) => s.status === "archived").map((s) => s.name)).toEqual([
       "Kongi's Harvest Gallery",
     ]);
-    expect(db.quests).toHaveLength(12);
+    expect(db.quests).toHaveLength(13);
     expect(db.suggestions).toHaveLength(7);
     expect(db.suggestions.filter((s) => s.status === "pending")).toHaveLength(4);
   });
 
   it("builds an empty seed with regions/areas/users only", () => {
     const empty = buildSeed(now, { empty: true });
-    expect(empty.regions).toHaveLength(4);
-    expect(empty.areas).toHaveLength(25);
+    expect(empty.regions).toHaveLength(6);
+    expect(empty.areas).toHaveLength(37);
     expect(empty.users.length).toBeGreaterThan(0);
     expect(empty.stops).toEqual([]);
     expect(empty.quests).toEqual([]);
@@ -96,6 +104,7 @@ describe("seed", () => {
       "q-squad": 1,
       "q-jollof": 3,
       "q-sunset": 5,
+      "q-ibadan-food": 2,
     });
     for (const quest of db.quests) {
       expect(
@@ -210,6 +219,7 @@ describe("seed", () => {
       "q-squad": "15k_30k",
       "q-jollof": "5k_15k",
       "q-sunset": "15k_30k",
+      "q-ibadan-food": "5k_15k",
     });
   });
 
@@ -237,7 +247,7 @@ describe("mock db", () => {
 
   it("reseeds when the stored JSON is corrupt", () => {
     localStorage.setItem(MOCK_DB_KEY, "{not json");
-    expect(loadDb().quests).toHaveLength(12);
+    expect(loadDb().quests).toHaveLength(13);
   });
 
   it("drops old copies, so a changed seed reaches every browser", () => {
@@ -252,7 +262,9 @@ describe("mock db", () => {
     expect(localStorage.getItem("sq-mockdb-v3")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v4")).toBeNull();
     expect(localStorage.getItem("sq-mockdb-v5")).toBeNull();
-    expect(MOCK_DB_KEY).toBe("sq-mockdb-v6");
+    expect(localStorage.getItem("sq-mockdb-v6")).toBeNull();
+    expect(localStorage.getItem("sq-mockdb-v7")).toBeNull();
+    expect(MOCK_DB_KEY).toBe("sq-mockdb-v8");
   });
 
   it("saves after a mutation and discards a failed one", () => {

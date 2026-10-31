@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { mapApiRegion, mapApiStop, mapApiStopDetail, regionIdFromName } from "./mapStop";
 
 describe("regionIdFromName", () => {
-  it("maps known Lagos region names onto token ids", () => {
+  it("maps known region names onto token ids", () => {
     expect(regionIdFromName("Mainland")).toBe("main");
     expect(regionIdFromName("Lagos Island")).toBe("island");
     expect(regionIdFromName("Ikoyi, VI and the harbour")).toBe("ikoyi");
     expect(regionIdFromName("Lekki and beyond")).toBe("lekki");
+    expect(regionIdFromName("Ibadan North")).toBe("ibadan-north");
+    expect(regionIdFromName("Old Ibadan")).toBe("old-ibadan");
+    expect(regionIdFromName("Ibadan")).toBe("ibadan-north");
   });
 
   it("falls back to main for unknown names", () => {

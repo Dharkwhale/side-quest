@@ -8,8 +8,15 @@ describe("tokens", () => {
     expect(Object.keys(DECORATIONS).sort()).toEqual([...categories].sort());
   });
 
-  it("lists the four Lagos regions in quest-map order", () => {
-    expect(REGIONS.map((r) => r.id)).toEqual(["main", "island", "ikoyi", "lekki"]);
+  it("lists Lagos then Ibadan regions in quest-map order", () => {
+    expect(REGIONS.map((r) => r.id)).toEqual([
+      "main",
+      "island",
+      "ikoyi",
+      "lekki",
+      "ibadan-north",
+      "old-ibadan",
+    ]);
   });
 
   it("slugs area names into ids", () => {
