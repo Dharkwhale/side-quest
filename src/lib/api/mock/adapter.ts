@@ -14,6 +14,7 @@ import {
   questsFilterSchema,
   rejectReasonSchema,
   updateQuestSchema,
+  upsertAreaSchema,
   upsertStopSchema,
   MAX_PENDING_SUGGESTIONS,
   QUEST_STOPS_MAX,
@@ -21,9 +22,11 @@ import {
 } from "../schemas";
 import {
   ApiError,
+  type AdminAreaView,
   type AdminCheckInView,
   type AdminQuestView,
   type AdminSuggestionView,
+  type Area,
   type CheckIn,
   type PointsKind,
   type PointsRefType,
@@ -39,6 +42,7 @@ import {
   type User,
 } from "../types";
 import { MOCK_ROLE_COOKIE, resolveRole } from "@/lib/auth/role";
+import { areaId as slugAreaId } from "@/lib/tokens";
 import { levelForXp } from "@/lib/levels";
 import { loadDb, mutateDb, nextId, type MockDb, type MockUser } from "./db";
 import { CURRENT_USER_ID } from "./seed";
@@ -386,6 +390,43 @@ function areaExists(db: MockDb, areaId: string): void {
   }
 }
 
+/** Stable 1-based region id matching seed order (sortOrder then id). */
+function mockRegionApiId(db: MockDb, regionId: string): number {
+  const ordered = [...db.regions].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+  );
+  const index = ordered.findIndex((r) => r.id === regionId);
+  return index >= 0 ? index + 1 : 1;
+}
+
+function mockRegionByApiId(db: MockDb, regionApiId: number) {
+  const ordered = [...db.regions].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+  );
+  const region = ordered[regionApiId - 1];
+  if (!region) throw new ApiError("VALIDATION", "Unknown region");
+  return region;
+}
+
+/** Stable 1-based area id matching insertion order in the mock db. */
+function mockAreaApiId(db: MockDb, area: Area): number {
+  const index = db.areas.findIndex((a) => a.id === area.id);
+  return index >= 0 ? index + 1 : db.areas.length;
+}
+
+function adminAreaView(db: MockDb, area: Area): AdminAreaView {
+  const region = db.regions.find((r) => r.id === area.regionId);
+  return {
+    id: mockAreaApiId(db, area),
+    name: area.name,
+    sortOrder: area.sortOrder,
+    regionApiId: mockRegionApiId(db, area.regionId),
+    regionId: area.regionId,
+    regionName: region?.name ?? area.regionId,
+    city: region?.city ?? "",
+  };
+}
+
 /** The prototype's looksLike(): exact match, or one name containing the other. */
 function lookalikeStop(db: MockDb, name: string): Stop | undefined {
   const n = normalizeName(name);
@@ -607,10 +648,11 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
             name: region.name,
             icon: region.icon,
             sortOrder: region.sortOrder,
+            apiId: mockRegionApiId(db, region.id),
             areas: db.areas
               .filter((a) => a.regionId === region.id)
               .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((a) => ({ id: a.id, name: a.name })),
+              .map((a) => ({ id: a.id, name: a.name, apiId: mockAreaApiId(db, a) })),
           })),
       ),
 
@@ -801,6 +843,56 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         };
         db.stops.push(stop);
         return stop;
+      }),
+
+    getAdminAreas: () =>
+      read((db) => {
+        requireAdmin();
+        return [...db.areas]
+          .sort(
+            (a, b) =>
+              mockRegionApiId(db, a.regionId) - mockRegionApiId(db, b.regionId) ||
+              a.sortOrder - b.sortOrder ||
+              a.name.localeCompare(b.name),
+          )
+          .map((a) => adminAreaView(db, a));
+      }),
+
+    upsertArea: (rawInput) =>
+      write((db) => {
+        requireAdmin();
+        const input = parse(upsertAreaSchema, rawInput);
+        const region = mockRegionByApiId(db, input.regionApiId);
+        const slug = slugAreaId(input.name);
+        const duplicate = db.areas.find(
+          (a) =>
+            a.regionId === region.id &&
+            a.name.toLowerCase() === input.name.toLowerCase() &&
+            mockAreaApiId(db, a) !== input.id,
+        );
+        if (duplicate) {
+          throw new ApiError("DUPLICATE", `${input.name} is already an area in ${region.name}`);
+        }
+        if (input.id) {
+          const area = db.areas.find((a) => mockAreaApiId(db, a) === input.id);
+          if (!area) throw new ApiError("NOT_FOUND", "Area not found");
+          // Keep the slug id stable so existing stops keep their areaId.
+          area.name = input.name;
+          area.regionId = region.id;
+          area.sortOrder = input.sortOrder;
+          return adminAreaView(db, area);
+        }
+        if (db.areas.some((a) => a.id === slug)) {
+          throw new ApiError("DUPLICATE", `${input.name} is already an area`);
+        }
+        const area: Area = {
+          id: slug,
+          name: input.name,
+          regionId: region.id,
+          sortOrder: input.sortOrder,
+        };
+        db.areas.push(area);
+        return adminAreaView(db, area);
       }),
 
     getAdminQuests: () =>

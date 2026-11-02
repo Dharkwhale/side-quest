@@ -1,8 +1,9 @@
 // Live admin HTTP: suggestions queue, stops, quests, unverified check-ins.
 
-import type { Category } from "@/lib/tokens";
+import type { Category, RegionId } from "@/lib/tokens";
 import { areaId } from "@/lib/tokens";
 import {
+  type AdminAreaView,
   type AdminCheckInView,
   type AdminQuestView,
   type AdminSuggestionView,
@@ -11,11 +12,12 @@ import {
   type Stop,
   type StopSuggestion,
   type StopView,
+  type UpsertAreaInput,
   type UpsertStopInput,
 } from "@/lib/api/types";
 import { liveRequest } from "./request";
 import { asCategory } from "./mapQuest";
-import { mapApiStop, type ApiStopListItem } from "./mapStop";
+import { mapApiStop, regionIdFromName, type ApiStopListItem } from "./mapStop";
 import { fromApiRejectReason, toApiRejectReason } from "./rejectReasons";
 import { resolveAreaApiId } from "./suggestions";
 
@@ -330,4 +332,71 @@ export async function approveCheckIn(id: string): Promise<AdminCheckInView> {
     stopName: "",
     player: { name: "", handle: "" },
   };
+}
+
+// -- Areas ------------------------------------------------------------------
+
+interface ApiAdminAreaRegion {
+  id: number;
+  name: string;
+  city?: string;
+  icon?: string;
+  sort_order?: number;
+}
+
+interface ApiAdminArea {
+  id: number;
+  name: string;
+  region_id: number;
+  sort_order: number;
+  region?: ApiAdminAreaRegion | string;
+  city?: string;
+}
+
+export function mapApiAdminArea(row: ApiAdminArea): AdminAreaView {
+  const regionName =
+    typeof row.region === "string" ? row.region : (row.region?.name ?? "");
+  const regionApiId =
+    typeof row.region === "object" && row.region ? row.region.id : row.region_id;
+  const city =
+    row.city ??
+    (typeof row.region === "object" && row.region ? (row.region.city ?? "") : "");
+  const tokenId: RegionId = regionName ? regionIdFromName(regionName) : "main";
+  return {
+    id: row.id,
+    name: row.name,
+    sortOrder: row.sort_order,
+    regionApiId,
+    regionId: tokenId,
+    regionName: regionName || tokenId,
+    city,
+  };
+}
+
+function toApiAreaBody(input: UpsertAreaInput): Record<string, unknown> {
+  return {
+    name: input.name,
+    region_id: input.regionApiId,
+    sort_order: input.sortOrder,
+  };
+}
+
+/** GET /api/v1/admin/areas */
+export async function fetchAdminAreas(): Promise<AdminAreaView[]> {
+  const res = await liveRequest("/api/v1/admin/areas");
+  const body = (await res.json()) as ApiAdminArea[];
+  return body.map(mapApiAdminArea);
+}
+
+/** POST /api/v1/admin/areas or PATCH /api/v1/admin/areas/:id */
+export async function upsertArea(input: UpsertAreaInput): Promise<AdminAreaView> {
+  const json = toApiAreaBody(input);
+  const res = input.id
+    ? await liveRequest(`/api/v1/admin/areas/${encodeURIComponent(String(input.id))}`, {
+        method: "PATCH",
+        json,
+      })
+    : await liveRequest("/api/v1/admin/areas", { method: "POST", json });
+  const body = (await res.json()) as ApiAdminArea;
+  return mapApiAdminArea(body);
 }

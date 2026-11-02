@@ -21,6 +21,7 @@ export const queryKeys = {
     all: ["admin"] as const,
     suggestions: ["admin", "suggestions"] as const,
     stops: ["admin", "stops"] as const,
+    areas: ["admin", "areas"] as const,
     quests: ["admin", "quests"] as const,
     checkIns: ["admin", "check-ins"] as const,
   },

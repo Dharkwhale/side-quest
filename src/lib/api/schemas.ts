@@ -16,6 +16,7 @@ import {
   type QuestsFilter,
   type RejectReason,
   type UpdateQuestInput,
+  type UpsertAreaInput,
   type UpsertStopInput,
 } from "./types";
 
@@ -158,3 +159,12 @@ export const upsertStopSchema = z.object({
   isPartner: z.boolean(),
   partnerPerk: z.string().trim().max(PARTNER_PERK_MAX).nullable(),
 }) satisfies z.ZodType<UpsertStopInput>;
+
+export const AREA_NAME_MAX = 40;
+
+export const upsertAreaSchema = z.object({
+  id: z.number().int().positive().optional(),
+  name: z.string().trim().min(1, "Name the area").max(AREA_NAME_MAX),
+  regionApiId: z.number().int().positive(),
+  sortOrder: z.number().int().min(0),
+}) satisfies z.ZodType<UpsertAreaInput>;

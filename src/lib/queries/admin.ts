@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiClient } from "@/lib/api/client";
-import type { UpsertStopInput } from "@/lib/api/types";
+import type { UpsertAreaInput, UpsertStopInput } from "@/lib/api/types";
 import { queryKeys } from "./keys";
 
 export function useAdminStops() {
@@ -20,6 +20,26 @@ export function useUpsertStop() {
         client.invalidateQueries({ queryKey: queryKeys.admin.stops }),
         client.invalidateQueries({ queryKey: queryKeys.stops.all }),
         client.invalidateQueries({ queryKey: queryKeys.quests.all }),
+      ]),
+  });
+}
+
+export function useAdminAreas() {
+  return useQuery({
+    queryKey: queryKeys.admin.areas,
+    queryFn: () => getApiClient().getAdminAreas(),
+  });
+}
+
+export function useUpsertArea() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpsertAreaInput) => getApiClient().upsertArea(input),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.admin.areas }),
+        client.invalidateQueries({ queryKey: queryKeys.regions }),
+        client.invalidateQueries({ queryKey: queryKeys.stops.all }),
       ]),
   });
 }

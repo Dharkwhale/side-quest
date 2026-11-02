@@ -35,6 +35,7 @@ describe("mapApiRegion", () => {
       name: "Mainland",
       icon: "🏙️",
       sortOrder: 1,
+      apiId: 1,
       areas: [
         { id: "yaba", name: "Yaba", apiId: 1 },
         { id: "ebute-metta", name: "Ebute Metta", apiId: 6 },

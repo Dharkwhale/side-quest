@@ -55,6 +55,7 @@ describe("AdminShell", () => {
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       "/admin",
       "/admin/stops",
+      "/admin/areas",
       "/admin/quests",
       "/admin/check-ins",
       "/discover",

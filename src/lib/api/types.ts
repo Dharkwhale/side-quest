@@ -53,6 +53,8 @@ export interface RegionGroup {
   name: string;
   icon: string;
   sortOrder: number;
+  /** Live API numeric region id; needed for admin area create/edit. */
+  apiId?: number;
   areas: {
     id: string;
     name: string;
@@ -396,6 +398,25 @@ export interface UpsertStopInput {
   status: StopStatus;
   isPartner: boolean;
   partnerPerk: string | null;
+}
+
+/** GET /api/v1/admin/areas item. */
+export interface AdminAreaView {
+  id: number;
+  name: string;
+  sortOrder: number;
+  regionApiId: number;
+  regionId: RegionId;
+  regionName: string;
+  city: string;
+}
+
+/** POST / PATCH /api/v1/admin/areas. Without id it creates an area. */
+export interface UpsertAreaInput {
+  id?: number;
+  name: string;
+  regionApiId: number;
+  sortOrder: number;
 }
 
 // ---------------------------------------------------------------------------

@@ -18,16 +18,19 @@ import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
 import {
   approveCheckIn as approveCheckInLive,
   approveSuggestion as approveSuggestionLive,
+  fetchAdminAreas,
   fetchAdminQuests,
   fetchAdminStops,
   fetchAdminSuggestions,
   fetchUnverifiedCheckIns,
   rejectSuggestion as rejectSuggestionLive,
   setQuestHidden as setQuestHiddenLive,
+  upsertArea as upsertAreaLive,
   upsertStop as upsertStopLive,
 } from "./http/admin";
 import { createSuggestion as createSuggestionLive } from "./http/suggestions";
 import type {
+  AdminAreaView,
   AdminCheckInView,
   AdminQuestView,
   AdminSuggestionView,
@@ -48,6 +51,7 @@ import type {
   StopSuggestion,
   StopView,
   UpdateQuestInput,
+  UpsertAreaInput,
   UpsertStopInput,
 } from "./types";
 
@@ -91,6 +95,10 @@ export interface ApiClient {
   getAdminStops(): Promise<StopView[]>;
   /** POST / PATCH /api/admin/stops */
   upsertStop(input: UpsertStopInput): Promise<Stop>;
+  /** GET /api/v1/admin/areas */
+  getAdminAreas(): Promise<AdminAreaView[]>;
+  /** POST / PATCH /api/v1/admin/areas */
+  upsertArea(input: UpsertAreaInput): Promise<AdminAreaView>;
   /** GET /api/admin/quests — includes hidden. */
   getAdminQuests(): Promise<AdminQuestView[]>;
   /** PATCH /api/admin/quests/:id */
@@ -132,6 +140,8 @@ function createHybridAdapter(): ApiClient {
     rejectSuggestion: (id, reason) => rejectSuggestionLive(id, reason),
     getAdminStops: () => fetchAdminStops(),
     upsertStop: (input) => upsertStopLive(input),
+    getAdminAreas: () => fetchAdminAreas(),
+    upsertArea: (input) => upsertAreaLive(input),
     getAdminQuests: () => fetchAdminQuests(),
     setQuestHidden: (id, hidden) => setQuestHiddenLive(id, hidden),
     getUnverifiedCheckIns: () => fetchUnverifiedCheckIns(),

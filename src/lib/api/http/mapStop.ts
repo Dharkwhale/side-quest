@@ -74,6 +74,7 @@ export function mapApiRegion(region: ApiRegion): RegionGroup {
     name: region.name,
     icon: region.icon,
     sortOrder: region.sort_order,
+    apiId: region.id,
     areas: region.areas.map((area) => ({
       id: areaId(area.name),
       name: area.name,
