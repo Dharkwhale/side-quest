@@ -9,21 +9,20 @@ beforeEach(() => {
 });
 
 describe("admin areas (mock)", () => {
-  it("lists every seeded area", async () => {
+  it("lists every seeded area with lock flags", async () => {
     const api = createMockAdapter({ latency: () => 0 });
     const areas = await api.getAdminAreas();
     expect(areas.length).toBeGreaterThan(20);
-    expect(areas.find((a) => a.name === "Yaba")).toMatchObject({
+    const yaba = areas.find((a) => a.name === "Yaba");
+    expect(yaba).toMatchObject({
       regionId: "main",
       city: "Lagos",
+      canDelete: false,
     });
-    expect(areas.find((a) => a.name === "Bodija")).toMatchObject({
-      regionId: "ibadan-north",
-      city: "Ibadan",
-    });
+    expect(yaba!.stopCount).toBeGreaterThan(0);
   });
 
-  it("creates and patches an area", async () => {
+  it("creates, patches and deletes an empty area", async () => {
     const api = createMockAdapter({ latency: () => 0 });
     const created = await api.upsertArea({
       name: "Jibowu",
@@ -33,8 +32,8 @@ describe("admin areas (mock)", () => {
     expect(created).toMatchObject({
       name: "Jibowu",
       regionApiId: 1,
-      regionId: "main",
-      sortOrder: 3,
+      canDelete: true,
+      locked: false,
     });
 
     const updated = await api.upsertArea({
@@ -47,19 +46,22 @@ describe("admin areas (mock)", () => {
       id: created.id,
       name: "Jibowu Junction",
       regionId: "island",
-      sortOrder: 1,
     });
 
-    const regions = await api.getRegions();
-    expect(regions.find((r) => r.id === "island")?.areas.some((a) => a.name === "Jibowu Junction")).toBe(
-      true,
-    );
+    await api.deleteArea(created.id);
+    expect((await api.getAdminAreas()).some((a) => a.id === created.id)).toBe(false);
   });
 
-  it("rejects a duplicate name in the same region", async () => {
+  it("rejects a duplicate name globally", async () => {
     const api = createMockAdapter({ latency: () => 0 });
     await expect(
-      api.upsertArea({ name: "Yaba", regionApiId: 1, sortOrder: 0 }),
+      api.upsertArea({ name: "Yaba", regionApiId: 2, sortOrder: 1 }),
     ).rejects.toMatchObject({ code: "DUPLICATE" });
+  });
+
+  it("refuses to delete an area that still has stops", async () => {
+    const api = createMockAdapter({ latency: () => 0 });
+    const yaba = (await api.getAdminAreas()).find((a) => a.name === "Yaba")!;
+    await expect(api.deleteArea(yaba.id)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 });

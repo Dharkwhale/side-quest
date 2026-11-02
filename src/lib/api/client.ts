@@ -18,14 +18,18 @@ import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
 import {
   approveCheckIn as approveCheckInLive,
   approveSuggestion as approveSuggestionLive,
+  deleteArea as deleteAreaLive,
+  deleteRegion as deleteRegionLive,
   fetchAdminAreas,
   fetchAdminQuests,
+  fetchAdminRegions,
   fetchAdminStops,
   fetchAdminSuggestions,
   fetchUnverifiedCheckIns,
   rejectSuggestion as rejectSuggestionLive,
   setQuestHidden as setQuestHiddenLive,
   upsertArea as upsertAreaLive,
+  upsertRegion as upsertRegionLive,
   upsertStop as upsertStopLive,
 } from "./http/admin";
 import { createSuggestion as createSuggestionLive } from "./http/suggestions";
@@ -33,6 +37,7 @@ import type {
   AdminAreaView,
   AdminCheckInView,
   AdminQuestView,
+  AdminRegionView,
   AdminSuggestionView,
   ApproveSuggestionInput,
   CheckInInput,
@@ -52,6 +57,7 @@ import type {
   StopView,
   UpdateQuestInput,
   UpsertAreaInput,
+  UpsertRegionInput,
   UpsertStopInput,
 } from "./types";
 
@@ -99,6 +105,14 @@ export interface ApiClient {
   getAdminAreas(): Promise<AdminAreaView[]>;
   /** POST / PATCH /api/v1/admin/areas */
   upsertArea(input: UpsertAreaInput): Promise<AdminAreaView>;
+  /** DELETE /api/v1/admin/areas/:id */
+  deleteArea(id: number): Promise<void>;
+  /** GET /api/v1/admin/regions */
+  getAdminRegions(): Promise<AdminRegionView[]>;
+  /** POST / PATCH /api/v1/admin/regions */
+  upsertRegion(input: UpsertRegionInput): Promise<AdminRegionView>;
+  /** DELETE /api/v1/admin/regions/:id */
+  deleteRegion(id: number): Promise<void>;
   /** GET /api/admin/quests — includes hidden. */
   getAdminQuests(): Promise<AdminQuestView[]>;
   /** PATCH /api/admin/quests/:id */
@@ -142,6 +156,10 @@ function createHybridAdapter(): ApiClient {
     upsertStop: (input) => upsertStopLive(input),
     getAdminAreas: () => fetchAdminAreas(),
     upsertArea: (input) => upsertAreaLive(input),
+    deleteArea: (id) => deleteAreaLive(id),
+    getAdminRegions: () => fetchAdminRegions(),
+    upsertRegion: (input) => upsertRegionLive(input),
+    deleteRegion: (id) => deleteRegionLive(id),
     getAdminQuests: () => fetchAdminQuests(),
     setQuestHidden: (id, hidden) => setQuestHiddenLive(id, hidden),
     getUnverifiedCheckIns: () => fetchUnverifiedCheckIns(),

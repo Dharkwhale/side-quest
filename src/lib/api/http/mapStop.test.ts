@@ -12,8 +12,8 @@ describe("regionIdFromName", () => {
     expect(regionIdFromName("Ibadan")).toBe("ibadan-north");
   });
 
-  it("falls back to main for unknown names", () => {
-    expect(regionIdFromName("Ogun")).toBe("main");
+  it("slugifies unknown admin-created region names", () => {
+    expect(regionIdFromName("Ogun")).toBe("ogun");
   });
 });
 

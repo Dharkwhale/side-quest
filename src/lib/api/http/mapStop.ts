@@ -58,7 +58,12 @@ const REGION_ALIASES: Record<string, RegionId> = {
 };
 
 export function regionIdFromName(name: string): RegionId {
-  return REGION_BY_NAME[name] ?? REGION_ALIASES[name] ?? "main";
+  return (
+    REGION_BY_NAME[name] ??
+    REGION_ALIASES[name] ??
+    // Admin-created regions that aren't in the static token list yet.
+    (areaId(name) as RegionId)
+  );
 }
 
 function asCategory(value: string): Category {

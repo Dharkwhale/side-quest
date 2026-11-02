@@ -3,6 +3,7 @@ export const ADMIN_LINKS = [
   { href: "/admin", label: "Review queue" },
   { href: "/admin/stops", label: "Stops" },
   { href: "/admin/areas", label: "Areas" },
+  { href: "/admin/regions", label: "Regions" },
   { href: "/admin/quests", label: "Quests" },
   { href: "/admin/check-ins", label: "Check-ins" },
 ] as const;

@@ -15,6 +15,7 @@ import {
   rejectReasonSchema,
   updateQuestSchema,
   upsertAreaSchema,
+  upsertRegionSchema,
   upsertStopSchema,
   MAX_PENDING_SUGGESTIONS,
   QUEST_STOPS_MAX,
@@ -24,7 +25,9 @@ import {
   ApiError,
   type AdminAreaView,
   type AdminCheckInView,
+  type AdminLiveQuest,
   type AdminQuestView,
+  type AdminRegionView,
   type AdminSuggestionView,
   type Area,
   type CheckIn,
@@ -36,6 +39,8 @@ import {
   type QuestDetail,
   type QuestListItem,
   type QuestStopInput,
+  type Region,
+  type RegionId,
   type Role,
   type Stop,
   type StopView,
@@ -414,8 +419,42 @@ function mockAreaApiId(db: MockDb, area: Area): number {
   return index >= 0 ? index + 1 : db.areas.length;
 }
 
+function endOfToday(): Date {
+  const d = startOfToday();
+  d.setDate(d.getDate() + 1);
+  return d;
+}
+
+/** Quests scheduled for today (local) that use a stop in this area. */
+function liveQuestsForArea(db: MockDb, area: Area): AdminLiveQuest[] {
+  const stopIds = new Set(db.stops.filter((s) => s.areaId === area.id).map((s) => s.id));
+  if (stopIds.size === 0) return [];
+  const today = startOfToday();
+  const tomorrow = endOfToday();
+  return db.quests
+    .filter((q) => {
+      if (q.hidden || q.scheduledAt == null) return false;
+      const when = new Date(q.scheduledAt);
+      if (when < today || when >= tomorrow) return false;
+      return db.questStops.some((qs) => qs.questId === q.id && stopIds.has(qs.stopId));
+    })
+    .map((q) => ({ id: q.id, title: q.title }));
+}
+
+function suggestionCountForArea(db: MockDb, areaId: string): number {
+  return db.suggestions.filter((s) => s.areaId === areaId).length;
+}
+
+function stopCountForArea(db: MockDb, areaId: string): number {
+  return db.stops.filter((s) => s.areaId === areaId).length;
+}
+
 function adminAreaView(db: MockDb, area: Area): AdminAreaView {
   const region = db.regions.find((r) => r.id === area.regionId);
+  const liveQuests = liveQuestsForArea(db, area);
+  const stopCount = stopCountForArea(db, area.id);
+  const suggestions = suggestionCountForArea(db, area.id);
+  const locked = liveQuests.length > 0;
   return {
     id: mockAreaApiId(db, area),
     name: area.name,
@@ -423,8 +462,44 @@ function adminAreaView(db: MockDb, area: Area): AdminAreaView {
     regionApiId: mockRegionApiId(db, area.regionId),
     regionId: area.regionId,
     regionName: region?.name ?? area.regionId,
+    regionIcon: region?.icon ?? "",
     city: region?.city ?? "",
+    stopCount,
+    locked,
+    liveQuests,
+    canDelete: !locked && stopCount === 0 && suggestions === 0,
   };
+}
+
+function adminRegionView(db: MockDb, region: Region): AdminRegionView {
+  const areas = db.areas.filter((a) => a.regionId === region.id);
+  const liveQuests = areas.flatMap((a) => liveQuestsForArea(db, a));
+  const uniqueLive = [...new Map(liveQuests.map((q) => [q.id, q])).values()];
+  const stopCount = areas.reduce((n, a) => n + stopCountForArea(db, a.id), 0);
+  const suggestionCount = areas.reduce((n, a) => n + suggestionCountForArea(db, a.id), 0);
+  const locked = uniqueLive.length > 0;
+  return {
+    id: mockRegionApiId(db, region.id),
+    name: region.name,
+    icon: region.icon,
+    city: region.city,
+    sortOrder: region.sortOrder,
+    areaCount: areas.length,
+    stopCount,
+    locked,
+    liveQuests: uniqueLive,
+    canDelete: !locked && stopCount === 0 && suggestionCount === 0,
+  };
+}
+
+function nextSortInRegion(db: MockDb, regionId: RegionId): number {
+  const orders = db.areas.filter((a) => a.regionId === regionId).map((a) => a.sortOrder);
+  return orders.length === 0 ? 1 : Math.max(...orders) + 1;
+}
+
+function nextRegionSort(db: MockDb): number {
+  const orders = db.regions.map((r) => r.sortOrder);
+  return orders.length === 0 ? 1 : Math.max(...orders) + 1;
 }
 
 /** The prototype's looksLike(): exact match, or one name containing the other. */
@@ -863,25 +938,31 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         requireAdmin();
         const input = parse(upsertAreaSchema, rawInput);
         const region = mockRegionByApiId(db, input.regionApiId);
-        const slug = slugAreaId(input.name);
         const duplicate = db.areas.find(
           (a) =>
-            a.regionId === region.id &&
             a.name.toLowerCase() === input.name.toLowerCase() &&
             mockAreaApiId(db, a) !== input.id,
         );
         if (duplicate) {
-          throw new ApiError("DUPLICATE", `${input.name} is already an area in ${region.name}`);
+          throw new ApiError("DUPLICATE", `${input.name} is already an area`);
         }
         if (input.id) {
           const area = db.areas.find((a) => mockAreaApiId(db, a) === input.id);
           if (!area) throw new ApiError("NOT_FOUND", "Area not found");
-          // Keep the slug id stable so existing stops keep their areaId.
+          const view = adminAreaView(db, area);
+          if (view.locked) {
+            const title = view.liveQuests[0]?.title ?? "A quest";
+            throw new ApiError(
+              "CONFLICT",
+              `"${title}" is happening in ${area.name} today, so the area can't be edited until it ends`,
+            );
+          }
           area.name = input.name;
           area.regionId = region.id;
-          area.sortOrder = input.sortOrder;
+          if (input.sortOrder != null) area.sortOrder = input.sortOrder;
           return adminAreaView(db, area);
         }
+        const slug = slugAreaId(input.name);
         if (db.areas.some((a) => a.id === slug)) {
           throw new ApiError("DUPLICATE", `${input.name} is already an area`);
         }
@@ -889,10 +970,106 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           id: slug,
           name: input.name,
           regionId: region.id,
-          sortOrder: input.sortOrder,
+          sortOrder: input.sortOrder ?? nextSortInRegion(db, region.id),
         };
         db.areas.push(area);
         return adminAreaView(db, area);
+      }),
+
+    deleteArea: (id) =>
+      write((db) => {
+        requireAdmin();
+        const area = db.areas.find((a) => mockAreaApiId(db, a) === id);
+        if (!area) throw new ApiError("NOT_FOUND", "Area not found");
+        const view = adminAreaView(db, area);
+        if (view.locked) {
+          const title = view.liveQuests[0]?.title ?? "A quest";
+          throw new ApiError(
+            "CONFLICT",
+            `"${title}" is happening in ${area.name} today, so the area can't be deleted until it ends`,
+          );
+        }
+        if (!view.canDelete) {
+          const suggestions = suggestionCountForArea(db, area.id);
+          throw new ApiError(
+            "CONFLICT",
+            `${area.name} can't be deleted while it still has ${view.stopCount} stop${view.stopCount === 1 ? "" : "s"}${suggestions ? ` and ${suggestions} suggestion${suggestions === 1 ? "" : "s"}` : ""}. Move the stops to another area first`,
+          );
+        }
+        db.areas = db.areas.filter((a) => a.id !== area.id);
+      }),
+
+    getAdminRegions: () =>
+      read((db) => {
+        requireAdmin();
+        return [...db.regions]
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+          .map((r) => adminRegionView(db, r));
+      }),
+
+    upsertRegion: (rawInput) =>
+      write((db) => {
+        requireAdmin();
+        const input = parse(upsertRegionSchema, rawInput);
+        const duplicate = db.regions.find(
+          (r) =>
+            r.name.toLowerCase() === input.name.toLowerCase() &&
+            mockRegionApiId(db, r.id) !== input.id,
+        );
+        if (duplicate) {
+          throw new ApiError("DUPLICATE", `${input.name} is already a region`);
+        }
+        if (input.id) {
+          const region = db.regions.find((r) => mockRegionApiId(db, r.id) === input.id);
+          if (!region) throw new ApiError("NOT_FOUND", "Region not found");
+          const view = adminRegionView(db, region);
+          if (view.locked) {
+            throw new ApiError(
+              "CONFLICT",
+              `A quest is happening in ${region.name} today, so the region can't be edited until it ends`,
+            );
+          }
+          region.name = input.name;
+          region.icon = input.icon;
+          region.city = input.city;
+          if (input.sortOrder != null) region.sortOrder = input.sortOrder;
+          return adminRegionView(db, region);
+        }
+        const id = slugAreaId(input.name) as RegionId;
+        if (db.regions.some((r) => r.id === id)) {
+          throw new ApiError("DUPLICATE", `${input.name} is already a region`);
+        }
+        const region: Region = {
+          id,
+          name: input.name,
+          icon: input.icon,
+          city: input.city,
+          sortOrder: input.sortOrder ?? nextRegionSort(db),
+        };
+        db.regions.push(region);
+        return adminRegionView(db, region);
+      }),
+
+    deleteRegion: (id) =>
+      write((db) => {
+        requireAdmin();
+        const region = db.regions.find((r) => mockRegionApiId(db, r.id) === id);
+        if (!region) throw new ApiError("NOT_FOUND", "Region not found");
+        const view = adminRegionView(db, region);
+        if (view.locked) {
+          throw new ApiError(
+            "CONFLICT",
+            `A quest is happening in ${region.name} today, so the region can't be deleted until it ends`,
+          );
+        }
+        if (!view.canDelete) {
+          throw new ApiError(
+            "CONFLICT",
+            `${region.name} can't be deleted while its areas still have ${view.stopCount} stops. Move the stops to another area first`,
+          );
+        }
+        db.areas = db.areas.filter((a) => a.regionId !== region.id);
+        db.regions = db.regions.filter((r) => r.id !== region.id);
       }),
 
     getAdminQuests: () =>

@@ -5,7 +5,9 @@ import { areaId } from "@/lib/tokens";
 import {
   type AdminAreaView,
   type AdminCheckInView,
+  type AdminLiveQuest,
   type AdminQuestView,
+  type AdminRegionView,
   type AdminSuggestionView,
   type ApproveSuggestionInput,
   type RejectReason,
@@ -13,6 +15,7 @@ import {
   type StopSuggestion,
   type StopView,
   type UpsertAreaInput,
+  type UpsertRegionInput,
   type UpsertStopInput,
 } from "@/lib/api/types";
 import { liveRequest } from "./request";
@@ -334,7 +337,12 @@ export async function approveCheckIn(id: string): Promise<AdminCheckInView> {
   };
 }
 
-// -- Areas ------------------------------------------------------------------
+// -- Areas & regions --------------------------------------------------------
+
+interface ApiAdminLiveQuest {
+  id: string;
+  title: string;
+}
 
 interface ApiAdminAreaRegion {
   id: number;
@@ -347,21 +355,49 @@ interface ApiAdminAreaRegion {
 interface ApiAdminArea {
   id: number;
   name: string;
-  region_id: number;
+  region_id?: number;
   sort_order: number;
   region?: ApiAdminAreaRegion | string;
   city?: string;
+  stop_count?: number;
+  locked?: boolean;
+  live_quests?: ApiAdminLiveQuest[];
+  can_delete?: boolean;
+}
+
+interface ApiAdminRegion {
+  id: number;
+  name: string;
+  icon: string;
+  city: string;
+  sort_order: number;
+  area_count?: number;
+  stop_count?: number;
+  locked?: boolean;
+  live_quests?: ApiAdminLiveQuest[];
+  can_delete?: boolean;
+}
+
+function mapLiveQuests(rows: ApiAdminLiveQuest[] | undefined): AdminLiveQuest[] {
+  return (rows ?? []).map((q) => ({ id: q.id, title: q.title }));
 }
 
 export function mapApiAdminArea(row: ApiAdminArea): AdminAreaView {
   const regionName =
     typeof row.region === "string" ? row.region : (row.region?.name ?? "");
   const regionApiId =
-    typeof row.region === "object" && row.region ? row.region.id : row.region_id;
+    typeof row.region === "object" && row.region
+      ? row.region.id
+      : (row.region_id ?? 0);
+  const regionIcon =
+    typeof row.region === "object" && row.region ? (row.region.icon ?? "") : "";
   const city =
     row.city ??
     (typeof row.region === "object" && row.region ? (row.region.city ?? "") : "");
   const tokenId: RegionId = regionName ? regionIdFromName(regionName) : "main";
+  const locked = row.locked === true;
+  const liveQuests = mapLiveQuests(row.live_quests);
+  const stopCount = row.stop_count ?? 0;
   return {
     id: row.id,
     name: row.name,
@@ -369,16 +405,47 @@ export function mapApiAdminArea(row: ApiAdminArea): AdminAreaView {
     regionApiId,
     regionId: tokenId,
     regionName: regionName || tokenId,
+    regionIcon,
     city,
+    stopCount,
+    locked,
+    liveQuests,
+    canDelete: row.can_delete === true,
+  };
+}
+
+export function mapApiAdminRegion(row: ApiAdminRegion): AdminRegionView {
+  return {
+    id: row.id,
+    name: row.name,
+    icon: row.icon,
+    city: row.city,
+    sortOrder: row.sort_order,
+    areaCount: row.area_count ?? 0,
+    stopCount: row.stop_count ?? 0,
+    locked: row.locked === true,
+    liveQuests: mapLiveQuests(row.live_quests),
+    canDelete: row.can_delete === true,
   };
 }
 
 function toApiAreaBody(input: UpsertAreaInput): Record<string, unknown> {
-  return {
+  const body: Record<string, unknown> = {
     name: input.name,
     region_id: input.regionApiId,
-    sort_order: input.sortOrder,
   };
+  if (input.sortOrder != null) body.sort_order = input.sortOrder;
+  return body;
+}
+
+function toApiRegionBody(input: UpsertRegionInput): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    name: input.name,
+    icon: input.icon,
+    city: input.city,
+  };
+  if (input.sortOrder != null) body.sort_order = input.sortOrder;
+  return body;
 }
 
 /** GET /api/v1/admin/areas */
@@ -399,4 +466,38 @@ export async function upsertArea(input: UpsertAreaInput): Promise<AdminAreaView>
     : await liveRequest("/api/v1/admin/areas", { method: "POST", json });
   const body = (await res.json()) as ApiAdminArea;
   return mapApiAdminArea(body);
+}
+
+/** DELETE /api/v1/admin/areas/:id */
+export async function deleteArea(id: number): Promise<void> {
+  await liveRequest(`/api/v1/admin/areas/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
+}
+
+/** GET /api/v1/admin/regions */
+export async function fetchAdminRegions(): Promise<AdminRegionView[]> {
+  const res = await liveRequest("/api/v1/admin/regions");
+  const body = (await res.json()) as ApiAdminRegion[];
+  return body.map(mapApiAdminRegion);
+}
+
+/** POST /api/v1/admin/regions or PATCH /api/v1/admin/regions/:id */
+export async function upsertRegion(input: UpsertRegionInput): Promise<AdminRegionView> {
+  const json = toApiRegionBody(input);
+  const res = input.id
+    ? await liveRequest(`/api/v1/admin/regions/${encodeURIComponent(String(input.id))}`, {
+        method: "PATCH",
+        json,
+      })
+    : await liveRequest("/api/v1/admin/regions", { method: "POST", json });
+  const body = (await res.json()) as ApiAdminRegion;
+  return mapApiAdminRegion(body);
+}
+
+/** DELETE /api/v1/admin/regions/:id */
+export async function deleteRegion(id: number): Promise<void> {
+  await liveRequest(`/api/v1/admin/regions/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
 }

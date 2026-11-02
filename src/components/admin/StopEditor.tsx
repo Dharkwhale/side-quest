@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useToast } from "@/components/candy/Toast";
 import { PARTNER_PERK_MAX, STOP_NAME_MAX, STOP_TIP_MAX, SUGGESTION_QP } from "@/lib/api/schemas";
@@ -21,7 +21,16 @@ import {
   type StopFormInput,
   type StopFormOutput,
 } from "./stopForm";
-import { adminButton, adminField, adminLabel } from "./ui";
+import {
+  AdminField,
+  adminButton,
+  adminField,
+  adminForm,
+  adminFormBody,
+  adminFormError,
+  adminFormFooter,
+  adminLabel,
+} from "./ui";
 
 export type StopEditorTarget =
   | { mode: "approve"; suggestion: AdminSuggestionView }
@@ -33,7 +42,7 @@ export function stopEditorTitle(target: StopEditorTarget): string {
   return target.mode === "edit" ? "Edit stop" : "New stop";
 }
 
-const ERROR = "mt-1 text-sm font-semibold text-admin-reject";
+const ERROR = `mt-1 ${adminFormError}`;
 const HINT = "mt-1 text-sm text-admin-muted";
 
 function defaults(target: StopEditorTarget): StopFormInput {
@@ -119,8 +128,8 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
   });
 
   return (
-    <form noValidate onSubmit={handleSubmit(submit)} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+    <form noValidate onSubmit={handleSubmit(submit)} className={adminForm}>
+      <div className={adminFormBody}>
         {isApprove && (
           <p className="text-base text-admin-muted">
             Suggested by @{target.suggestion.suggester.handle}. Saving adds it to the map and pays
@@ -128,7 +137,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
           </p>
         )}
 
-        <Field label="Name" htmlFor={`${id}-name`}>
+        <AdminField label="Name" htmlFor={`${id}-name`}>
           <input
             id={`${id}-name`}
             {...register("name")}
@@ -138,26 +147,26 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
             {...a11y("name")}
           />
           {fieldError("name")}
-        </Field>
+        </AdminField>
 
         <div className="grid gap-4 sm:grid-cols-2">
           {isApprove ? (
             <>
-              <Field label="Area" htmlFor={`${id}-area`}>
+              <AdminField label="Area" htmlFor={`${id}-area`}>
                 <input id={`${id}-area`} readOnly value={target.suggestion.areaName} className={adminField} />
-              </Field>
-              <Field label="Category" htmlFor={`${id}-category`}>
+              </AdminField>
+              <AdminField label="Category" htmlFor={`${id}-category`}>
                 <input
                   id={`${id}-category`}
                   readOnly
                   value={CATEGORIES[target.suggestion.category].label}
                   className={adminField}
                 />
-              </Field>
+              </AdminField>
             </>
           ) : (
             <>
-              <Field label="Area" htmlFor={`${id}-area`}>
+              <AdminField label="Area" htmlFor={`${id}-area`}>
                 <select id={`${id}-area`} {...register("areaId")} className={adminField} {...a11y("areaId")}>
                   <option value="" disabled>
                     Choose an area
@@ -173,8 +182,8 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
                   ))}
                 </select>
                 {fieldError("areaId")}
-              </Field>
-              <Field label="Category" htmlFor={`${id}-category`}>
+              </AdminField>
+              <AdminField label="Category" htmlFor={`${id}-category`}>
                 <select id={`${id}-category`} {...register("category")} className={adminField}>
                   {(Object.keys(CATEGORIES) as Category[]).map((key) => (
                     <option key={key} value={key}>
@@ -182,7 +191,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
                     </option>
                   ))}
                 </select>
-              </Field>
+              </AdminField>
             </>
           )}
         </div>
@@ -212,7 +221,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
           {fieldError("icon")}
         </fieldset>
 
-        <Field label="Tip" htmlFor={`${id}-tip`}>
+        <AdminField label="Tip" htmlFor={`${id}-tip`}>
           <textarea
             id={`${id}-tip`}
             {...register("tip")}
@@ -227,9 +236,9 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
               {tip.length}/{STOP_TIP_MAX}
             </p>
           </div>
-        </Field>
+        </AdminField>
 
-        <Field label="Paste Google Maps link" htmlFor={`${id}-maps`}>
+        <AdminField label="Paste Google Maps link" htmlFor={`${id}-maps`}>
           <input
             id={`${id}-maps`}
             type="url"
@@ -250,10 +259,10 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
             {linkStatus === "none" && "No coordinates found in that link. Open the place in Google Maps and copy the full link."}
             {linkStatus === null && "Fills the latitude and longitude below."}
           </p>
-        </Field>
+        </AdminField>
 
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Latitude" htmlFor={`${id}-lat`}>
+          <AdminField label="Latitude" htmlFor={`${id}-lat`}>
             <input
               id={`${id}-lat`}
               {...register("lat")}
@@ -264,8 +273,8 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
               {...a11y("lat")}
             />
             {fieldError("lat")}
-          </Field>
-          <Field label="Longitude" htmlFor={`${id}-lng`}>
+          </AdminField>
+          <AdminField label="Longitude" htmlFor={`${id}-lng`}>
             <input
               id={`${id}-lng`}
               {...register("lng")}
@@ -276,7 +285,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
               {...a11y("lng")}
             />
             {fieldError("lng")}
-          </Field>
+          </AdminField>
         </div>
 
         {!isApprove && (
@@ -286,7 +295,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
               Partner stop
             </label>
             {isPartner && (
-              <Field label="Partner perk" htmlFor={`${id}-perk`}>
+              <AdminField label="Partner perk" htmlFor={`${id}-perk`}>
                 <input
                   id={`${id}-perk`}
                   {...register("partnerPerk")}
@@ -296,7 +305,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
                   {...a11y("partnerPerk")}
                 />
                 {fieldError("partnerPerk")}
-              </Field>
+              </AdminField>
             )}
           </div>
         )}
@@ -308,7 +317,7 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
         )}
       </div>
 
-      <div className="flex flex-none justify-end gap-2 border-t border-admin-border px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
+      <div className={adminFormFooter}>
         <button type="button" className={adminButton.secondary} onClick={onDone}>
           Cancel
         </button>
@@ -321,16 +330,5 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
         </button>
       </div>
     </form>
-  );
-}
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} className={adminLabel}>
-        {label}
-      </label>
-      {children}
-    </div>
   );
 }

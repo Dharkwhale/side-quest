@@ -26,6 +26,33 @@ export const adminField =
 
 export const adminLabel = "mb-1 block text-sm font-semibold text-admin-text";
 
+/** Drawer form shell — matches StopEditor: scroll body + sticky footer. */
+export const adminForm = "flex min-h-0 flex-1 flex-col";
+export const adminFormBody = "flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4";
+export const adminFormFooter =
+  "flex flex-none flex-wrap justify-end gap-2 border-t border-admin-border px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]";
+export const adminFormError = "text-sm font-semibold text-admin-reject";
+
+/** Label + control block used inside adminFormBody (gap-4 spaces these). */
+export function AdminField({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className={adminLabel}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
 // relative: contains sr-only (absolute) labels inside scrolling tables.
 export const adminCard = "relative rounded-admin border border-admin-border bg-admin-surface";
 

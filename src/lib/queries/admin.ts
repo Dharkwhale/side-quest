@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiClient } from "@/lib/api/client";
-import type { UpsertAreaInput, UpsertStopInput } from "@/lib/api/types";
+import type { UpsertAreaInput, UpsertRegionInput, UpsertStopInput } from "@/lib/api/types";
 import { queryKeys } from "./keys";
+
+function invalidatePlaces(client: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.admin.areas }),
+    client.invalidateQueries({ queryKey: queryKeys.admin.regions }),
+    client.invalidateQueries({ queryKey: queryKeys.regions }),
+    client.invalidateQueries({ queryKey: queryKeys.stops.all }),
+  ]);
+}
 
 export function useAdminStops() {
   return useQuery({
@@ -35,12 +44,38 @@ export function useUpsertArea() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: UpsertAreaInput) => getApiClient().upsertArea(input),
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: queryKeys.admin.areas }),
-        client.invalidateQueries({ queryKey: queryKeys.regions }),
-        client.invalidateQueries({ queryKey: queryKeys.stops.all }),
-      ]),
+    onSuccess: () => invalidatePlaces(client),
+  });
+}
+
+export function useDeleteArea() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => getApiClient().deleteArea(id),
+    onSuccess: () => invalidatePlaces(client),
+  });
+}
+
+export function useAdminRegions() {
+  return useQuery({
+    queryKey: queryKeys.admin.regions,
+    queryFn: () => getApiClient().getAdminRegions(),
+  });
+}
+
+export function useUpsertRegion() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpsertRegionInput) => getApiClient().upsertRegion(input),
+    onSuccess: () => invalidatePlaces(client),
+  });
+}
+
+export function useDeleteRegion() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => getApiClient().deleteRegion(id),
+    onSuccess: () => invalidatePlaces(client),
   });
 }
 

@@ -400,6 +400,12 @@ export interface UpsertStopInput {
   partnerPerk: string | null;
 }
 
+/** Quest blocking an area/region edit or delete today. */
+export interface AdminLiveQuest {
+  id: string;
+  title: string;
+}
+
 /** GET /api/v1/admin/areas item. */
 export interface AdminAreaView {
   id: number;
@@ -408,7 +414,12 @@ export interface AdminAreaView {
   regionApiId: number;
   regionId: RegionId;
   regionName: string;
+  regionIcon: string;
   city: string;
+  stopCount: number;
+  locked: boolean;
+  liveQuests: AdminLiveQuest[];
+  canDelete: boolean;
 }
 
 /** POST / PATCH /api/v1/admin/areas. Without id it creates an area. */
@@ -416,7 +427,32 @@ export interface UpsertAreaInput {
   id?: number;
   name: string;
   regionApiId: number;
+  /** Omit on create to append at the end of the region. */
+  sortOrder?: number;
+}
+
+/** GET /api/v1/admin/regions item. */
+export interface AdminRegionView {
+  id: number;
+  name: string;
+  icon: string;
+  city: string;
   sortOrder: number;
+  areaCount: number;
+  stopCount: number;
+  locked: boolean;
+  liveQuests: AdminLiveQuest[];
+  canDelete: boolean;
+}
+
+/** POST / PATCH /api/v1/admin/regions. Without id it creates a region. */
+export interface UpsertRegionInput {
+  id?: number;
+  name: string;
+  icon: string;
+  city: string;
+  /** Omit on create to append at the end of the list. */
+  sortOrder?: number;
 }
 
 // ---------------------------------------------------------------------------

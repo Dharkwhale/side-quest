@@ -17,6 +17,7 @@ import {
   type RejectReason,
   type UpdateQuestInput,
   type UpsertAreaInput,
+  type UpsertRegionInput,
   type UpsertStopInput,
 } from "./types";
 
@@ -160,11 +161,38 @@ export const upsertStopSchema = z.object({
   partnerPerk: z.string().trim().max(PARTNER_PERK_MAX).nullable(),
 }) satisfies z.ZodType<UpsertStopInput>;
 
-export const AREA_NAME_MAX = 40;
+export const AREA_NAME_MIN = 2;
+export const AREA_NAME_MAX = 60;
+export const REGION_NAME_MIN = 2;
+export const REGION_NAME_MAX = 60;
+export const REGION_ICON_MAX = 16;
+export const REGION_CITY_MAX = 60;
+export const PLACE_SORT_MIN = 1;
+export const PLACE_SORT_MAX = 1000;
 
 export const upsertAreaSchema = z.object({
   id: z.number().int().positive().optional(),
-  name: z.string().trim().min(1, "Name the area").max(AREA_NAME_MAX),
+  name: z
+    .string()
+    .trim()
+    .min(AREA_NAME_MIN, "Name the area")
+    .max(AREA_NAME_MAX),
   regionApiId: z.number().int().positive(),
-  sortOrder: z.number().int().min(0),
+  sortOrder: z.number().int().min(PLACE_SORT_MIN).max(PLACE_SORT_MAX).optional(),
 }) satisfies z.ZodType<UpsertAreaInput>;
+
+export const upsertRegionSchema = z.object({
+  id: z.number().int().positive().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(REGION_NAME_MIN, "Name the region")
+    .max(REGION_NAME_MAX),
+  icon: z.string().trim().min(1, "Pick an icon").max(REGION_ICON_MAX),
+  city: z
+    .string()
+    .trim()
+    .min(REGION_NAME_MIN, "Name the city")
+    .max(REGION_CITY_MAX),
+  sortOrder: z.number().int().min(PLACE_SORT_MIN).max(PLACE_SORT_MAX).optional(),
+}) satisfies z.ZodType<UpsertRegionInput>;

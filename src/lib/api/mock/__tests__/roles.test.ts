@@ -50,6 +50,16 @@ describe("admin methods", () => {
       () => api.upsertStop(stopInput),
       () => api.getAdminAreas(),
       () => api.upsertArea({ name: "Jibowu", regionApiId: 1, sortOrder: 3 }),
+      () => api.deleteArea(999),
+      () => api.getAdminRegions(),
+      () =>
+        api.upsertRegion({
+          name: "Ibadan South",
+          icon: "🌴",
+          city: "Ibadan",
+          sortOrder: 7,
+        }),
+      () => api.deleteRegion(999),
       () => api.getAdminQuests(),
       () => api.setQuestHidden("q-food", true),
       () => api.getUnverifiedCheckIns(),

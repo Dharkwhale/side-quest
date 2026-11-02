@@ -56,6 +56,7 @@ describe("AdminShell", () => {
       "/admin",
       "/admin/stops",
       "/admin/areas",
+      "/admin/regions",
       "/admin/quests",
       "/admin/check-ins",
       "/discover",
