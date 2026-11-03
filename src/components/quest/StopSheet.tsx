@@ -116,6 +116,12 @@ function StopSheetBody({
         </Problem>
       ) : mine?.status === "error" ? (
         <Problem title="Couldn’t check in" body={mine.message}>
+          <CandyButton size="big" onClick={onRetry}>
+            Retry
+          </CandyButton>
+          <CandyButton variant="ghost" className="w-full" onClick={onAnyway}>
+            Check in anyway
+          </CandyButton>
           {back}
         </Problem>
       ) : (
