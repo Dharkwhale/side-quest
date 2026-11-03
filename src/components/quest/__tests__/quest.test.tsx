@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/candy/Toast";
 import type { ApiClient } from "@/lib/api/client";
 import { createMockAdapter } from "@/lib/api/mock/adapter";
 import { mutateDb, resetMockDb } from "@/lib/api/mock/db";
-import type { QuestDetail } from "@/lib/api/types";
+import { ApiError, type QuestDetail } from "@/lib/api/types";
 import { signInForTests, signOutForTests } from "@/lib/auth/testSession";
 import { footerAction } from "../QuestFooter";
 import { QuestDetailScreen } from "../QuestDetailScreen";
@@ -393,6 +393,30 @@ describe("QuestDetailScreen", () => {
     expect(screen.getByText("0/4 stops checked in · ⏳ 1 waiting for admin")).toBeTruthy();
     fireEvent.click(node);
     expect(within(dialog()).getByText("⏳ Waiting for admin to confirm your check-in")).toBeTruthy();
+  });
+
+  it("offers Check in anyway when the API rejects a GPS check-in", async () => {
+    await holder.api.joinQuest("q-food");
+    const realCheckIn = holder.api.checkIn.bind(holder.api);
+    vi.spyOn(holder.api, "checkIn").mockImplementation(async (questId, input) => {
+      if (input.unverified !== true) {
+        throw new ApiError("VALIDATION", "Couldn't check in here. Try again.");
+      }
+      return realCheckIn(questId, input);
+    });
+    renderQuest("q-food");
+
+    await checkInAt(1);
+    const sheet = await waitFor(() => {
+      const d = dialog();
+      expect(within(d).getByText("Couldn’t check in")).toBeTruthy();
+      return d;
+    });
+    expect(within(sheet).getByText("Couldn't check in here. Try again.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Check in anyway" }));
+
+    await waitFor(() => expect(toast()).toContain("Saved. An admin will confirm it."));
+    expect(button(/^Stop 1:/).getAttribute("aria-label")).toMatch(/, waiting for admin$/);
   });
 
   it("holds the trophy back while a check-in is unverified", async () => {
