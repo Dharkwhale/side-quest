@@ -4,7 +4,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useToast } from "@/components/candy/Toast";
-import { PARTNER_PERK_MAX, STOP_NAME_MAX, STOP_TIP_MAX, SUGGESTION_QP } from "@/lib/api/schemas";
+import {
+  CHECK_IN_RADIUS_MAX,
+  CHECK_IN_RADIUS_MIN,
+  MAX_ACCURACY_MAX,
+  MAX_ACCURACY_MIN,
+  PARTNER_PERK_MAX,
+  STOP_NAME_MAX,
+  STOP_TIP_MAX,
+  SUGGESTION_QP,
+} from "@/lib/api/schemas";
 import { isApiError, type AdminSuggestionView, type StopView } from "@/lib/api/types";
 import { useUpsertStop } from "@/lib/queries/admin";
 import { useApproveSuggestion } from "@/lib/queries/suggestions";
@@ -289,25 +298,66 @@ export function StopEditor({ target, onDone }: { target: StopEditorTarget; onDon
         </div>
 
         {!isApprove && (
-          <div className="flex flex-col gap-3">
-            <label className="flex min-h-11 items-center gap-2.5 text-base font-semibold">
-              <input type="checkbox" {...register("isPartner")} className="size-5 accent-admin-primary" />
-              Partner stop
-            </label>
-            {isPartner && (
-              <AdminField label="Partner perk" htmlFor={`${id}-perk`}>
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <AdminField label="Check-in radius (m)" htmlFor={`${id}-radius`}>
                 <input
-                  id={`${id}-perk`}
-                  {...register("partnerPerk")}
-                  maxLength={PARTNER_PERK_MAX}
-                  placeholder={`e.g. 10% off for ${APP_NAME} players`}
+                  id={`${id}-radius`}
+                  type="number"
+                  inputMode="numeric"
+                  min={CHECK_IN_RADIUS_MIN}
+                  max={CHECK_IN_RADIUS_MAX}
+                  step={1}
+                  placeholder="200"
+                  autoComplete="off"
                   className={adminField}
-                  {...a11y("partnerPerk")}
+                  {...register("checkInRadiusM")}
+                  {...a11y("checkInRadiusM", `${id}-gps-hint`)}
                 />
-                {fieldError("partnerPerk")}
+                {fieldError("checkInRadiusM")}
               </AdminField>
-            )}
-          </div>
+              <AdminField label="Max GPS accuracy (m)" htmlFor={`${id}-accuracy`}>
+                <input
+                  id={`${id}-accuracy`}
+                  type="number"
+                  inputMode="numeric"
+                  min={MAX_ACCURACY_MIN}
+                  max={MAX_ACCURACY_MAX}
+                  step={1}
+                  placeholder="100"
+                  autoComplete="off"
+                  className={adminField}
+                  {...register("maxAccuracyM")}
+                  {...a11y("maxAccuracyM", `${id}-gps-hint`)}
+                />
+                {fieldError("maxAccuracyM")}
+              </AdminField>
+            </div>
+            <p id={`${id}-gps-hint`} className={HINT}>
+              Leave blank for the defaults (200 m / 100 m). Looser limits help stops indoors,
+              like malls, where GPS is vague.
+            </p>
+
+            <div className="flex flex-col gap-3">
+              <label className="flex min-h-11 items-center gap-2.5 text-base font-semibold">
+                <input type="checkbox" {...register("isPartner")} className="size-5 accent-admin-primary" />
+                Partner stop
+              </label>
+              {isPartner && (
+                <AdminField label="Partner perk" htmlFor={`${id}-perk`}>
+                  <input
+                    id={`${id}-perk`}
+                    {...register("partnerPerk")}
+                    maxLength={PARTNER_PERK_MAX}
+                    placeholder={`e.g. 10% off for ${APP_NAME} players`}
+                    className={adminField}
+                    {...a11y("partnerPerk")}
+                  />
+                  {fieldError("partnerPerk")}
+                </AdminField>
+              )}
+            </div>
+          </>
         )}
 
         {errors.root && (

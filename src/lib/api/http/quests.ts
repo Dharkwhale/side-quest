@@ -34,7 +34,8 @@ function checkInFailureMessage(failure: string | null): string {
   if (failure === "too_far") {
     return "You’re too far from this stop. Get closer and try again.";
   }
-  if (failure === "accuracy") {
+  // Live API enum is "low_accuracy" (not "accuracy").
+  if (failure === "low_accuracy" || failure === "accuracy") {
     return "GPS isn’t accurate enough yet. Wait a moment and try again.";
   }
   return "Couldn’t check in here. Try again.";

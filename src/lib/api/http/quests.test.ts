@@ -315,6 +315,21 @@ describe("mapApiCheckInResult", () => {
       }),
     ).toThrow(/too far/i);
   });
+
+  it("throws a clear message for low_accuracy", () => {
+    expect(() =>
+      mapApiCheckInResult({
+        checked_in: false,
+        verified: false,
+        distance_m: 12,
+        accuracy_m: 180,
+        failure: "low_accuracy",
+        xp_awarded: 0,
+        quest_completed: false,
+        completion_xp_awarded: 0,
+      }),
+    ).toThrow(/accurate enough/i);
+  });
 });
 
 describe("checkIn", () => {

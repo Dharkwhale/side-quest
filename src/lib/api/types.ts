@@ -79,6 +79,12 @@ export interface Stop {
   discoveredBy: string | null;
   isPartner: boolean;
   partnerPerk: string | null;
+  /**
+   * Admin-only GPS gate (metres). Null = API default (200 m radius /
+   * 100 m accuracy). Player stop list responses omit these.
+   */
+  checkInRadiusM: number | null;
+  maxAccuracyM: number | null;
   createdAt: IsoDate;
 }
 
@@ -398,6 +404,9 @@ export interface UpsertStopInput {
   status: StopStatus;
   isPartner: boolean;
   partnerPerk: string | null;
+  /** Null = default on create; on edit, null resets to the API default. */
+  checkInRadiusM: number | null;
+  maxAccuracyM: number | null;
 }
 
 /** Quest blocking an area/region edit or delete today. */

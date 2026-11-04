@@ -16,6 +16,8 @@ const stopInput = {
   status: "live" as const,
   isPartner: false,
   partnerPerk: null,
+  checkInRadiusM: null,
+  maxAccuracyM: null,
 };
 
 beforeEach(() => {

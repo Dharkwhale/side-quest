@@ -853,6 +853,8 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           discoveredBy: suggestion.userId,
           isPartner: false,
           partnerPerk: null,
+          checkInRadiusM: null,
+          maxAccuracyM: null,
           createdAt: now,
         };
         db.stops.push(stop);
@@ -913,6 +915,8 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         const stop: Stop = {
           id: nextId(db, "stop"),
           ...fields,
+          checkInRadiusM: fields.checkInRadiusM ?? null,
+          maxAccuracyM: fields.maxAccuracyM ?? null,
           discoveredBy: null,
           createdAt: new Date().toISOString(),
         };

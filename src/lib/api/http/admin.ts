@@ -132,6 +132,8 @@ export async function approveSuggestion(
     discoveredBy: null,
     isPartner: false,
     partnerPerk: null,
+    checkInRadiusM: null,
+    maxAccuracyM: null,
     createdAt: "",
   };
 }
@@ -166,11 +168,16 @@ export async function rejectSuggestion(
 interface ApiAdminStop extends ApiStopListItem {
   status: "live" | "archived";
   created_at?: string;
+  check_in_radius_m?: number | null;
+  max_accuracy_m?: number | null;
 }
 
 function mapAdminStop(row: ApiAdminStop): StopView {
   const view = mapApiStop(row, row.status);
   if (row.created_at) view.createdAt = row.created_at;
+  view.checkInRadiusM =
+    typeof row.check_in_radius_m === "number" ? row.check_in_radius_m : null;
+  view.maxAccuracyM = typeof row.max_accuracy_m === "number" ? row.max_accuracy_m : null;
   return view;
 }
 
@@ -190,7 +197,7 @@ function apiCategory(category: Category): string {
 }
 
 function toApiStopBody(input: UpsertStopInput, areaApiId: number): Record<string, unknown> {
-  return {
+  const body: Record<string, unknown> = {
     name: input.name,
     category: apiCategory(input.category),
     area_id: areaApiId,
@@ -202,6 +209,15 @@ function toApiStopBody(input: UpsertStopInput, areaApiId: number): Record<string
     is_partner: input.isPartner,
     partner_perk: input.isPartner ? input.partnerPerk : null,
   };
+  // Create: omit nulls (API defaults). Edit: send null to reset.
+  if (input.id) {
+    body.check_in_radius_m = input.checkInRadiusM;
+    body.max_accuracy_m = input.maxAccuracyM;
+  } else {
+    if (input.checkInRadiusM != null) body.check_in_radius_m = input.checkInRadiusM;
+    if (input.maxAccuracyM != null) body.max_accuracy_m = input.maxAccuracyM;
+  }
+  return body;
 }
 
 /** POST /api/v1/admin/stops or PATCH /api/v1/admin/stops/:id */

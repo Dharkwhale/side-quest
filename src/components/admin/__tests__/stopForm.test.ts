@@ -71,6 +71,8 @@ const stop: Stop = {
   discoveredBy: null,
   isPartner: true,
   partnerPerk: "10% off prints",
+  checkInRadiusM: 400,
+  maxAccuracyM: 150,
   createdAt: "2026-10-01T00:00:00.000Z",
 };
 
@@ -129,10 +131,12 @@ describe("prefill and API bodies", () => {
       status: "archived",
       isPartner: false,
       partnerPerk: null,
+      checkInRadiusM: 400,
+      maxAccuracyM: 150,
     });
   });
 
-  it("creates live stops with no id", () => {
+  it("creates live stops with no id and null GPS gates when blank", () => {
     const values = stopFormSchema.parse({
       ...emptyStop(),
       name: "Jazzhole",
@@ -144,9 +148,35 @@ describe("prefill and API bodies", () => {
     const body = toUpsertInput(values);
     expect(body).not.toHaveProperty("id");
     expect(body.status).toBe("live");
+    expect(body.checkInRadiusM).toBeNull();
+    expect(body.maxAccuracyM).toBeNull();
+  });
+
+  it("accepts custom GPS gates and rejects out-of-range metres", () => {
+    const ok = stopFormSchema.parse({
+      ...fromStop(stop),
+      checkInRadiusM: "500",
+      maxAccuracyM: "80",
+    });
+    expect(ok.checkInRadiusM).toBe(500);
+    expect(ok.maxAccuracyM).toBe(80);
+
+    const bad = stopFormSchema.safeParse({
+      ...fromStop(stop),
+      checkInRadiusM: "20",
+      maxAccuracyM: "5",
+    });
+    expect(bad.error?.issues.map((i) => i.path[0])).toEqual(
+      expect.arrayContaining(["checkInRadiusM", "maxAccuracyM"]),
+    );
   });
 
   it("patches one field of a stop", () => {
-    expect(stopPatch(stop, { status: "live" })).toMatchObject({ id: "stop-1", status: "live", isPartner: true });
+    expect(stopPatch(stop, { status: "live" })).toMatchObject({
+      id: "stop-1",
+      status: "live",
+      isPartner: true,
+      checkInRadiusM: 400,
+    });
   });
 });
