@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("login", () => {
@@ -136,5 +137,25 @@ describe("syncSessionFromApi", () => {
       cookieSession: true,
     });
     expect(isSignedIn()).toBe(true);
+  });
+
+  it("does not clearSession on a failed /me before persist has hydrated", async () => {
+    const { syncSessionFromApi } = await import("./api");
+    const clearSpy = vi.spyOn(useAuthSession.getState(), "clearSession");
+    vi.spyOn(useAuthSession.persist, "hasHydrated").mockReturnValue(false);
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+
+    await expect(syncSessionFromApi()).resolves.toBe(false);
+    expect(clearSpy).not.toHaveBeenCalled();
+  });
+
+  it("clears an empty session after hydrate when /me fails", async () => {
+    const { syncSessionFromApi } = await import("./api");
+    const clearSpy = vi.spyOn(useAuthSession.getState(), "clearSession");
+    vi.spyOn(useAuthSession.persist, "hasHydrated").mockReturnValue(true);
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+
+    await expect(syncSessionFromApi()).resolves.toBe(false);
+    expect(clearSpy).toHaveBeenCalled();
   });
 });

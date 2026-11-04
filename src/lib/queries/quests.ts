@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   useMutation,
   useQuery,
@@ -17,6 +18,7 @@ import {
   type QuestsFilter,
   type UpdateQuestInput,
 } from "@/lib/api/types";
+import { useAuthHydrated, useAuthSession } from "@/lib/auth/session";
 import { queryKeys } from "./keys";
 
 export function useQuests(filter: QuestsFilter = {}) {
@@ -26,13 +28,39 @@ export function useQuests(filter: QuestsFilter = {}) {
   });
 }
 
+/**
+ * Quest detail includes my_status, so we must not fetch as a guest while the
+ * JWT is still loading from localStorage (that shows Join waitlist on a full
+ * quest the player already joined). Refetch when the session identity changes.
+ */
 export function useQuest(id: string) {
-  return useQuery({
+  const client = useQueryClient();
+  const hydrated = useAuthHydrated();
+  const authKey = useAuthSession(
+    (s) => `${s.token}|${s.userId}|${s.cookieSession ? "1" : "0"}`,
+  );
+  const prevAuth = useRef<string | null>(null);
+
+  const query = useQuery({
     queryKey: queryKeys.quests.detail(id),
     queryFn: () => getApiClient().getQuest(id),
+    enabled: hydrated && id.length > 0,
     // An API error (a bad id, a hidden quest) won't change on retry.
     retry: (failures, error) => !isApiError(error) && failures < 1,
   });
+
+  useEffect(() => {
+    if (!hydrated || !id) return;
+    if (prevAuth.current === null) {
+      prevAuth.current = authKey;
+      return;
+    }
+    if (prevAuth.current === authKey) return;
+    prevAuth.current = authKey;
+    void client.invalidateQueries({ queryKey: queryKeys.quests.detail(id) });
+  }, [hydrated, authKey, id, client]);
+
+  return query;
 }
 
 /** Anything that shows quests: feeds, details, stop details, me, admin lists. */

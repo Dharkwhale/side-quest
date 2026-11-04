@@ -104,7 +104,11 @@ export async function syncSessionFromApi(): Promise<boolean> {
       headers,
     });
     if (!res.ok) {
-      if (!token) useAuthSession.getState().clearSession();
+      // Only clear after persist has rehydrated. Clearing while the store is
+      // still empty wipes a JWT that hasn't been read from localStorage yet.
+      if (!token && useAuthSession.persist.hasHydrated()) {
+        useAuthSession.getState().clearSession();
+      }
       return false;
     }
     const me = (await res.json()) as { id: string };
