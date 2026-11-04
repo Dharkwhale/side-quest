@@ -2,6 +2,9 @@
 // verify return a JWT we keep in localStorage (and set `sq_session`).
 // Google sets an HttpOnly `sq_session` only — we detect that via /api/v1/me.
 
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -49,4 +52,21 @@ export function isSignedIn(
 export function getAccessToken(): string | null {
   const token = useAuthSession.getState().token.trim();
   return token || null;
+}
+
+/** True once localStorage has been read into the session store. */
+export function authSessionHydrated(): boolean {
+  return useAuthSession.persist.hasHydrated();
+}
+
+/**
+ * Subscribe to Zustand persist finishing. Until this is true, treat the
+ * session as unknown — never fetch as a guest or clearSession().
+ */
+export function useAuthHydrated(): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => useAuthSession.persist.onFinishHydration(onStoreChange),
+    () => useAuthSession.persist.hasHydrated(),
+    () => false,
+  );
 }
