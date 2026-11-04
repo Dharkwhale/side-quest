@@ -551,6 +551,8 @@ export function buildSeed(now: Date = new Date(), options: BuildSeedOptions = {}
         discoveredBy: null,
         isPartner: seedStop.name in PARTNER_PERKS,
         partnerPerk: PARTNER_PERKS[seedStop.name] ?? null,
+        checkInRadiusM: null,
+        maxAccuracyM: null,
         createdAt: created,
       });
     }
@@ -682,6 +684,8 @@ export function buildSeed(now: Date = new Date(), options: BuildSeedOptions = {}
           discoveredBy: seed.userId,
           isPartner: false,
           partnerPerk: null,
+          checkInRadiusM: null,
+          maxAccuracyM: null,
           createdAt: reviewedAt,
         });
       }

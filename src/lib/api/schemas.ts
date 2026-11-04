@@ -147,6 +147,12 @@ export const approveSuggestionSchema = z.object({
 
 export const rejectReasonSchema = z.enum(REJECT_REASONS) satisfies z.ZodType<RejectReason>;
 
+/** Admin stop GPS gates — whole metres; null means API default. */
+export const CHECK_IN_RADIUS_MIN = 50;
+export const CHECK_IN_RADIUS_MAX = 1000;
+export const MAX_ACCURACY_MIN = 20;
+export const MAX_ACCURACY_MAX = 1000;
+
 export const upsertStopSchema = z.object({
   id: z.string().min(1).optional(),
   name: z.string().trim().min(STOP_NAME_MIN).max(STOP_NAME_MAX),
@@ -159,6 +165,13 @@ export const upsertStopSchema = z.object({
   status: z.enum(["live", "archived"]),
   isPartner: z.boolean(),
   partnerPerk: z.string().trim().max(PARTNER_PERK_MAX).nullable(),
+  checkInRadiusM: z
+    .number()
+    .int()
+    .min(CHECK_IN_RADIUS_MIN)
+    .max(CHECK_IN_RADIUS_MAX)
+    .nullable(),
+  maxAccuracyM: z.number().int().min(MAX_ACCURACY_MIN).max(MAX_ACCURACY_MAX).nullable(),
 }) satisfies z.ZodType<UpsertStopInput>;
 
 export const AREA_NAME_MIN = 2;

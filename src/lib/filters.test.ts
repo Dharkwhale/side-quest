@@ -155,6 +155,8 @@ describe("sortBySchedule / filterDiscoverQuests", () => {
             discoveredByHandle: null,
             isPartner: false,
             partnerPerk: null,
+            checkInRadiusM: null,
+            maxAccuracyM: null,
           },
         },
       ],

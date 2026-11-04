@@ -4,8 +4,12 @@
 import { z } from "zod";
 import {
   categorySchema,
+  CHECK_IN_RADIUS_MAX,
+  CHECK_IN_RADIUS_MIN,
   LAT_RANGE,
   LNG_RANGE,
+  MAX_ACCURACY_MAX,
+  MAX_ACCURACY_MIN,
   PARTNER_PERK_MAX,
   STOP_NAME_MAX,
   STOP_NAME_MIN,
@@ -76,6 +80,28 @@ function coordinate(label: string, [min, max]: readonly [number, number]) {
     );
 }
 
+/** Optional whole metres as form text; empty → null (API default / reset). */
+function optionalMetres(label: string, min: number, max: number) {
+  return z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((value, ctx): number | null => {
+      if (value === "" || value == null) return null;
+      const n = typeof value === "number" ? value : Number(String(value).trim());
+      if (!Number.isFinite(n) || !Number.isInteger(n)) {
+        ctx.addIssue({ code: "custom", message: `${label} must be a whole number` });
+        return z.NEVER;
+      }
+      if (n < min || n > max) {
+        ctx.addIssue({
+          code: "custom",
+          message: `${label} must be between ${min} and ${max}`,
+        });
+        return z.NEVER;
+      }
+      return n;
+    });
+}
+
 export const stopFormSchema = z
   .object({
     name: z
@@ -93,6 +119,8 @@ export const stopFormSchema = z
       .max(STOP_TIP_MAX, `Keep it under ${STOP_TIP_MAX} characters`),
     lat: coordinate("latitude", LAT_RANGE),
     lng: coordinate("longitude", LNG_RANGE),
+    checkInRadiusM: optionalMetres("Check-in radius", CHECK_IN_RADIUS_MIN, CHECK_IN_RADIUS_MAX),
+    maxAccuracyM: optionalMetres("Max GPS accuracy", MAX_ACCURACY_MIN, MAX_ACCURACY_MAX),
     isPartner: z.boolean(),
     partnerPerk: z.string().trim().max(PARTNER_PERK_MAX, `Keep it under ${PARTNER_PERK_MAX} characters`),
   })
@@ -105,6 +133,10 @@ export const stopFormSchema = z
 export type StopFormInput = z.input<typeof stopFormSchema>;
 export type StopFormOutput = z.output<typeof stopFormSchema>;
 
+function metresField(value: number | null | undefined): string {
+  return value == null ? "" : String(value);
+}
+
 /** Approve: the suggestion's name, area and category, its reason as the tip. */
 export function fromSuggestion(suggestion: AdminSuggestionView): StopFormInput {
   return {
@@ -115,6 +147,8 @@ export function fromSuggestion(suggestion: AdminSuggestionView): StopFormInput {
     tip: suggestion.reason,
     lat: "",
     lng: "",
+    checkInRadiusM: "",
+    maxAccuracyM: "",
     isPartner: false,
     partnerPerk: "",
   };
@@ -129,6 +163,8 @@ export function fromStop(stop: Stop): StopFormInput {
     tip: stop.tip,
     lat: String(stop.lat),
     lng: String(stop.lng),
+    checkInRadiusM: metresField(stop.checkInRadiusM),
+    maxAccuracyM: metresField(stop.maxAccuracyM),
     isPartner: stop.isPartner,
     partnerPerk: stop.partnerPerk ?? "",
   };
@@ -143,6 +179,8 @@ export function emptyStop(): StopFormInput {
     tip: "",
     lat: "",
     lng: "",
+    checkInRadiusM: "",
+    maxAccuracyM: "",
     isPartner: false,
     partnerPerk: "",
   };
@@ -167,6 +205,8 @@ export function toUpsertInput(values: StopFormOutput, existing?: Stop): UpsertSt
     status: existing?.status ?? "live",
     isPartner: values.isPartner,
     partnerPerk: values.isPartner ? values.partnerPerk : null,
+    checkInRadiusM: values.checkInRadiusM,
+    maxAccuracyM: values.maxAccuracyM,
   };
 }
 
@@ -184,6 +224,8 @@ export function stopPatch(stop: Stop, changes: Partial<UpsertStopInput>): Upsert
     status: stop.status,
     isPartner: stop.isPartner,
     partnerPerk: stop.partnerPerk,
+    checkInRadiusM: stop.checkInRadiusM,
+    maxAccuracyM: stop.maxAccuracyM,
     ...changes,
   };
 }

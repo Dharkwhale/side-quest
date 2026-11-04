@@ -102,6 +102,8 @@ export function mapApiStop(stop: ApiStopListItem, status: "live" | "archived" = 
     discoveredBy: null,
     isPartner: stop.is_partner,
     partnerPerk: stop.partner_perk,
+    checkInRadiusM: null,
+    maxAccuracyM: null,
     createdAt: "",
     areaName: stop.area.name,
     regionId: regionIdFromName(stop.region.name),

@@ -232,18 +232,107 @@ describe("admin HTTP", () => {
       status: "live",
       isPartner: false,
       partnerPerk: null,
+      checkInRadiusM: null,
+      maxAccuracyM: null,
     });
     const post = fetchMock.mock.calls.find(
       ([url, init]) =>
         String(url).endsWith("/api/v1/admin/stops") &&
         String((init as RequestInit | undefined)?.method).toUpperCase() === "POST",
     );
-    expect(JSON.parse(String((post?.[1] as RequestInit).body))).toMatchObject({
+    const body = JSON.parse(String((post?.[1] as RequestInit).body));
+    expect(body).toMatchObject({
       area_id: 1,
       name: "Yaba Market Suya Spot",
       category: "food",
     });
-    expect(stop).toMatchObject({ id: "stop-1", areaId: "yaba", status: "live" });
+    expect(body).not.toHaveProperty("check_in_radius_m");
+    expect(body).not.toHaveProperty("max_accuracy_m");
+    expect(stop).toMatchObject({
+      id: "stop-1",
+      areaId: "yaba",
+      status: "live",
+      checkInRadiusM: null,
+      maxAccuracyM: null,
+    });
+  });
+
+  it("PATCHes GPS gates including null to reset, and maps them on list", async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/regions")) {
+        return new Response(JSON.stringify(regionsBody), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/v1/admin/stops/stop-1") && String(init?.method).toUpperCase() === "PATCH") {
+        const sent = JSON.parse(String(init?.body));
+        return new Response(
+          JSON.stringify({
+            id: "stop-1",
+            name: "Yaba Market Suya Spot",
+            icon: "🍢",
+            category: "food",
+            tip: "After 6pm",
+            lat: 6.5,
+            lng: 3.3,
+            area: { id: 1, name: "Yaba" },
+            region: { id: 1, name: "Mainland", icon: "🏙️", sort_order: 1 },
+            is_partner: false,
+            partner_perk: null,
+            discovered_by_handle: null,
+            status: "live",
+            check_in_radius_m: sent.check_in_radius_m,
+            max_accuracy_m: sent.max_accuracy_m,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      throw new Error(`unexpected: ${url}`);
+    });
+
+    const loosened = await upsertStop({
+      id: "stop-1",
+      name: "Yaba Market Suya Spot",
+      areaId: "yaba",
+      category: "food",
+      icon: "🍢",
+      tip: "After 6pm",
+      lat: 6.5,
+      lng: 3.3,
+      status: "live",
+      isPartner: false,
+      partnerPerk: null,
+      checkInRadiusM: 500,
+      maxAccuracyM: 250,
+    });
+    expect(JSON.parse(String((fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body))).toMatchObject({
+      check_in_radius_m: 500,
+      max_accuracy_m: 250,
+    });
+    expect(loosened).toMatchObject({ checkInRadiusM: 500, maxAccuracyM: 250 });
+
+    const reset = await upsertStop({
+      id: "stop-1",
+      name: "Yaba Market Suya Spot",
+      areaId: "yaba",
+      category: "food",
+      icon: "🍢",
+      tip: "After 6pm",
+      lat: 6.5,
+      lng: 3.3,
+      status: "live",
+      isPartner: false,
+      partnerPerk: null,
+      checkInRadiusM: null,
+      maxAccuracyM: null,
+    });
+    expect(JSON.parse(String((fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body))).toMatchObject({
+      check_in_radius_m: null,
+      max_accuracy_m: null,
+    });
+    expect(reset).toMatchObject({ checkInRadiusM: null, maxAccuracyM: null });
   });
 
   it("lists quests, hides one, lists and approves check-ins", async () => {
