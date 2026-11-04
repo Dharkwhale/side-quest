@@ -150,6 +150,18 @@ export async function leaveQuest(id: string): Promise<QuestDetail> {
   return fetchQuest(id);
 }
 
+/**
+ * POST /api/v1/quests/:id/start — joined player begins the route.
+ * Slim response; refetch detail for started_at on the player roster.
+ */
+export async function startQuest(id: string): Promise<QuestDetail> {
+  await liveRequest(`/api/v1/quests/${encodeURIComponent(id)}/start`, {
+    method: "POST",
+    json: {},
+  });
+  return fetchQuest(id);
+}
+
 /** POST /api/v1/quests/:id/check-ins */
 export async function checkIn(questId: string, input: CheckInInput): Promise<CheckInResult> {
   const res = await liveRequest(

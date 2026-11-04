@@ -180,6 +180,8 @@ export interface QuestPlayer {
   userId: string;
   status: QuestPlayerStatus;
   joinedAt: IsoDate;
+  /** When they tapped Start on the route map; null until they begin. */
+  startedAt: IsoDate | null;
   completedAt: IsoDate | null;
 }
 
@@ -220,6 +222,8 @@ export interface PointsEntry {
 export interface PublicPlayer {
   firstName: string;
   avatarEmoji: string;
+  /** Set once this player has tapped Start on the route. */
+  startedAt: IsoDate | null;
 }
 
 export interface QuestCreator {
@@ -265,6 +269,8 @@ export interface QuestListItem extends Omit<Quest, "creatorId" | "whatsappUrl"> 
   canEdit: boolean;
   /** Set once the current player has finished every stop. */
   myCompletedAt: IsoDate | null;
+  /** Set once the current player has tapped Start on the route. */
+  myStartedAt: IsoDate | null;
 }
 
 /** GET /api/quests/:id. */

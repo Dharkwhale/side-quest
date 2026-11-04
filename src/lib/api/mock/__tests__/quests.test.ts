@@ -114,6 +114,7 @@ describe("creator edit and delete", () => {
         userId: "u-tolu",
         status: "waitlist",
         joinedAt: new Date().toISOString(),
+        startedAt: null,
         completedAt: null,
       });
     });
@@ -217,6 +218,24 @@ describe("invite-only quests", () => {
       api.createQuest(questInput({ visibility: "secret" as never })),
       "VALIDATION",
     );
+  });
+});
+
+describe("startQuest", () => {
+  it("records startedAt for a joined player and is idempotent", async () => {
+    await api.joinQuest("q-food");
+    expect((await api.getQuest("q-food")).myStartedAt).toBeNull();
+
+    const started = await api.startQuest("q-food");
+    expect(started.myStartedAt).not.toBeNull();
+    expect(started.players.some((p) => p.firstName === "You" && p.startedAt)).toBe(true);
+
+    const again = await api.startQuest("q-food");
+    expect(again.myStartedAt).toBe(started.myStartedAt);
+  });
+
+  it("refuses guests who have not joined", async () => {
+    await expectCode(api.startQuest("q-food"), "FORBIDDEN");
   });
 });
 

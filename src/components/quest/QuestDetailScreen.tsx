@@ -1,18 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { CandyButton, CandyLink } from "@/components/candy/CandyButton";
 import { RouteMap } from "@/components/candy/RouteMap";
 import { confetti } from "@/components/candy/confetti";
 import { useToast } from "@/components/candy/Toast";
 import { categoryVars } from "@/components/candy/vars";
 import { isApiError, type QuestDetail } from "@/lib/api/types";
+import { requireAuth } from "@/lib/auth/requireAuth";
 import { useCheckIn } from "@/lib/geo/useCheckIn";
 import { useMe } from "@/lib/queries/me";
-import { useQuest } from "@/lib/queries/quests";
+import { queryKeys } from "@/lib/queries/keys";
+import { useQuest, useStartQuest } from "@/lib/queries/quests";
 import { QuestDetailSkeleton } from "./QuestDetailSkeleton";
 import { QuestFooter } from "./QuestFooter";
 import { QuestHero } from "./QuestHero";
+import { StartSheet } from "./StartSheet";
 import { StopSheet } from "./StopSheet";
 import { TrophySheet } from "./TrophySheet";
 
@@ -84,9 +89,22 @@ function LoadError({
 function QuestView({ quest }: { quest: QuestDetail }) {
   const { data: me } = useMe();
   const toast = useToast();
+  const router = useRouter();
+  const startQuest = useStartQuest();
+  const client = useQueryClient();
   const joined = quest.myStatus === "joined";
   const [stopIndex, setStopIndex] = useState<number | null>(null);
   const [trophyOpen, setTrophyOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
+
+  // Friends tapping Start show up here without a full reload.
+  useEffect(() => {
+    if (!joined) return;
+    const tick = window.setInterval(() => {
+      void client.invalidateQueries({ queryKey: queryKeys.quests.detail(quest.id) });
+    }, 15_000);
+    return () => window.clearInterval(tick);
+  }, [joined, quest.id, client]);
 
   const checkIn = useCheckIn(quest.id, {
     onResult: (result) => {
@@ -109,6 +127,34 @@ function QuestView({ quest }: { quest: QuestDetail }) {
     checkIn.reset();
   }
 
+  function openTrophy() {
+    setTrophyOpen(true);
+    if (quest.myCompletedAt !== null) confetti();
+  }
+
+  function onBegin() {
+    if (!requireAuth(router)) return;
+    startQuest.mutate(quest.id, {
+      onSuccess: () => {
+        toast(
+          quest.stops[0]
+            ? `You’re off. Stop 1 is ${quest.stops[0].stop.name}`
+            : "You’re off. Have fun out there.",
+        );
+        setStartOpen(false);
+      },
+      onError: (error) =>
+        toast(isApiError(error) ? error.message : "Couldn’t start. Try again."),
+    });
+  }
+
+  const startedPlayers = quest.players.filter((p) => p.startedAt !== null);
+  const othersStarted = startedPlayers.filter((p) => {
+    if (!me) return true;
+    const myFirst = me.user.name.trim().split(/\s+/)[0] ?? "";
+    return !(p.avatarEmoji === me.user.avatarEmoji && p.firstName === myFirst);
+  });
+
   return (
     <div style={categoryVars(quest.category)}>
       <QuestHero quest={quest} />
@@ -122,9 +168,11 @@ function QuestView({ quest }: { quest: QuestDetail }) {
           pendingStopIds={quest.myCheckIns.filter((c) => !c.verified).map((c) => c.stopId)}
           showYou={joined}
           youEmoji={me?.user.avatarEmoji}
+          startedPlayers={othersStarted}
           xpReward={quest.level * 100}
+          onStartClick={() => setStartOpen(true)}
           onStopClick={(_, index) => setStopIndex(index)}
-          onTrophyClick={() => setTrophyOpen(true)}
+          onTrophyClick={openTrophy}
         />
       </div>
 
@@ -136,6 +184,13 @@ function QuestView({ quest }: { quest: QuestDetail }) {
         onCheckIn={checkIn.start}
         onRetry={checkIn.retry}
         onAnyway={checkIn.anyway}
+      />
+      <StartSheet
+        quest={quest}
+        open={startOpen}
+        busy={startQuest.isPending}
+        onClose={() => setStartOpen(false)}
+        onStart={onBegin}
       />
       <TrophySheet quest={quest} open={trophyOpen} onClose={() => setTrophyOpen(false)} />
     </div>

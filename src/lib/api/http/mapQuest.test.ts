@@ -196,8 +196,8 @@ describe("mapApiQuestDetail", () => {
     const view = mapApiQuestDetail(detailSample);
     expect(view.description).toBe("Catch the bridge at golden hour, then eat.");
     expect(view.players).toEqual([
-      { firstName: "Chidi", avatarEmoji: "🐼" },
-      { firstName: "Seyi", avatarEmoji: "🐢" },
+      { firstName: "Chidi", avatarEmoji: "🐼", startedAt: null },
+      { firstName: "Seyi", avatarEmoji: "🐢", startedAt: null },
     ]);
     expect(view.whatsappUrl).toBeNull();
     expect(view.isLive).toBe(false);

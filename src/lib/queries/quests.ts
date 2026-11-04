@@ -194,6 +194,16 @@ export function useLeaveQuest() {
   });
 }
 
+/** Joined player taps Start on the route map. */
+export function useStartQuest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getApiClient().startQuest(id),
+    onSuccess: (quest) => client.setQueryData(queryKeys.quests.detail(quest.id), quest),
+    onSettled: () => invalidateQuests(client),
+  });
+}
+
 export function useCheckIn() {
   const client = useQueryClient();
   return useMutation({

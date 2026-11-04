@@ -191,7 +191,7 @@ describe("QuestDetailScreen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "The Lagos food run" })).toBeTruthy();
     expect(screen.getByText(/@chidera_eats$/)).toBeTruthy();
     expect(screen.getByText("4 places")).toBeTruthy();
-    expect(screen.getByText("3 of 6 players")).toBeTruthy();
+    expect(screen.getByText("3 of 6 players · 2 started")).toBeTruthy();
     expect(screen.getByText("₦15k–₦30k")).toBeTruthy();
     expect(screen.queryByText("Invite only")).toBeNull();
     expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(3);
@@ -201,7 +201,7 @@ describe("QuestDetailScreen", () => {
   it("says Self-paced on an unscheduled quest", async () => {
     renderQuest("q-photo");
     expect(await screen.findByText("Self-paced, play it any day")).toBeTruthy();
-    expect(screen.getByText("14 players joined")).toBeTruthy();
+    expect(screen.getByText("14 players joined · 2 started")).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Players" })).getAllByRole("listitem")).toHaveLength(5);
   });
 
@@ -238,6 +238,37 @@ describe("QuestDetailScreen", () => {
     expect(whatsapp.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
+  it("lets a joined player begin from the map Start node", async () => {
+    await holder.api.joinQuest("q-food");
+    renderQuest("q-food");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    expect(await screen.findByRole("heading", { name: "Start the quest" })).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Begin" }));
+
+    await waitFor(async () =>
+      expect((await holder.api.getQuest("q-food")).myStartedAt).not.toBeNull(),
+    );
+    await waitFor(() => expect(toast()).toMatch(/You.?re off/));
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(await screen.findByRole("heading", { name: "You’re on the road" })).toBeTruthy();
+  });
+
+  it("fires confetti again when opening Quest complete after finishing", async () => {
+    const { confetti: confettiMock } = await import("@/components/candy/confetti");
+    await holder.api.joinQuest("q-food");
+    mutateDb((db) => {
+      const mine = db.questPlayers.find((p) => p.questId === "q-food" && p.userId === "u-you");
+      if (mine) mine.completedAt = new Date().toISOString();
+    });
+    renderQuest("q-food");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Finish: earn/ }));
+    expect(await screen.findByRole("heading", { name: "Quest complete" })).toBeTruthy();
+    expect(confettiMock).toHaveBeenCalled();
+  });
+
   it("leaves, and the quest saves both ways", async () => {
     await holder.api.joinQuest("q-food");
     renderQuest("q-food");
@@ -251,7 +282,7 @@ describe("QuestDetailScreen", () => {
 
   it("joins the waitlist on a full quest, without confetti or the You marker", async () => {
     renderQuest("q-date");
-    expect(await screen.findByText("4 of 4 players")).toBeTruthy();
+    expect(await screen.findByText("4 of 4 players · 2 started")).toBeTruthy();
 
     fireEvent.click(await findButton("Join waitlist"));
 

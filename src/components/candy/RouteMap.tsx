@@ -1,6 +1,6 @@
 import { Fragment } from "react";
-import type { QuestStopView, StopView } from "@/lib/api/types";
-import { DECORATIONS, type Category } from "@/lib/tokens";
+import type { PublicPlayer, QuestStopView, StopView } from "@/lib/api/types";
+import { DECORATIONS, FACE_COLOURS, type Category } from "@/lib/tokens";
 import { CandyNode } from "./CandyNode";
 import { CandyRoad } from "./CandyRoad";
 import { MapDeco } from "./MapDeco";
@@ -26,8 +26,12 @@ export interface RouteMapProps {
   showYou?: boolean;
   /** Avatar in the "You" bubble. */
   youEmoji?: string;
+  /** Other joined players who have tapped Start (shown beside the node). */
+  startedPlayers?: readonly PublicPlayer[];
   /** XP for finishing, shown on the trophy label ("+400 XP"). */
   xpReward: number;
+  /** Called when Start is tapped. Makes the Start node a button. */
+  onStartClick?: () => void;
   /** Called with the tapped stop and its 0-based index. Makes stops buttons. */
   onStopClick?: (stop: RouteStop, index: number) => void;
   /** Called when the trophy is tapped. Makes the trophy a button. */
@@ -42,7 +46,9 @@ export function RouteMap({
   pendingStopIds = [],
   showYou = false,
   youEmoji = "🧑🏾",
+  startedPlayers = [],
   xpReward,
+  onStartClick,
   onStopClick,
   onTrophyClick,
 }: RouteMapProps) {
@@ -53,6 +59,7 @@ export function RouteMap({
   const decoAt = (k: number, p: { deco: { x: number; y: number } }) => (
     <MapDeco emoji={deco[k % deco.length]} at={p.deco} width={W} height={H} />
   );
+  const startedFaces = startedPlayers.slice(0, 4);
 
   return (
     <div
@@ -62,7 +69,12 @@ export function RouteMap({
       <CandyRoad d={d} width={W} height={H} />
 
       {decoAt(0, start)}
-      <CandyNode variant="start" label="Start" at={{ left: pct(start.x, W), top: pct(start.y, H) }} />
+      <CandyNode
+        variant="start"
+        label="Start"
+        onClick={onStartClick}
+        at={{ left: pct(start.x, W), top: pct(start.y, H) }}
+      />
       {showYou && (
         <div
           className="absolute flex -translate-x-1/2 -translate-y-full animate-bob items-center gap-1 rounded-full bg-white pt-0.5 pr-2.5 pl-1 text-candy-sm font-extrabold text-plum shadow-candy-me motion-reduce:animate-none"
@@ -73,6 +85,25 @@ export function RouteMap({
           </span>
           You
         </div>
+      )}
+      {startedFaces.length > 0 && (
+        <ul
+          aria-label="Players who started"
+          className="absolute flex -translate-y-1/2"
+          style={{ left: pct(start.x + 48, W), top: pct(start.y, H) }}
+        >
+          {startedFaces.map((player, i) => (
+            <li
+              key={`${player.firstName}-${i}`}
+              title={player.firstName}
+              className="-ml-1.5 grid size-6 place-items-center rounded-full border-2 border-white text-[11px] first:ml-0"
+              style={{ background: FACE_COLOURS[i % FACE_COLOURS.length] }}
+            >
+              <span aria-hidden="true">{player.avatarEmoji}</span>
+              <span className="sr-only">{player.firstName} started</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {stops.map((s, i) => {

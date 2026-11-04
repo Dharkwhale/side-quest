@@ -33,6 +33,7 @@ describe("privacy", () => {
           userId: u.id,
           status: "joined" as const,
           joinedAt: new Date().toISOString(),
+          startedAt: null,
           completedAt: null,
         })),
       );
@@ -54,7 +55,7 @@ describe("privacy", () => {
     const quest = await api.getQuest("q-date");
     expect(quest.players).toHaveLength(4);
     for (const player of quest.players) {
-      expect(Object.keys(player).sort()).toEqual(["avatarEmoji", "firstName"]);
+      expect(Object.keys(player).sort()).toEqual(["avatarEmoji", "firstName", "startedAt"]);
     }
     expect(quest.players[0].firstName).toBe("Kemi");
   });

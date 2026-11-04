@@ -185,7 +185,7 @@ describe("fetchQuest", () => {
     expect(quest).toMatchObject({
       id: "q1",
       description: "Catch the bridge at golden hour, then eat.",
-      players: [{ firstName: "Chidi", avatarEmoji: "🐼" }],
+      players: [{ firstName: "Chidi", avatarEmoji: "🐼", startedAt: null }],
       isLive: true,
     });
   });
