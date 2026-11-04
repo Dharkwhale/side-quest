@@ -613,6 +613,8 @@ export function buildSeed(now: Date = new Date(), options: BuildSeedOptions = {}
         userId,
         status: "joined",
         joinedAt: index === 0 ? createdAt : hoursAgo(now, index),
+        // Creator and the first guest have already tapped Start on live-feeling seeds.
+        startedAt: index < 2 ? hoursAgo(now, index + 1) : null,
         completedAt: finished ? hoursAgo(now, 24 * youDone) : null,
       });
     });

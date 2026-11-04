@@ -17,8 +17,10 @@ const MAX_FACES = 5;
 
 function playersText(quest: QuestDetail): string {
   const n = quest.playerCount;
-  if (quest.cap !== null) return `${n} of ${quest.cap} players`;
-  return `${n} player${n === 1 ? "" : "s"} joined`;
+  const started = quest.players.filter((p) => p.startedAt !== null).length;
+  const base = quest.cap !== null ? `${n} of ${quest.cap} players` : `${n} player${n === 1 ? "" : "s"} joined`;
+  if (started === 0) return base;
+  return `${base} · ${started} started`;
 }
 
 /** Back button, category pill and everything above the route, as in the prototype's openQuest(). */

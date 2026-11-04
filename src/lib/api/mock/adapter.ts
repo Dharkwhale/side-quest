@@ -254,6 +254,7 @@ function questListItem(db: MockDb, quest: Quest, userId: string): QuestListItem 
     isCreator,
     canEdit: isCreator && !hasOthers(db, quest),
     myCompletedAt: mine?.completedAt ?? null,
+    myStartedAt: mine?.startedAt ?? null,
   };
 }
 
@@ -263,7 +264,11 @@ function questDetail(db: MockDb, quest: Quest, userId: string): QuestDetail {
     .filter((p) => p.status === "joined")
     .map((p) => {
       const user = findUser(db, p.userId);
-      return { firstName: firstName(user.name), avatarEmoji: user.avatarEmoji };
+      return {
+        firstName: firstName(user.name),
+        avatarEmoji: user.avatarEmoji,
+        startedAt: p.startedAt,
+      };
     });
   return {
     ...item,
@@ -589,6 +594,7 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           userId: me,
           status: "joined",
           joinedAt: now,
+          startedAt: null,
           completedAt: null,
         });
         return questDetail(db, quest, me);
@@ -648,7 +654,14 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
         if (existing) {
           Object.assign(existing, { status, joinedAt });
         } else {
-          db.questPlayers.push({ questId: id, userId: me, status, joinedAt, completedAt: null });
+          db.questPlayers.push({
+            questId: id,
+            userId: me,
+            status,
+            joinedAt,
+            startedAt: null,
+            completedAt: null,
+          });
         }
         return questDetail(db, quest, me);
       }),
@@ -660,7 +673,23 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ApiClient {
           throw new ApiError("CONFLICT", "Creators can't leave their own quest; delete it instead");
         }
         const existing = membership(db, id, me);
-        if (existing) existing.status = "left";
+        if (existing) {
+          existing.status = "left";
+          existing.startedAt = null;
+        }
+        return questDetail(db, quest, me);
+      }),
+
+    startQuest: (id) =>
+      write((db) => {
+        const quest = findQuest(db, id, currentRole());
+        const existing = membership(db, id, me);
+        if (existing?.status !== "joined") {
+          throw new ApiError("FORBIDDEN", "Join the quest before you start");
+        }
+        if (!existing.startedAt) {
+          existing.startedAt = new Date().toISOString();
+        }
         return questDetail(db, quest, me);
       }),
 

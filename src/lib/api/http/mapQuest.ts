@@ -71,6 +71,8 @@ export interface ApiQuestDetailPlayer {
   handle: string;
   first_name: string;
   avatar_emoji: string;
+  /** ISO time when they tapped Start; omitted/null until they begin. */
+  started_at?: string | null;
 }
 
 export interface ApiQuestDetailCheckIn {
@@ -91,6 +93,10 @@ export interface ApiQuestDetail extends ApiQuestListItem {
   check_in_opens_on?: string | null;
   has_ended?: boolean;
   my_completed: boolean;
+  /** Present when the API sends a completion timestamp. */
+  my_completed_at?: string | null;
+  /** Present once the current player has tapped Start. */
+  my_started_at?: string | null;
   is_creator: boolean;
   can_edit: boolean;
   hidden: boolean;
@@ -214,6 +220,7 @@ function mapPlayers(rows: ApiQuestDetailPlayer[] | undefined): PublicPlayer[] {
   return (rows ?? []).map((p) => ({
     firstName: p.first_name,
     avatarEmoji: p.avatar_emoji,
+    startedAt: p.started_at ?? null,
   }));
 }
 
@@ -253,6 +260,7 @@ export function mapApiQuestListItem(quest: ApiQuestListItem): QuestListItem {
     isCreator: false,
     canEdit: false,
     myCompletedAt: null,
+    myStartedAt: null,
   };
 }
 
@@ -268,8 +276,11 @@ export function mapApiQuestDetail(quest: ApiQuestDetail): QuestDetail {
     isLive: typeof quest.is_live === "boolean" ? quest.is_live : listBase.isLive,
     isCreator: Boolean(quest.is_creator),
     canEdit: Boolean(quest.can_edit),
-    // API only sends my_completed boolean today — no completed_at timestamp yet.
-    myCompletedAt: null,
+    // Live API may only send my_completed; a non-null stamp is enough for the UI.
+    myCompletedAt: quest.my_completed
+      ? (quest.my_completed_at ?? "1970-01-01T00:00:00.000Z")
+      : null,
+    myStartedAt: quest.my_started_at ?? null,
     players: mapPlayers(quest.players),
     whatsappUrl: quest.whatsapp_url,
   };

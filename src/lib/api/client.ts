@@ -12,6 +12,7 @@ import {
   fetchQuests,
   joinQuest as joinQuestLive,
   leaveQuest as leaveQuestLive,
+  startQuest as startQuestLive,
   updateQuest as updateQuestLive,
 } from "./http/quests";
 import { fetchRegions, fetchStop, fetchStops } from "./http/stops";
@@ -76,6 +77,8 @@ export interface ApiClient {
   joinQuest(id: string, input?: JoinQuestInput): Promise<QuestDetail>;
   /** POST /api/quests/:id/leave */
   leaveQuest(id: string): Promise<QuestDetail>;
+  /** POST /api/quests/:id/start — joined player begins the route. */
+  startQuest(id: string): Promise<QuestDetail>;
   /** POST /api/quests/:id/check-ins */
   checkIn(questId: string, input: CheckInInput): Promise<CheckInResult>;
 
@@ -143,6 +146,7 @@ function createHybridAdapter(): ApiClient {
     deleteQuest: (id) => deleteQuestLive(id),
     joinQuest: (id, input) => joinQuestLive(id, input),
     leaveQuest: (id) => leaveQuestLive(id),
+    startQuest: (id) => startQuestLive(id),
     checkIn: (questId, input) => checkInLive(questId, input),
     getMe: () => fetchMe(),
     getRegions: () => fetchRegions(),

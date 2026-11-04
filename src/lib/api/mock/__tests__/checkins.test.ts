@@ -179,6 +179,7 @@ describe("unverified check-ins", () => {
         userId: "u-tunde",
         status: "joined",
         joinedAt: now,
+        startedAt: null,
         completedAt: null,
       });
       route.forEach((stopId, i) =>
@@ -220,6 +221,7 @@ function mockWaitlist() {
       userId: "u-you",
       status: "waitlist",
       joinedAt: new Date().toISOString(),
+      startedAt: null,
       completedAt: null,
     });
   });

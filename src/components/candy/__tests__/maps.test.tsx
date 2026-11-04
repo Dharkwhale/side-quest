@@ -90,6 +90,24 @@ describe("RouteMap", () => {
     rerender(<RouteMap stops={route} category="food" xpReward={400} showYou />);
     expect(screen.getByText("You")).toBeTruthy();
   });
+
+  it("makes Start a button and shows faces of players who started", () => {
+    const onStart = vi.fn();
+    render(
+      <RouteMap
+        stops={route}
+        category="food"
+        xpReward={400}
+        onStartClick={onStart}
+        startedPlayers={[
+          { firstName: "Amaka", avatarEmoji: "🦄", startedAt: "2026-11-04T10:00:00.000Z" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(screen.getByRole("list", { name: "Players who started" })).toBeTruthy();
+  });
 });
 
 describe("WorldMap", () => {
