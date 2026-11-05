@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { CandyButton } from "@/components/candy/CandyButton";
+import { Chip } from "@/components/candy/Chip";
 import { FIELD_INPUT, FIELD_LABEL } from "@/components/candy/field";
 import { categoryVars } from "@/components/candy/vars";
+import { FilterChips } from "@/components/discover/FilterChips";
 import { QUEST_STOPS_MAX } from "@/lib/api/schemas";
-import type { StopView } from "@/lib/api/types";
+import type { RegionGroup, RegionId, StopView } from "@/lib/api/types";
 import { useRegions, useStops } from "@/lib/queries/stops";
-import { APP_NAME, CATEGORIES } from "@/lib/tokens";
+import { APP_NAME, CATEGORIES, type Category } from "@/lib/tokens";
 import { CARD, CARD_TITLE, HINT } from "./styles";
 
 export interface StopPickerProps {
@@ -20,6 +22,9 @@ export interface StopPickerProps {
 const TILE =
   "relative flex items-center gap-2 rounded-candy-tile border-3 border-card-edge bg-card px-2.5 pt-2 pb-1.5 text-left text-candy-sm leading-[1.15] font-bold text-ink aria-pressed:border-[var(--c)] aria-pressed:tile-picked disabled:cursor-not-allowed disabled:opacity-40";
 
+const CHIP_RAIL =
+  "no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pt-1.5 pb-0.5";
+
 /** Search text matches the name, the area or the category label. */
 export function matchesSearch(stop: StopView, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -29,11 +34,28 @@ export function matchesSearch(stop: StopView, query: string): boolean {
     .includes(q);
 }
 
-/** "Pick stops": search plus tiles grouped by region, as in the prototype's picker(). */
+/** True when the stop passes search + region + category filters. */
+export function matchesFilters(
+  stop: StopView,
+  query: string,
+  regionId: RegionId | null,
+  category: Category | null,
+): boolean {
+  if (!matchesSearch(stop, query)) return false;
+  if (regionId !== null && stop.regionId !== regionId) return false;
+  if (category !== null && stop.category !== category) return false;
+  return true;
+}
+
+/** "Pick stops": search, region/category chips, tiles grouped by region. */
 export function StopPicker({ stopIds, onToggle, onSuggest }: StopPickerProps) {
   const stops = useStops();
+  const regions = useRegions();
   const [query, setQuery] = useState("");
+  const [regionId, setRegionId] = useState<RegionId | null>(null);
+  const [category, setCategory] = useState<Category | null>(null);
   const full = stopIds.length >= QUEST_STOPS_MAX;
+  const regionGroups = regions.data ?? [];
 
   return (
     <section className={CARD} aria-labelledby="pick-title">
@@ -51,6 +73,32 @@ export function StopPicker({ stopIds, onToggle, onSuggest }: StopPickerProps) {
           className={FIELD_INPUT}
         />
       </label>
+
+      <div className="mt-2.5">
+        <p className="text-candy-xs font-bold text-muted">Region</p>
+        <div role="group" aria-label="Filter by region" className={CHIP_RAIL}>
+          <Chip size="small" pressed={regionId === null} onClick={() => setRegionId(null)}>
+            ✨ All
+          </Chip>
+          {regionGroups.map((region) => (
+            <Chip
+              key={region.id}
+              size="small"
+              pressed={regionId === region.id}
+              onClick={() => setRegionId(region.id)}
+            >
+              {region.icon} {region.name}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-2">
+        <p className="text-candy-xs font-bold text-muted">Category</p>
+        <div role="group" aria-label="Filter by category" className={CHIP_RAIL}>
+          <FilterChips selected={category} onSelect={setCategory} bare size="small" />
+        </div>
+      </div>
 
       {stops.isPending ? (
         <div role="status" className="mt-3.5 grid grid-cols-2 gap-2">
@@ -73,7 +121,16 @@ export function StopPicker({ stopIds, onToggle, onSuggest }: StopPickerProps) {
       ) : stops.data.length === 0 ? (
         <p className={HINT}>No stops on the map yet. Suggest the first one.</p>
       ) : (
-        <Regions stops={stops.data} query={query} stopIds={stopIds} full={full} onToggle={onToggle} />
+        <Regions
+          stops={stops.data}
+          regions={regionGroups}
+          query={query}
+          regionId={regionId}
+          category={category}
+          stopIds={stopIds}
+          full={full}
+          onToggle={onToggle}
+        />
       )}
 
       <div className="mt-3.5 flex items-center justify-between gap-2.5 border-t-2 border-dashed border-card-edge pt-3 font-bold">
@@ -86,37 +143,57 @@ export function StopPicker({ stopIds, onToggle, onSuggest }: StopPickerProps) {
   );
 }
 
+function emptyFilterHint(
+  query: string,
+  regionId: RegionId | null,
+  category: Category | null,
+  regions: RegionGroup[],
+): string {
+  const bits: string[] = [];
+  if (query.trim()) bits.push(`“${query.trim()}”`);
+  if (regionId !== null) {
+    const name = regions.find((r) => r.id === regionId)?.name ?? regionId;
+    bits.push(name);
+  }
+  if (category !== null) bits.push(CATEGORIES[category].label);
+  if (bits.length === 0) return "No stops match.";
+  return `No stop matches ${bits.join(" · ")}. Suggest it to the ${APP_NAME} team.`;
+}
+
 function Regions({
   stops,
+  regions,
   query,
+  regionId,
+  category,
   stopIds,
   full,
   onToggle,
 }: {
   stops: StopView[];
+  regions: RegionGroup[];
   query: string;
+  regionId: RegionId | null;
+  category: Category | null;
   stopIds: string[];
   full: boolean;
   onToggle: (id: string) => void;
 }) {
-  const regions = useRegions();
-  const regionGroups = regions.data ?? [];
-  const groups = regionGroups
+  const visibleRegions =
+    regionId === null ? regions : regions.filter((r) => r.id === regionId);
+
+  const groups = visibleRegions
     .map((region) => {
       const areaOrder = region.areas.map((a) => a.name);
       const items = stops
-        .filter((s) => s.regionId === region.id && matchesSearch(s, query))
+        .filter((s) => s.regionId === region.id && matchesFilters(s, query, null, category))
         .sort((a, b) => areaOrder.indexOf(a.areaName) - areaOrder.indexOf(b.areaName));
       return { region, items };
     })
     .filter((g) => g.items.length > 0);
 
   if (groups.length === 0) {
-    return (
-      <p className={HINT}>
-        No stop matches “{query.trim()}”. Suggest it to the {APP_NAME} team.
-      </p>
-    );
+    return <p className={HINT}>{emptyFilterHint(query, regionId, category, regions)}</p>;
   }
 
   return groups.map(({ region, items }) => (

@@ -133,6 +133,29 @@ describe("CreateScreen", () => {
     expect(screen.getByText(/No stop matches “zzz”/)).toBeTruthy();
   });
 
+  it("filters pick-stops by region and category chips", async () => {
+    renderWithProviders(<CreateScreen />);
+    await screen.findByRole("button", { name: /^Tejuosho Market/ });
+
+    const regions = within(screen.getByRole("group", { name: "Filter by region" }));
+    fireEvent.click(regions.getByRole("button", { name: /Lekki and beyond/ }));
+    expect(screen.getByRole("button", { name: /^Nike Art Gallery/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Tejuosho Market/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Mainland/ })).toBeNull();
+
+    fireEvent.click(regions.getByRole("button", { name: "✨ All" }));
+    expect(await screen.findByRole("button", { name: /^Tejuosho Market/ })).toBeTruthy();
+
+    const categories = within(screen.getByRole("group", { name: "Filter by category" }));
+    fireEvent.click(categories.getByRole("button", { name: /Beach/ }));
+    expect(screen.getByRole("button", { name: /^Tarkwa Bay/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Tejuosho Market/ })).toBeNull();
+
+    fireEvent.click(categories.getByRole("button", { name: /Food/ }));
+    fireEvent.click(regions.getByRole("button", { name: /Lekki and beyond/ }));
+    expect(screen.getByText(/No stop matches/)).toBeTruthy();
+  });
+
   it("asks for a name once there are 2 stops, then says it's ready", async () => {
     renderWithProviders(<CreateScreen />);
     await pick("Tejuosho Market", "Amala Shitta", "Jaekel House");
@@ -148,7 +171,9 @@ describe("CreateScreen", () => {
     const first = renderWithProviders(<CreateScreen />);
     await pick("Tejuosho Market");
     fireEvent.change(screen.getByLabelText("Quest name"), { target: { value: "Half done" } });
-    fireEvent.click(screen.getByRole("button", { name: "🏖️ Beach" }));
+    const questType = () =>
+      within(screen.getByRole("group", { name: "Type" }));
+    fireEvent.click(questType().getByRole("button", { name: "🏖️ Beach" }));
     fireEvent.click(screen.getByLabelText("Self-paced, anyone can play it any day"));
     fireEvent.change(screen.getByLabelText("Max players"), { target: { value: "12" } });
     fireEvent.change(screen.getByLabelText("Budget per person"), { target: { value: "free" } });
@@ -168,7 +193,9 @@ describe("CreateScreen", () => {
     renderWithProviders(<CreateScreen />);
     await screen.findByRole("button", { name: /^Tejuosho Market/ });
     expect(screen.getByLabelText("Quest name")).toHaveProperty("value", "Half done");
-    expect(screen.getByRole("button", { name: "🏖️ Beach" }).getAttribute("aria-pressed")).toBe("true");
+    expect(questType().getByRole("button", { name: "🏖️ Beach" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
     expect(screen.getByLabelText("Self-paced, anyone can play it any day")).toHaveProperty("checked", true);
     expect(screen.getByLabelText("Date and time")).toHaveProperty("disabled", true);
     expect(screen.getByLabelText("Max players")).toHaveProperty("value", "12");
