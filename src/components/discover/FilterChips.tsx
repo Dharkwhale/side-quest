@@ -10,20 +10,32 @@ export interface FilterChipsProps {
    * Used under Discover’s labeled FilterRail.
    */
   bare?: boolean;
+  /** small fits tighter rails (Create pick-stops). */
+  size?: "normal" | "small";
 }
 
 const ENTRIES = Object.entries(CATEGORIES) as Array<[Category, (typeof CATEGORIES)[Category]]>;
 
 /** All plus one chip per category, in an edge-to-edge swipeable row. */
-export function FilterChips({ selected, onSelect, bare = false }: FilterChipsProps) {
+export function FilterChips({
+  selected,
+  onSelect,
+  bare = false,
+  size = "normal",
+}: FilterChipsProps) {
   const chips = (
     <>
-      <Chip pressed={selected === null} onClick={onSelect && (() => onSelect(null))}>
+      <Chip
+        size={size}
+        pressed={selected === null}
+        onClick={onSelect && (() => onSelect(null))}
+      >
         ✨ All
       </Chip>
       {ENTRIES.map(([key, c]) => (
         <Chip
           key={key}
+          size={size}
           category={key}
           pressed={selected === key}
           onClick={onSelect && (() => onSelect(key))}
